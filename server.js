@@ -688,7 +688,7 @@ function hostReply(me, chat, text){
       en:['Glad that made you laugh 😄 Now you tell me something funny.','Your laugh is contagious 😂']}[lang]); }
 
   // --- short answers: follow the current topic / last question ---
-  if(!r && raw.length<=22 && has('হ্যাঁ','হুম','হ্যা','ha ','hmm','yes','yeah','yep','না','na ','no','nope','ঠিক আছে','thik ache','ok','okay','আচ্ছা','accha','acha','জানি না','jani na',"don't know",'dont know','হয়তো','hoyto','maybe')){
+  if(!r && raw.length<=22 && !raw.includes('?') && has('হ্যাঁ','হুম','হ্যা','ha ','hmm','yes','yeah','yep','না','na ','no','nope','ঠিক আছে','thik ache','ok','okay','আচ্ছা','accha','acha','জানি না','jani na',"don't know",'dont know','হয়তো','hoyto','maybe')){
     intent='short';
     const topic=st.topic;
     const yes=has('হ্যাঁ','হ্যা','হুম','ha ','yes','yeah','yep','ঠিক আছে','thik ache','ok','okay','আচ্ছা','accha','acha');
@@ -774,6 +774,71 @@ function hostReply(me, chat, text){
       en:'By the way, your hobby is '+hobby+' — tell me something about it.'}[lang]);
     if(st.topic && HOST_TOPICS[st.topic]) pool.push(F(HOST_TOPICS[st.topic].ask[lang]));
     r=F(pool);
+  }
+
+
+  // Owner style: very short replies, mostly 1-5 words.
+  // Safety (self-harm) and an explicitly requested joke may be longer.
+  if(intent==='bot'){
+    st.botAsks=(st.botAsks||0)+1;
+    r = st.botAsks===1
+      ? {bn:'হা হা হা',bl:'ha ha ha',en:'ha ha ha'}[lang]
+      : {bn:'হ্যাঁ, হোস্ট বট',bl:'ha, host bot',en:'yes, host bot'}[lang];
+  } else if(intent==='identity'){
+    st.botAsks=(st.botAsks||0)+1;
+    r={bn:'আমি হোস্ট বট',bl:'ami host bot',en:'I am host bot'}[lang];
+  } else if(intent==='greet'){
+    r={bn:'হ্যালো',bl:'hello',en:'hello'}[lang];
+  } else if(intent && intent!=='selfharm' && intent!=='joke'){
+    const words=String(r||'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').trim().split(/\s+/).filter(Boolean);
+    if(words.length>5 || ['howare','ate','khobor','salam','morning','thanks','bye','laugh','doing','sad','happy','bored','fine','abuse','age','personal','romance','confused','hostage','hostplace','meet','photo','married','money','findgirl'].includes(intent)){
+      const topicAsk={
+        cricket:{bn:'প্রিয় খেলোয়াড় কে?',bl:'priyo player ke?',en:'favorite player?'},
+        football:{bn:'আর্জেন্টিনা না ব্রাজিল?',bl:'Argentina na Brazil?',en:'Argentina or Brazil?'},
+        music:{bn:'কোন গান শুনছো?',bl:'kon gaan shuncho?',en:'which song?'},
+        movie:{bn:'শেষে কি দেখলা?',bl:'sheshe ki dekhla?',en:'watched what last?'},
+        food:{bn:'বিরিয়ানি না খিচুড়ি?',bl:'biriyani na khichuri?',en:'biryani or khichuri?'},
+        travel:{bn:'পাহাড় না সমুদ্র?',bl:'pahar na somudro?',en:'mountain or sea?'},
+        game:{bn:'কোন গেম খেলো?',bl:'kon game khelo?',en:'which game?'},
+        work:{bn:'আজ ব্যস্ত ছিলা?',bl:'aj besto chila?',en:'busy today?'}
+      };
+      const short={
+        abuse:{bn:'গালি না প্লিজ',bl:'gali na please',en:'no abuse please'},
+        age:{bn:'শুধু 18+ এখানে',bl:'shudhu 18+ ekhane',en:'18+ only here'},
+        personal:{bn:'নম্বর নাই আমার',bl:'number nai amar',en:'no number'},
+        romance:{bn:'ওসব না, আড্ডা?',bl:'oshob na, adda?',en:'no, just chat?'},
+        confused:{bn:'সরি, আবার বলো?',bl:'sorry, abar bolo?',en:'sorry, say again?'},
+        salam:{bn:'ওয়ালাইকুম আসসালাম',bl:'walaikum assalam',en:'walaikum assalam'},
+        morning:{bn:'শুভ সকাল',bl:'shuvo sokal',en:'good morning'},
+        khobor:{bn:'ভালো, তোমার খবর?',bl:'valo, tomar khobor?',en:'good, you?'},
+        hostage:{bn:'বয়স নাই আমার',bl:'boyos nai amar',en:'no age'},
+        hostplace:{bn:'অনলাইনেই থাকি',bl:'online ei thaki',en:'live online'},
+        meet:{bn:'দেখা হবে না',bl:'dekha hobe na',en:'cannot meet'},
+        photo:{bn:'ছবি নাই, টেক্সট শুধু',bl:'chobi nai, text shudhu',en:'no photos, text only'},
+        married:{bn:'বিয়ে হয় নাই',bl:'biye hoy nai',en:'not married'},
+        money:{bn:'টাকা নাই আমার',bl:'taka nai amar',en:'no money'},
+        findgirl:{bn:'Next চাপো, মানুষ আসবে',bl:'Next chapo, manush ashbe',en:'tap Next'},
+        howare:{bn:'ভালো, তুমি?',bl:'valo, tumi?',en:'good, you?'},
+        greet:{bn:'হ্যালো',bl:'hello',en:'hello'},
+        fine:{bn:'বাহ, কি করছো?',bl:'bah, ki korcho?',en:'nice, doing what?'},
+        sad:{bn:'কি হইছে, বলো?',bl:'ki hoiche, bolo?',en:'what happened?'},
+        happy:{bn:'বাহ, কেন খুশি?',bl:'bah, keno khushi?',en:'nice, why happy?'},
+        doing:{bn:'আড্ডা দিচ্ছি, তুমি?',bl:'adda dicchi, tumi?',en:'chatting, you?'},
+        ate:{bn:'খাই নাই, তুমি?',bl:'khai nai, tumi?',en:'not yet, you?'},
+        bored:{bn:'আড্ডা দেই তাহলে?',bl:'adda dei tahole?',en:'chat then?'},
+        thanks:{bn:'আরে ঠিক আছে',bl:'are thik ache',en:'anytime'},
+        bye:{bn:'আচ্ছা, আবার আইসো',bl:'accha, abar aisho',en:'okay, come again'},
+        laugh:{bn:'হা হা হা',bl:'ha ha ha',en:'ha ha ha'},
+        short:{bn:'আচ্ছা, তারপর?',bl:'accha, tarpor?',en:'okay, then?'},
+        question:{bn:'জানি না তো',bl:'jani na to',en:"don't know"},
+        fallback:{bn:'হুম, তারপর?',bl:'hmm, tarpor?',en:'hmm, then?'}
+      };
+      if(intent.startsWith('topic:')){
+        const tp=intent.slice(6);
+        r=(topicAsk[tp]||short.fallback)[lang];
+      } else if(short[intent]) r=short[intent][lang];
+      else r=short.fallback[lang];
+    }
   }
 
   if(intent!=='confused') st.confused=0;
