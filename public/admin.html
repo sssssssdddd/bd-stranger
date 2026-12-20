@@ -37,6 +37,7 @@ th{color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 .bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}.bar span{width:118px;flex:none;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar .track{flex:1;background:#e2e8f0;border-radius:99px;height:15px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#059669);border-radius:99px;min-width:2px}
 .chip{display:inline-block;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:4px 11px;margin:3px;font-size:14px}
+.gbtn{border:2px solid #d1fae5;background:#f0fdf7;color:#065f46;border-radius:999px;padding:9px 15px;margin:3px;font-weight:750}.gbtn:hover{border-color:#059669}.gbtn.on{background:linear-gradient(90deg,#065f46,#059669);color:#fff;border-color:transparent}.gbadge{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}.gbadge.m{background:#dbeafe;color:#1d4ed8}.gbadge.f{background:#fce7f3;color:#be185d}
 .srcbadge{background:#e0f2fe;color:#075985;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
 .donut{width:170px;height:170px;border-radius:50%;margin:8px auto;display:grid;place-items:center}
 .donut>div{width:104px;height:104px;background:#f8fafc;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:800;color:#065f46;padding:8px}
@@ -115,15 +116,34 @@ if(!total)return '<p class="sub">No data yet — source tracking starts from now
 let acc=0;const seg=rows.map((r,i)=>{const a=acc/total*360;acc+=r[valKey];return COLORS[i%COLORS.length]+' '+a+'deg '+(acc/total*360)+'deg';}).join(',');
 return '<div class="donut" style="background:conic-gradient('+seg+')"><div>'+center+'<br>'+total+'</div></div>'+
 '<div class="legend">'+rows.map((r,i)=>'<div><i style="background:'+COLORS[i%COLORS.length]+'"></i>'+esc(r.source||r.label)+' — <b>'+r[valKey]+'</b> ('+Math.round(r[valKey]/total*100)+'%)</div>').join('')+'</div>';}
+function genderOf(){const g=(adminData.stats&&adminData.stats.gender)||(adminData.analytics&&adminData.analytics.gender)||{};
+const us=adminData.users||[];const on=u=>u.online&&!u.banned;
+return {totalMale:g.totalMale!=null?g.totalMale:us.filter(u=>u.gender==='male').length,
+totalFemale:g.totalFemale!=null?g.totalFemale:us.filter(u=>u.gender==='female').length,
+onlineMale:g.onlineMale!=null?g.onlineMale:us.filter(u=>u.gender==='male'&&on(u)).length,
+onlineFemale:g.onlineFemale!=null?g.onlineFemale:us.filter(u=>u.gender==='female'&&on(u)).length};}
+function genderBadge(g){return g==='female'?'<span class="gbadge f">♀ Female</span>':'<span class="gbadge m">♂ Male</span>';}
+function genderPanel(){const g=genderOf();const tot=g.totalMale+g.totalFemale,on=g.onlineMale+g.onlineFemale;
+const pc=(a,b)=>b?Math.round(a/b*100):0;const btn=(f,label,n)=>'<button class="gbtn'+(viewFilter===f?' on':'')+'" onclick="gotoView(\'users\',\''+f+'\')">'+label+' <b>'+n+'</b></button>';
+return '<div class="panel"><h3>👫 Male / Female — total &amp; online now</h3>'+
+'<p>👥 Total users <b>'+tot+'</b> &nbsp;·&nbsp; ♂ Male <b>'+g.totalMale+'</b> ('+pc(g.totalMale,tot)+'%) &nbsp;·&nbsp; ♀ Female <b>'+g.totalFemale+'</b> ('+pc(g.totalFemale,tot)+'%)</p>'+
+'<p>🟢 Online now <b>'+on+'</b> &nbsp;·&nbsp; ♂ Online male <b>'+g.onlineMale+'</b> ('+pc(g.onlineMale,on)+'%) &nbsp;·&nbsp; ♀ Online female <b>'+g.onlineFemale+'</b> ('+pc(g.onlineFemale,on)+'%)</p>'+
+'<div>'+btn('','👥 All users',tot)+btn('male','♂ Male users',g.totalMale)+btn('female','♀ Female users',g.totalFemale)+
+btn('online-male','🟢♂ Online male',g.onlineMale)+btn('online-female','🟢♀ Online female',g.onlineFemale)+btn('online','🟢 All online',on)+'</div>'+
+'<p class="sub">Tap any button to see that list. Online = seen in the last 20 seconds.</p></div>';}
 function sourceTable(a){return '<table><tr><th>Source</th><th>Visits</th><th>Users</th><th>Conversion</th><th>Share of users</th><th>Today (visit/user)</th></tr>'+
 a.sources.map(x=>'<tr><td><span class="srcbadge">'+esc(x.source)+'</span></td><td>'+x.visits+'</td><td><b>'+x.users+'</b></td><td>'+x.conversion+'%</td><td>'+x.share+'%</td><td>'+x.visitsToday+' / '+x.usersToday+'</td></tr>').join('')+'</table>'+
 '<p class="sub">Tracked from referrer + UTM from now on. Tip: share links like <b>bd-stranger.onrender.com/?utm_source=facebook</b> or <b>?utm_source=google</b> to label campaigns exactly. Older users show as Direct / Unknown.</p>';}
 function render(){if(!adminData)return;const tab=currentTab,q=($('searchBox').value||'').toLowerCase();
 const match=x=>!q||JSON.stringify(x).toLowerCase().includes(q);
 const s=adminData.stats,a=adminData.analytics,L=adminData.live;
-$('livePill').textContent='🟢 '+s.online+' online · ⏳ '+s.waiting+' searching';
+$('livePill').textContent='🟢 '+s.online+' online (♂ '+genderOf().onlineMale+' · ♀ '+genderOf().onlineFemale+') · ⏳ '+s.waiting+' searching';
 const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['🟢','Online now',s.online,'users','online','Tap to see who is online'],
+['♂','Total male',genderOf().totalMale,'users','male','Tap to see male users'],
+['♀','Total female',genderOf().totalFemale,'users','female','Tap to see female users'],
+['🟢♂','Online male',genderOf().onlineMale,'users','online-male','Male online right now'],
+['🟢♀','Online female',genderOf().onlineFemale,'users','online-female','Female online right now'],
 ['💬','Total chats',s.chats,'chats','','Tap to see all chats'],
 ['✉️','Messages',s.messages,'messages','','Tap to read messages'],
 ['🚩','Open reports',s.openReports,'reports','','Tap to handle reports'],
@@ -135,13 +155,14 @@ const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['📅','Active today',a.activeToday,'users','active','Tap to see active users'],
 ['⛔','Banned',s.banned,'users','banned','Tap to see banned users']];
 $('adminStats').innerHTML=cards.map(c=>'<button class="stat" onclick="gotoView(\''+c[3]+'\',\''+c[4]+'\')"><span class="ic">'+c[0]+'</span><b>'+c[2]+'</b><span>'+c[1]+'</span><small>'+c[5]+' →</small></button>').join('');
-$('filterNote').innerHTML=viewFilter?'<p>Showing: <b>'+esc(viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'';
+const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs'};
+$('filterNote').innerHTML=viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'';
 let html='';
 if(tab==='overview'){
-html='<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+donut(a.sources,'users','Users')+
+html=genderPanel()+'<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+donut(a.sources,'users','Users')+
 '<p><button class="ghost ok" onclick="gotoView(\'sources\',\'\')">Full traffic analysis →</button></p></div>'+
 '<div class="panel"><h3>🔴 Live now</h3><p>🟢 Online: <b>'+s.online+'</b> · ⏳ Searching: <b>'+s.waiting+'</b> · 💬 Active chats: <b>'+L.activeChats.length+'</b></p>'+
-(L.onlineUsers.length?'<table><tr><th>User</th><th>Source</th><th>Chatting with</th></tr>'+L.onlineUsers.slice(0,8).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online right now.</p>')+
+(L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Chatting with</th></tr>'+L.onlineUsers.slice(0,8).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online right now.</p>')+
 '<p><button class="ghost ok" onclick="gotoView(\'live\',\'\')">Open live chat monitor →</button></p></div>'+
 '<div class="panel"><h3>📈 New users — last 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.newUsers})),'label','v')+'</div>'+
 '<div class="panel"><h3>👀 Visits — last 14 days</h3>'+bars((a.visitGrowth||[]).map(r=>({label:r.date.slice(5),v:r.visits})),'label','v')+'</div>'+
@@ -149,8 +170,8 @@ html='<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+
 [['New users',a.newToday],['Returning users',a.returningToday],['Active users',a.activeToday],['Visits',a.visitsToday],['Chats started',a.chatsToday],['Messages',a.messagesToday],['Open reports',a.reportsOpen]].map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td></tr>').join('')+'</table></div>'+
 '<div class="panel"><h3>✉️ Latest messages</h3>'+L.recentMessages.slice(0,8).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleTimeString('en-GB')+'</small></div>').join('')+'</div></div>';}
 else if(tab==='live'){
-html='<p class="sub">Auto-refresh every 5 seconds — who is saying what to whom, live.</p><h3>🟢 Online now ('+L.onlineUsers.length+')</h3>'+
-(L.onlineUsers.length?'<table><tr><th>User</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+L.onlineUsers.filter(match).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.banned?' ⛔':'')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online.</p>')+
+html=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is saying what to whom, live.</p><h3>🟢 Online now ('+L.onlineUsers.length+')</h3>'+
+(L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+L.onlineUsers.filter(match).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.banned?' ⛔':'')+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online.</p>')+
 '<h3>💬 Active chats ('+L.activeChats.length+')</h3>'+(L.activeChats.length?'<table><tr><th>Chatting</th><th>Msgs</th><th>Last message</th><th></th></tr>'+L.activeChats.filter(match).map(c=>'<tr><td>'+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+esc(c.lastMessage)+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>':'<p class="sub">No active chats.</p>')+
 '<h3>✉️ Recent messages</h3>'+L.recentMessages.filter(match).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('');}
 else if(tab==='chats'){let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);
@@ -160,11 +181,16 @@ esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td>
 else if(tab==='messages'){html='<h3>✉️ Latest messages ('+(adminData.messages||[]).length+')</h3>'+
 (adminData.messages||[]).filter(match).map(m=>'<div class="msg">'+(m.isHost?'🤖 ':'')+'<b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small> <button class="ghost" onclick="viewChat(\''+m.chatId+'\')">Open chat</button></div>').join('');}
 else if(tab==='users'){let rows=adminData.users.filter(match);
-if(viewFilter==='online')rows=rows.filter(u=>u.online);if(viewFilter==='new')rows=rows.filter(u=>u.isNewToday);
+if(viewFilter==='online')rows=rows.filter(u=>u.online&&!u.banned);
+if(viewFilter==='male')rows=rows.filter(u=>u.gender==='male');
+if(viewFilter==='female')rows=rows.filter(u=>u.gender==='female');
+if(viewFilter==='online-male')rows=rows.filter(u=>u.gender==='male'&&u.online&&!u.banned);
+if(viewFilter==='online-female')rows=rows.filter(u=>u.gender==='female'&&u.online&&!u.banned);
+if(viewFilter==='new')rows=rows.filter(u=>u.isNewToday);
 if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')rows=rows.filter(u=>u.online||u.isNewToday);
-html='<h3>👥 Users ('+rows.length+')</h3><table><tr><th></th><th>Name</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
+html=genderPanel()+'<h3>👥 Users ('+rows.length+')</h3><table><tr><th></th><th>Name</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
 rows.map(u=>'<tr><td>'+u.emoji+'</td><td>'+esc(u.username)+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
-(u.gender==='male'?'Male':'Female')+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
+genderBadge(u.gender)+(u.online&&!u.banned?' 🟢':'')+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
 new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td>'+(u.isAdmin?'':'<button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>')+'</td></tr>').join('')+'</table>';}
 else if(tab==='sources'){
 html='<div class="grid"><div class="panel"><h3>👥 Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
@@ -181,7 +207,10 @@ html='<div class="stats">'+[['🔁 Retention D1',a.retention.d1+'%'],['🔁 Rete
 '<div class="panel"><h3>💬 Messages — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.messages})),'label','v')+'</div>'+
 '<div class="panel"><h3>👥 Active users — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.activeUsers})),'label','v')+'</div>'+
 '<div class="panel"><h3>🌐 Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
-'<div class="panel"><h3>👫 Gender</h3>'+donut([{source:'Male',v:a.gender.male},{source:'Female',v:a.gender.female}],'v','Users')+
+'<div class="panel"><h3>👫 Gender — total &amp; online now</h3>'+donut([{source:'♂ Male',v:genderOf().totalMale},{source:'♀ Female',v:genderOf().totalFemale}],'v','Users')+
+'<p>♂ Total male <b>'+genderOf().totalMale+'</b> · 🟢 online <b>'+genderOf().onlineMale+'</b><br>♀ Total female <b>'+genderOf().totalFemale+'</b> · 🟢 online <b>'+genderOf().onlineFemale+'</b></p>'+
+'<p><button class="gbtn" onclick="gotoView(\'users\',\'male\')">♂ Male list</button><button class="gbtn" onclick="gotoView(\'users\',\'female\')">♀ Female list</button>'+
+'<button class="gbtn" onclick="gotoView(\'users\',\'online-male\')">🟢♂ Online male</button><button class="gbtn" onclick="gotoView(\'users\',\'online-female\')">🟢♀ Online female</button></p>'+
 '<p>Avg message: <b>'+a.avgMessageLength+' chars</b> · Emoji messages: <b>'+a.emojiMessagePct+'%</b></p></div>'+
 '<div class="panel"><h3>⏰ Messages by hour (peak '+a.peakHour+':00)</h3>'+bars(a.peakHours.map((n,h)=>({label:h+':00',v:n})).filter(r=>r.v>0),'label','v')+'</div></div>'+
 '<div class="panel"><h3>🔤 Most used words</h3>'+chips(a.topWords)+'<h3>😀 Emoji</h3>'+chips(a.topEmojis)+'<h3>🎯 Hobbies</h3>'+chips(a.topInterests)+'</div>'+

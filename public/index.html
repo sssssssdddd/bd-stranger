@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BD Stranger – Stranger Chat Bangladesh | Chat with Random Strangers Online</title>
 <meta name="description" content="BD Stranger is a free stranger chat for Bangladesh. Chat anonymously with random strangers online in Bangla, Banglish or English — no email or phone needed. Match by hobbies, save favorites with a mutual heart, and chat again later.">
 <meta name="keywords" content="stranger chat Bangladesh, BD stranger, random chat Bangladesh, anonymous chat BD, chat with strangers online, Bangla stranger chat, অচেনা মানুষের সঙ্গে চ্যাট, স্ট্রেঞ্জার চ্যাট বাংলাদেশ">
@@ -109,6 +109,67 @@
   html[data-theme="dark"] #dotMenu button:hover{background:#1e3a2e}
   html[data-theme="dark"] #dotMenu .sep{border-top-color:#2c4a3c}
   html[data-theme="dark"] #hostOffer{background:#16281f!important}
+
+  /* ===== Premium chat room ===== */
+  :root{--g:#065f46;--g2:#059669;--mint:#ecfdf5;--shadow:0 18px 50px rgba(6,95,70,.16)}
+  body{background:radial-gradient(900px 500px at 15% -10%,#bbf7d0 0,transparent 60%),radial-gradient(800px 500px at 110% 10%,#a7f3d0 0,transparent 55%),linear-gradient(180deg,#e8f5ee,#f4fbf7);min-height:100dvh}
+  .topbar{max-width:760px;padding:16px 18px 8px}
+  .topbar .logo{font-size:23px;background:linear-gradient(90deg,#065f46,#059669);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .wrap{max-width:760px;padding:6px 14px 18px}
+  .card{border-radius:26px;border:1px solid rgba(255,255,255,.7);box-shadow:var(--shadow);background:rgba(255,255,255,.92);backdrop-filter:blur(10px)}
+  #chatView{padding:0;overflow:hidden;display:flex;flex-direction:column}
+  #chatView.hidden{display:none}
+  #chatView .head{position:sticky;top:0;z-index:5;padding:14px 16px;background:linear-gradient(135deg,#065f46,#059669);color:#fff;gap:12px}
+  #chatView .head .avatar{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);width:52px;height:52px;font-size:28px}
+  #partnerName{font-size:19px;letter-spacing:-.2px}
+  #partnerInfo{color:#d1fae5!important;font-size:13px}
+  #chatView .head .ghost{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;padding:8px 11px}
+  .heart{filter:drop-shadow(0 3px 6px rgba(0,0,0,.25));transition:transform .15s}
+  .heart:active{transform:scale(1.25)}
+  #commonInfo{margin:0;padding:10px 18px 0;font-weight:600;color:#047857}
+  #commonInfo:empty{display:none}
+  #msgs{height:min(58dvh,560px);border:0;padding:18px 16px;gap:9px;background:radial-gradient(circle at 20% 0,rgba(167,243,208,.35),transparent 45%),linear-gradient(180deg,#f7fcf9,#eef8f2);scrollbar-width:thin}
+  .msg{max-width:76%;padding:11px 15px;font-size:15.5px;background:#fff;box-shadow:0 3px 12px rgba(15,60,45,.08);border:1px solid #e2efe7;border-radius:20px 20px 20px 6px;animation:pop .22s ease}
+  .msg.mine{background:linear-gradient(135deg,#059669,#065f46);border:0;box-shadow:0 6px 16px rgba(6,95,70,.28);border-radius:20px 20px 6px 20px}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+  #typingInfo{min-height:20px;margin:4px 18px;color:#059669;font-weight:600;text-align:left}
+  .composer{margin:4px 12px 8px;padding:7px;background:#fff;border:1px solid #d7e8dd;border-radius:999px;box-shadow:0 10px 28px rgba(6,95,70,.14);align-items:center}
+  .composer input{border:0;background:#f2f8f4;padding:13px 16px}
+  .composer input:focus{box-shadow:inset 0 0 0 2px #a7f3d0}
+  #nextBtn{background:linear-gradient(135deg,#059669,#065f46);padding:13px 20px;box-shadow:0 8px 18px rgba(6,95,70,.3);transition:transform .15s}
+  #nextBtn:active{transform:scale(.96)}
+  #sendBtn{width:48px;height:48px;background:linear-gradient(135deg,#059669,#065f46);box-shadow:0 8px 18px rgba(6,95,70,.3)}
+  .iconbtn{border-radius:50%;transition:background .15s,transform .15s}
+  .iconbtn:hover{background:#ecfdf5;transform:scale(1.08)}
+  #emojiPanel{margin:4px 12px;border-radius:20px;box-shadow:inset 0 0 0 1px #d7e8dd}
+  #msgWarn{margin:0 18px}
+  #chatView>.row{margin:2px 14px 16px!important}
+  #chatView>.row .ghost{padding:10px;font-weight:600}
+  #favPanel,#profilePanel{padding:16px 18px}
+  .fav{border-radius:16px;padding:12px}
+  .fav:hover{background:#ecfdf5}
+  button.main{background:linear-gradient(135deg,#059669,#065f46);box-shadow:0 10px 24px rgba(6,95,70,.28)}
+  .choice,.hobby{transition:all .15s}
+  .choice.on,.hobby.on{background:linear-gradient(135deg,#059669,#065f46)}
+  html[data-theme="dark"] body{background:radial-gradient(900px 500px at 15% -10%,#134e3a 0,transparent 60%),linear-gradient(180deg,#0b1512,#0d1d16)}
+  html[data-theme="dark"] .card{background:rgba(18,33,27,.94)}
+  html[data-theme="dark"] #msgs{background:linear-gradient(180deg,#0e1f17,#10241b)}
+  html[data-theme="dark"] .msg{background:#1d332a;border-color:#2c4a3c}
+  html[data-theme="dark"] .composer{background:#12211b;border-color:#2c4a3c}
+  html[data-theme="dark"] .composer input{background:#0e1b15}
+  @media (max-width:600px){
+    .wrap{padding:4px 8px 10px}.topbar{padding:12px 12px 6px}
+    .card{border-radius:22px}
+    #msgs{height:54dvh;padding:14px 11px}
+    .msg{max-width:84%;font-size:15px}
+    .composer{margin:4px 8px 8px;padding:5px;gap:3px}
+    #nextBtn{padding:12px 14px;font-size:15px}
+    #sendBtn{width:44px;height:44px}
+    .composer input{padding:12px 10px;min-width:0}
+    #chatView .head{padding:12px}
+    #logoutBtn{display:none}
+    .foot{padding-bottom:12px}
+  }
 </style>
 </head>
 <body>
