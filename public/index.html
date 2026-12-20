@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD Stranger — অপরিচিতের সঙ্গে চ্যাট</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,sans-serif}
+  body{margin:0;background:#e8f5ee;background-image:radial-gradient(#bfe3cf 1.5px,transparent 1.5px);background-size:22px 22px;color:#123}
+  .wrap{max-width:520px;margin:0 auto;padding:16px}
+  .card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 6px 24px rgba(0,60,30,.12);margin-top:18px}
+  h1{color:#065f46;text-align:center;margin:6px 0}
+  .sub{text-align:center;color:#567}
+  label{display:block;margin:14px 0 6px;font-weight:600}
+  input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:16px}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .choice{padding:12px;border:2px solid #cbd5e1;border-radius:12px;background:#fff;cursor:pointer;font-size:15px}
+  .choice.on{border-color:#059669;background:#ecfdf5;font-weight:700}
+  button.main{width:100%;padding:14px;margin-top:18px;border:0;border-radius:999px;background:#065f46;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+  button.ghost{background:#fff;border:1.5px solid #cbd5e1;border-radius:999px;padding:9px 16px;cursor:pointer}
+  .err{color:#b91c1c;text-align:center;min-height:20px}
+  .fav{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:14px;margin:8px 0;cursor:pointer;background:#fff;width:100%;text-align:left}
+  .avatar{font-size:30px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#ecfdf5;border-radius:50%;flex:none}
+  .badge{background:#dc2626;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
+  #msgs{height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px}
+  .msg{max-width:78%;padding:10px 14px;border-radius:18px;background:#f1f5f9;align-self:flex-start;word-break:break-word}
+  .msg.mine{background:#065f46;color:#fff;align-self:flex-end}
+  .msg img{max-width:220px;border-radius:12px;display:block}
+  .composer{display:flex;gap:6px;align-items:center}
+  .composer input{flex:1}
+  .iconbtn{font-size:22px;background:none;border:0;cursor:pointer;padding:6px}
+  #emojiPanel{display:none;flex-wrap:wrap;gap:4px;padding:10px;background:#f8fafc;border-radius:14px;margin:8px 0}
+  #emojiPanel button{font-size:24px;background:none;border:0;cursor:pointer}
+  .head{display:flex;align-items:center;gap:10px}
+  .heart{font-size:26px;background:none;border:0;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:#ecfdf5;border-radius:14px;padding:14px;text-align:center}
+  .stat b{font-size:26px;color:#065f46;display:block}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="authView" class="card">
+    <h1>💬 BD Stranger</h1>
+    <p class="sub">অপরিচিত কারো সঙ্গে চ্যাট করো। দুজনেই ❤️ দিলে সে হারিয়ে যাবে না — ফেভারিটে সেভ থাকবে।<br>শুধু ১৮+ দের জন্য।</p>
+    <label>ইউজারনেম</label><input id="username" autocomplete="username">
+    <label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password">
+    <div id="regFields">
+      <label>প্রথমে জানাও — তুমি ছেলে নাকি মেয়ে?</label>
+      <div class="row" id="genderRow">
+        <button class="choice on" data-v="male">ছেলে</button>
+        <button class="choice" data-v="female">মেয়ে</button>
+      </div>
+      <label>এরপর বলো — কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো?</label>
+      <p class="sub" style="text-align:left;margin:0">দুই পক্ষের পছন্দ মিললেই কানেক্ট হবে।</p>
+      <div class="row" id="lookRow">
+        <button class="choice" data-v="male">ছেলেদের সঙ্গে</button>
+        <button class="choice" data-v="female">মেয়েদের সঙ্গে</button>
+        <button class="choice on" data-v="any">সবার সঙ্গেই</button>
+      </div>
+      <label>তোমার হবি / পছন্দ (কমা দিয়ে লেখো)</label>
+      <input id="interests" placeholder="যেমন: গান, ক্রিকেট, সিনেমা, বই">
+    </div>
+    <p class="err" id="authErr"></p>
+    <button class="main" id="authBtn">অ্যাকাউন্ট খুলে শুরু করো</button>
+    <p class="sub"><a href="#" id="toggleAuth">আগেই অ্যাকাউন্ট আছে? লগইন করো</a></p>
+    <p class="sub" style="font-size:13px">ইমেইল বা ফোন নম্বর লাগবে না। পাসওয়ার্ড ভুলে গেলে ফেরত পাওয়া যাবে না, মনে রেখো।</p>
+  </div>
+
+  <div id="homeView" class="card hidden">
+    <div class="head"><span class="avatar" id="myEmoji">🦊</span>
+      <div><b id="myName"></b><div class="sub" id="onlineInfo" style="text-align:left"></div></div>
+      <span style="flex:1"></span>
+      <button class="ghost hidden" id="adminBtn">অ্যাডমিন</button>
+      <button class="ghost" id="logoutBtn">লগআউট</button>
+    </div>
+    <button class="main" id="startBtn">🎲 নতুন স্ট্রেঞ্জার খুঁজো</button>
+    <p class="sub hidden" id="waitingInfo">স্ট্রেঞ্জার খুঁজছি… <button class="ghost" id="cancelWait">বাতিল</button></p>
+    <h3>❤️ আমার ফেভারিট</h3>
+    <div id="favList"></div>
+    <details style="margin-top:16px"><summary>প্রোফাইল বদলাও / অ্যাডমিন সেটআপ</summary>
+      <label>তুমি ছেলে নাকি মেয়ে?</label>
+      <div class="row" id="genderRow2"><button class="choice" data-v="male">ছেলে</button><button class="choice" data-v="female">মেয়ে</button></div>
+      <label>কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো?</label>
+      <div class="row" id="lookRow2"><button class="choice" data-v="male">ছেলেদের সঙ্গে</button><button class="choice" data-v="female">মেয়েদের সঙ্গে</button><button class="choice" data-v="any">সবার সঙ্গেই</button></div>
+      <label>হবি / পছন্দ (কমা দিয়ে)</label><input id="interests2">
+      <button class="main" id="saveProfile">সেভ করো</button>
+      <label>অ্যাডমিন সেটআপ কোড (শুধু মালিকের জন্য)</label>
+      <div class="row"><input id="adminCode" placeholder="কোড"><button class="ghost" id="claimAdmin">অ্যাডমিন হও</button></div>
+    </details>
+  </div>
+
+  <div id="chatView" class="card hidden">
+    <div class="head">
+      <button class="ghost" id="backBtn">←</button>
+      <span class="avatar" id="partnerEmoji">🐼</span>
+      <div><b id="partnerName">স্ট্রেঞ্জার</b><div class="sub" id="partnerInfo" style="text-align:left"></div></div>
+      <span style="flex:1"></span>
+      <button class="heart" id="favBtn" title="ফেভারিট">🤍</button>
+    </div>
+    <p class="sub" id="commonInfo"></p>
+    <div id="msgs"></div>
+    <p class="sub" id="typingInfo"></p>
+    <div id="emojiPanel"></div>
+    <div class="composer">
+      <button class="iconbtn" id="emojiBtn">😀</button>
+      <button class="iconbtn" id="imgBtn" title="ছবি পাঠাও (সরাসরি ডিভাইসে যাবে)">🖼️</button>
+      <input type="file" id="imgFile" accept="image/*" class="hidden">
+      <input id="msgInput" placeholder="মেসেজ লেখো…">
+      <button class="iconbtn" id="sendBtn">➤</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" id="nextBtn">পরের জন →</button>
+      <button class="ghost hidden" id="unpairBtn">আনপেয়ার</button>
+      <button class="ghost" id="blockBtn">ব্লক</button>
+      <button class="ghost" id="reportBtn">রিপোর্ট</button>
+    </div>
+  </div>
+
+  <div id="adminView" class="card hidden">
+    <div class="head"><button class="ghost" id="adminBack">←</button><h2 style="margin:0">অ্যাডমিন ড্যাশবোর্ড</h2></div>
+    <div class="stats" id="adminStats" style="margin:14px 0"></div>
+    <div class="row">
+      <button class="choice on" data-tab="chats">চ্যাট</button>
+      <button class="choice" data-tab="users">ব্যবহারকারী</button>
+      <button class="choice" data-tab="reports">রিপোর্ট</button>
+    </div>
+    <div id="adminBody" style="margin-top:12px;overflow-x:auto"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem('bds_token') || '';
+let me = null, currentChat = null, isLogin = false, pollTimer = null;
+let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
+const imageMsgs = [];
+
+function pickRow(rowId, cb) {
+  $(rowId).querySelectorAll('.choice').forEach(b => b.onclick = () => {
+    $(rowId).querySelectorAll('.choice').forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); cb(b.dataset.v);
+  });
+}
+pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
+pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+    body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'কিছু একটা সমস্যা হয়েছে।');
+  return data;
+}
+function show(view) {
+  ['authView','homeView','chatView','adminView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+}
+function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+$('toggleAuth').onclick = e => { e.preventDefault(); isLogin = !isLogin;
+  $('regFields').classList.toggle('hidden', isLogin);
+  $('authBtn').textContent = isLogin ? 'লগইন করো' : 'অ্যাকাউন্ট খুলে শুরু করো';
+  $('toggleAuth').textContent = isLogin ? 'নতুন? অ্যাকাউন্ট খোলো' : 'আগেই অ্যাকাউন্ট আছে? লগইন করো'; };
+$('authBtn').onclick = async () => {
+  try {
+    const payload = { username: $('username').value, password: $('password').value };
+    if (!isLogin) Object.assign(payload, { gender, lookingFor,
+      interests: $('interests').value.split(',').map(s => s.trim()).filter(Boolean) });
+    const d = await api(isLogin ? '/api/login' : '/api/register', payload);
+    token = d.token; me = d.me; localStorage.setItem('bds_token', token);
+    enterHome();
+  } catch (e) { $('authErr').textContent = e.message; }
+};
+$('logoutBtn').onclick = () => { token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
+
+function enterHome() {
+  show('homeView');
+  $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
+  $('adminBtn').classList.toggle('hidden', !me.isAdmin);
+  gender2 = me.gender; lookingFor2 = me.lookingFor;
+  $('interests2').value = (me.interests || []).join(', ');
+  document.querySelectorAll('#genderRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender2));
+  document.querySelectorAll('#lookRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor2));
+  clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 2000);
+}
+$('saveProfile').onclick = async () => {
+  const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
+    interests: $('interests2').value.split(',').map(s => s.trim()).filter(Boolean) });
+  me = d.me; alert('সেভ হয়েছে ✅');
+};
+$('claimAdmin').onclick = async () => {
+  try { const d = await api('/api/admin/claim', { code: $('adminCode').value.trim() });
+    me = d.me; enterHome(); alert('তুমি এখন অ্যাডমিন ✅'); }
+  catch (e) { alert(e.message); }
+};
+$('startBtn').onclick = async () => {
+  const d = await api('/api/queue', {});
+  if (d.chat) openChat(d.chat); else $('waitingInfo').classList.remove('hidden');
+};
+$('cancelWait').onclick = async () => { await api('/api/queue/cancel', {}); $('waitingInfo').classList.add('hidden'); };
+
+async function poll() {
+  if (!token) return;
+  try {
+    const d = await api('/api/poll');
+    me = d.me;
+    $('onlineInfo').textContent = '🟢 এখন অনলাইনে ' + d.online + ' জন';
+    renderFavs(d.favorites);
+    (d.signals || []).forEach(handleSignal);
+    if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
+        !$('chatView').classList.contains('hidden')) renderChat(d.chat);
+    else if (d.chat && !$('waitingInfo').classList.contains('hidden')) {
+      $('waitingInfo').classList.add('hidden'); openChat(d.chat);
+    }
+  } catch (e) { if (/লগইন/.test(e.message)) $('logoutBtn').click(); }
+}
+function renderFavs(favs) {
+  $('favList').innerHTML = favs.length ? '' :
+    '<p class="sub">এখনো কেউ নেই। চ্যাটে দুজনেই ❤️ দিলে এখানে সেভ থাকবে।</p>';
+  favs.forEach(f => {
+    const b = document.createElement('button'); b.className = 'fav';
+    b.innerHTML = '<span class="avatar">' + f.emoji + '</span><span style="flex:1"><b>' +
+      esc(f.username) + '</b> ' + (f.online ? '🟢' : '⚪') + '<br><small>' +
+      esc(f.lastMessage || '') + '</small></span>' +
+      (f.unread ? '<span class="badge">' + f.unread + '</span>' : '');
+    b.onclick = async () => {
+      const d = await api('/api/open', { chatId: f.chatId });
+      openChat(d.chat);
+    };
+    $('favList').appendChild(b);
+  });
+}
+
+function openChat(chat) { currentChat = chat; show('chatView'); renderChat(chat); }
+function renderChat(chat) {
+  currentChat = chat;
+  $('partnerEmoji').textContent = chat.partner.emoji;
+  $('partnerName').textContent = chat.partner.username;
+  $('partnerInfo').textContent = chat.partnerOnline ? '🟢 অনলাইন' : '⚪ অফলাইন';
+  $('commonInfo').textContent = chat.commonInterests && chat.commonInterests.length
+    ? 'দুজনেরই পছন্দ: ' + chat.commonInterests.join(', ') : '';
+  $('favBtn').textContent = chat.favorite ? '❤️' : (chat.favByMe ? '💗' : '🤍');
+  $('unpairBtn').classList.toggle('hidden', !chat.favorite);
+  $('typingInfo').textContent = chat.partnerTyping ? 'টাইপ করছে…' : '';
+  const box = $('msgs');
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = '';
+  chat.messages.forEach(m => {
+    const d = document.createElement('div');
+    d.className = 'msg' + (m.mine ? ' mine' : '');
+    d.textContent = m.text; box.appendChild(d);
+  });
+  imageMsgs.filter(i => i.chatId === chat.chatId).forEach(i => {
+    const d = document.createElement('div');
+    d.className = 'msg' + (i.mine ? ' mine' : '');
+    const img = document.createElement('img'); img.src = i.url;
+    d.appendChild(img); box.appendChild(d);
+  });
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+$('backBtn').onclick = () => { currentChat = null; enterHome(); };
+async function sendMsg() {
+  const text = $('msgInput').value.trim(); if (!text || !currentChat) return;
+  $('msgInput').value = '';
+  const d = await api('/api/message', { chatId: currentChat.chatId, text });
+  renderChat(d.chat);
+}
+$('sendBtn').onclick = sendMsg;
+$('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+let typingAt = 0;
+$('msgInput').addEventListener('input', () => {
+  if (currentChat && Date.now() - typingAt > 2500) { typingAt = Date.now();
+    api('/api/typing', { chatId: currentChat.chatId }).catch(() => {}); }
+});
+$('favBtn').onclick = async () => {
+  const d = await api('/api/favorite', { chatId: currentChat.chatId });
+  renderChat(d.chat);
+  alert(d.mutual ? '❤️ দুজনেই ফেভারিট করেছো! এখন থেকে ফেভারিট লিস্টে সেভ থাকবে।'
+                 : '💗 তুমি হার্ট দিয়েছো। ওপাশ থেকেও দিলে ফেভারিটে সেভ হবে।');
+};
+$('nextBtn').onclick = async () => {
+  const d = await api('/api/next', { chatId: currentChat.chatId });
+  if (d.chat) openChat(d.chat);
+  else { currentChat = null; enterHome(); $('waitingInfo').classList.remove('hidden'); }
+};
+$('unpairBtn').onclick = async () => {
+  if (!confirm('আনপেয়ার করলে দুজনের লিস্ট থেকেই সরে যাবে, পরে আর খুঁজে পাওয়া যাবে না। ঠিক আছে?')) return;
+  await api('/api/unpair', { chatId: currentChat.chatId });
+  currentChat = null; enterHome();
+};
+$('blockBtn').onclick = async () => {
+  if (!confirm('এই মানুষটাকে ব্লক করবে?')) return;
+  await api('/api/block', { chatId: currentChat.chatId });
+  currentChat = null; enterHome();
+};
+$('reportBtn').onclick = async () => {
+  const reason = prompt('কী সমস্যা হয়েছে, ছোট করে লেখো:');
+  if (reason === null) return;
+  await api('/api/report', { chatId: currentChat.chatId, reason });
+  alert('রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ।');
+};
+
+const EMOJIS = '😀 😂 🥰 😍 😘 😎 🤔 😴 😭 😡 👍 👎 👏 🙏 💪 🤝 ❤️ 💗 💔 🔥 ⭐ 🌸 🍀 🎉 ☕ 🌙'.split(' ');
+EMOJIS.forEach(e => { const b = document.createElement('button'); b.textContent = e;
+  b.onclick = () => { $('msgInput').value += e; $('msgInput').focus(); };
+  $('emojiPanel').appendChild(b); });
+$('emojiBtn').onclick = () => {
+  const p = $('emojiPanel');
+  p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+};
+
+// peer-to-peer image via WebRTC — never saved on server
+let pc = null, dc = null;
+function newPC(chatId) {
+  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  pc.onicecandidate = e => { if (e.candidate)
+    api('/api/signal', { chatId, data: { type: 'ice', candidate: e.candidate } }); };
+  pc.ondatachannel = e => { dc = e.channel; setupDC(chatId); };
+  return pc;
+}
+function setupDC(chatId) {
+  dc.binaryType = 'arraybuffer';
+  let chunks = [], meta = null;
+  dc.onmessage = e => {
+    if (typeof e.data === 'string') { meta = JSON.parse(e.data); chunks = []; return; }
+    chunks.push(e.data);
+    const size = chunks.reduce((n, c) => n + c.byteLength, 0);
+    if (meta && size >= meta.size) {
+      imageMsgs.push({ chatId, mine: false,
+        url: URL.createObjectURL(new Blob(chunks, { type: meta.mime })) });
+      if (currentChat && currentChat.chatId === chatId) renderChat(currentChat);
+    }
+  };
+}
+async function handleSignal(s) {
+  if (!currentChat || s.chatId !== currentChat.chatId) return;
+  const d = s.data;
+  if (d.type === 'offer') {
+    newPC(s.chatId);
+    await pc.setRemoteDescription(d.sdp);
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    api('/api/signal', { chatId: s.chatId, data: { type: 'answer', sdp: pc.localDescription } });
+  } else if (d.type === 'answer' && pc) {
+    await pc.setRemoteDescription(d.sdp);
+  } else if (d.type === 'ice' && pc) {
+    try { await pc.addIceCandidate(d.candidate); } catch (e) {}
+  }
+}
+$('imgBtn').onclick = () => $('imgFile').click();
+$('imgFile').onchange = async () => {
+  const file = $('imgFile').files[0];
+  if (!file || !currentChat) return;
+  if (file.size > 5 * 1024 * 1024) return alert('ছবি ৫ MB-এর বেশি হলে পাঠানো যাবে না।');
+  const chatId = currentChat.chatId;
+  newPC(chatId);
+  dc = pc.createDataChannel('img'); setupDC(chatId);
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await api('/api/signal', { chatId, data: { type: 'offer', sdp: pc.localDescription } });
+  dc.onopen = async () => {
+    const buf = await file.arrayBuffer();
+    dc.send(JSON.stringify({ size: buf.byteLength, mime: file.type }));
+    const CH = 16 * 1024;
+    for (let i = 0; i < buf.byteLength; i += CH) dc.send(buf.slice(i, i + CH));
+    imageMsgs.push({ chatId, url: URL.createObjectURL(file), mine: true });
+    renderChat(currentChat);
+  };
+  setTimeout(() => { if (!dc || dc.readyState !== 'open')
+    alert('ছবি পাঠানো যায়নি — দুজনকেই অনলাইনে থাকতে হবে, কিছু নেটওয়ার্কে সরাসরি কানেকশন আটকে যায়।'); }, 12000);
+};
+
+// admin
+let adminData = null;
+$('adminBtn').onclick = async () => { show('adminView'); await loadAdmin('chats'); };
+$('adminBack').onclick = enterHome;
+document.querySelectorAll('#adminView [data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#adminView [data-tab]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); loadAdmin(b.dataset.tab);
+});
+async function loadAdmin(tab) {
+  adminData = await api('/api/admin/overview');
+  const s = adminData.stats;
+  $('adminStats').innerHTML =
+    [['👥 মোট ব্যবহারকারী', s.users], ['🟢 অনলাইন', s.online], ['💬 চ্যাট', s.chats],
+     ['✉️ মেসেজ', s.messages], ['🚩 রিপোর্ট', s.reports], ['🆕 আজ নতুন', s.newToday],
+     ['❤️ ফেভারিট জুটি', s.favoritePairs], ['⏳ খুঁজছে', s.waiting]]
+    .map(([k, v]) => '<div class="stat"><b>' + v + '</b>' + k + '</div>').join('');
+  let html = '';
+  if (tab === 'chats') {
+    html = '<table><tr><th>কারা</th><th>মেসেজ</th><th>শেষ মেসেজ</th><th></th></tr>' +
+      adminData.chats.map(c => '<tr><td>' + (c.favorite ? '❤️ ' : '') +
+        c.users.map(esc).join(' ↔ ') + '</td><td>' + c.messageCount + '</td><td>' +
+        esc(c.lastMessage) + '</td><td><button class="ghost" onclick="viewChat(\'' +
+        c.chatId + '\')">দেখো</button></td></tr>').join('') + '</table>';
+  } else if (tab === 'users') {
+    html = '<table><tr><th></th><th>নাম</th><th>ছেলে/মেয়ে</th><th>পছন্দ</th><th>অনলাইন</th></tr>' +
+      adminData.users.map(u => '<tr><td>' + u.emoji + '</td><td>' + esc(u.username) +
+        (u.isAdmin ? ' 👑' : '') + '</td><td>' + (u.gender === 'male' ? 'ছেলে' : 'মেয়ে') +
+        '</td><td>' + esc((u.interests || []).join(', ')) + '</td><td>' +
+        (u.online ? '🟢' : '⚪') + '</td></tr>').join('') + '</table>';
+  } else {
+    html = adminData.reports.length ? adminData.reports.map(r =>
+      '<div style="border:1px solid #fecaca;border-radius:12px;padding:12px;margin:8px 0"><b>' +
+      esc(r.by) + '</b> → <b>' + esc(r.against) + '</b><br>' + esc(r.reason) +
+      '<br><small>' + new Date(r.at).toLocaleString('bn-BD') + '</small></div>').join('')
+      : '<p class="sub">কোনো রিপোর্ট নেই।</p>';
+  }
+  $('adminBody').innerHTML = html;
+}
+window.viewChat = async chatId => {
+  const d = await api('/api/admin/chat?id=' + chatId);
+  $('adminBody').innerHTML = '<h3>' + d.users.map(esc).join(' ↔ ') + '</h3>' +
+    d.messages.map(m => '<p><b>' + esc(m.from) + ':</b> ' + esc(m.text) +
+      ' <small>' + new Date(m.at).toLocaleTimeString('bn-BD') + '</small></p>').join('');
+};
+
+if (token) {
+  api('/api/poll').then(d => { me = d.me; enterHome(); }).catch(() => show('authView'));
+}
+</script>
+</body>
+</html>
