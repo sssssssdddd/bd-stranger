@@ -443,17 +443,18 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   html[data-theme="dark"] .foot{color:#b9d2c4;text-shadow:0 1px 8px rgba(0,0,0,.6)}
   @media (max-width:600px){.wrap{max-width:100%}body.in-chat .wrap{padding:8px}#chatView{border-radius:22px;padding:6px}#chatView .head{gap:9px;padding:10px 12px;min-height:62px}#partnerEmoji{width:40px;height:40px;min-width:40px;font-size:22px}#partnerName{font-size:16px;max-width:104px}#activeCount{font-size:11.5px}#favBtn{height:34px;padding:0 11px;font-size:12px}#chatView .head #menuBtn{width:32px;height:32px;font-size:22px}#nextBtn{padding:0 15px}}
 
-  /* Emoji picker: category tabs + scrollable grid */
-  #emojiPanel{display:none;flex-direction:column;gap:0;padding:8px;margin:6px 2px;background:rgba(6,26,19,.96);border:1px solid rgba(167,243,208,.20);border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  /* Emoji picker: category tabs + scrollable grid, fully inside the chat column */
+  #emojiPanel{display:none;flex-direction:column;gap:0;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;padding:10px;margin:6px 0;background:rgba(6,26,19,.96);border:1px solid rgba(167,243,208,.20);border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
   #emojiPanel.open{display:flex}
-  #emojiTabs{display:flex;gap:4px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+  #emojiTabs{position:relative;display:flex;gap:6px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   #emojiTabs::-webkit-scrollbar{display:none}
-  #emojiTabs button{flex:none;background:rgba(255,255,255,.06);border:1px solid transparent;color:#cfe6da;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  #emojiTabs button{flex:0 0 auto;background:rgba(255,255,255,.06);border:1px solid transparent;color:#cfe6da;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
   #emojiTabs button.on{background:#0d7a5c;color:#fff;border-color:rgba(167,243,208,.4)}
-  #emojiGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:2px;overflow-y:auto;max-height:238px;padding:2px;scrollbar-width:thin}
-  #emojiGrid button{font-size:24px;line-height:1;background:none;border:0;cursor:pointer;padding:8px 0;border-radius:10px}
+  #emojiGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;max-height:min(264px,42dvh);padding:2px;scrollbar-width:thin;overscroll-behavior:contain}
+  #emojiGrid button{width:100%;min-width:0;max-width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;font-size:23px;line-height:1;background:none;border:0;cursor:pointer;padding:0;border-radius:10px}
   #emojiGrid button:hover{background:rgba(110,231,183,.16)}
   #emojiGrid .none{grid-column:1/-1;text-align:center;color:#9db8ab;font-size:13.5px;padding:18px 8px}
+  @media (max-width:600px){#emojiPanel{padding:8px;border-radius:16px}#emojiGrid{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));max-height:min(240px,40dvh)}#emojiGrid button{font-size:22px}#emojiTabs button{padding:6px 10px;font-size:12.5px}}
   html[data-theme="light"] #emojiPanel{background:#fff;border-color:#dce9e0}
   html[data-theme="light"] #emojiTabs button{background:#f0f2f5;color:#334155}
   html[data-theme="light"] #emojiTabs button.on{background:#065f46;color:#fff}
@@ -470,6 +471,17 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   html[data-theme="light"].has-session #msgs:empty::before{color:#52705f}
   html.has-session #msgs:empty::before{content:"Looking for a stranger…";align-self:center;text-align:center;color:#9db8ab;font-size:14.5px;margin:8px 0}
   @media (max-width:600px){html.has-session .wrap{padding:8px}}
+
+  /* Chat-room brand row: chosen logo-3 icon + name, above partner header */
+  .chatBrand{display:flex;align-items:center;gap:9px;padding:2px 6px 10px;flex:none}
+  .chatBrand img{width:38px;height:32px;object-fit:contain;background:rgba(255,255,255,.94);border-radius:10px;padding:3px 4px;box-sizing:border-box;box-shadow:0 6px 16px rgba(0,0,0,.30)}
+  .chatBrand b{color:#fff;font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .chatBrand span{color:#9db8ab;font-size:12px;font-weight:600;line-height:1;margin-top:3px}
+  .chatBrand .brandText{display:flex;flex-direction:column}
+  html[data-theme="light"] .chatBrand b{color:#065f46}
+  html[data-theme="light"] .chatBrand span{color:#52705f}
+  html[data-theme="light"] .chatBrand img{box-shadow:0 4px 12px rgba(6,95,70,.16)}
+  @media (max-width:600px){.chatBrand{gap:8px;padding:1px 4px 8px}.chatBrand img{width:34px;height:29px;border-radius:9px}.chatBrand b{font-size:16px}.chatBrand span{font-size:11px}}
 </style>
 </head>
 <body>
@@ -522,6 +534,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   </div>
 
   <div id="chatView" class="card hidden">
+    <div class="chatBrand"><img src="/favicon.png" alt="BD Stranger logo"><div class="brandText"><b>BD Stranger</b><span>Stranger chat Bangladesh</span></div></div>
     <div class="head">
       <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
       <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
@@ -974,7 +987,7 @@ function renderEmojiGrid(){
   const tabs = $('emojiTabs');
   EMOJI_CATS.forEach((c,i) => { const b = document.createElement('button'); b.type='button';
     b.textContent = c[1] + ' ' + c[0]; if (i === emojiCat) b.className = 'on';
-    b.onclick = () => { emojiCat = i; tabs.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on', j===i)); renderEmojiGrid(); };
+    b.onclick = () => { emojiCat = i; tabs.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on', j===i)); tabs.scrollTo({left: Math.max(0, b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2), behavior: 'smooth'}); renderEmojiGrid(); };
     tabs.appendChild(b); });
   renderEmojiGrid();
 })();
