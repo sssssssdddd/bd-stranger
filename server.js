@@ -9,6 +9,7 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const HOST_ID='bd-stranger-host';
 const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
+const HOST_HI_TYPING_MS=1750; // typing indicator shows ~1.5-2s before the host "Hi" appears
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // --- Apinator realtime push (optional, env-gated) ---
 // Server stays source of truth: messages persist here first (admin sees
@@ -190,7 +191,7 @@ function leaveChat(chat, userId){
   if(!chat.leftBy.includes(userId)) chat.leftBy.push(userId);
   if(chat.users.every(u => chat.leftBy.includes(u))) chat.active = false;
 }
-function archiveChat(chat){ if(chat){ chat.active=false; chat.archived=true; chat.endedAt=now(); if(chat.isHost) materializeHost(chat); } }
+function archiveChat(chat){ if(chat){ chat.active=false; chat.archived=true; chat.endedAt=now(); if(chat.isHost) materializeHost(chat,true); } }
 function favoritesOf(userId) {
   return Object.values(db.chats)
     .filter(c => c.favorite && !c.archived && !c.isHost && c.users.includes(userId))
@@ -245,7 +246,8 @@ function chatView(chat, me, sinceRev) {
     commonInterests: chat.commonInterests,
     partner: chat.isHost ? { username: 'BD Stranger', emoji: '🤖', mood:'', bio:'' } : (chat.favorite ? { username: other.username, emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' }),
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
-    partnerTyping: !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
+    partnerTyping: chat.isHost ? !!chat.pendingHost
+      : !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
     rev: chat.rev || 0, delta: sinceRev != null,
     messages: (sinceRev != null ? chat.messages.filter(m => (m.rev || 0) > sinceRev) : chat.messages).map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'',
       replyTo: m.replyTo ? { id: m.replyTo.id, text: m.replyTo.text, mine: m.replyTo.from === me.id } : null,
@@ -629,17 +631,22 @@ function startHostChat(me){
   let chat = chatOf(me.id);
   if (chat && chat.isHost) return chat;
   if (chat) return null;
-  chat = { id: id(), users: [me.id, HOST_ID], messages: [{ id:id(), from:HOST_ID, at:now(), readBy:[],
-    text:'Hi' }],
+  // "Hi" is not instant: typing indicator first, greeting lands after
+  // HOST_HI_TYPING_MS via the same pendingHost path as host replies.
+  chat = { id: id(), users: [me.id, HOST_ID], messages: [],
     favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
-    commonInterests: me.interests||[], typing: {}, pendingHost: null };
+    commonInterests: me.interests||[], typing: { [HOST_ID]: now() },
+    pendingHost: { text:'Hi', greeting:true, at: now()+HOST_HI_TYPING_MS } };
   db.chats[chat.id]=chat; db.stats.hostChatCount=(db.stats.hostChatCount||0)+1; save();
+  setTimeout(()=>materializeHost(chat), HOST_HI_TYPING_MS+50);
   return chat;
 }
-function materializeHost(chat){
-  if(chat && chat.isHost && chat.pendingHost && now()>=chat.pendingHost.at){
+function materializeHost(chat, forceGreeting){
+  if(chat && chat.isHost && chat.pendingHost &&
+     (now()>=chat.pendingHost.at || (forceGreeting && chat.pendingHost.greeting))){
     chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text:chat.pendingHost.text,at:now(),readBy:[]}));
-    chat.pendingHost=null; save(); notifyChat(chat,'message',HOST_ID);
+    chat.pendingHost=null; if(chat.typing) delete chat.typing[HOST_ID];
+    save(); notifyChat(chat,'message',HOST_ID);
   }
 }
 // Clicking "find stranger": search for a human for ~HOST_WAIT_MS (2s).
@@ -835,7 +842,7 @@ const server = http.createServer(async (req, res) => {
     const info=sourceInfo(body);
     db.visits=db.visits||[]; db.visits.push({at:now(),...info});
     if(db.visits.length>20000) db.visits=db.visits.slice(-20000);
-    save(); return send(res,200,{ok:true,source:info.source});
+    save(); return send(req, res,200,{ok:true,source:info.source});
   }
   // --- auth ---
   if (p === '/api/register' && req.method === 'POST') {
@@ -1024,6 +1031,7 @@ const server = http.createServer(async (req, res) => {
     if (blockedShare(text))
       return send(req, res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️", code: 'blocked_share' });
     const replySrc = body.replyToId ? chat.messages.find(m => m.id === body.replyToId) : null;
+    if (chat.isHost) materializeHost(chat, true); // keep the "Hi" ahead of the user's first message
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
       replyTo: replySrc ? { id: replySrc.id, text: replySrc.text.slice(0,200), from: replySrc.from } : null }));
     chat.active = true;
@@ -1053,6 +1061,7 @@ const server = http.createServer(async (req, res) => {
     const kind = ['fun','truth','dare'].includes(body.kind) ? body.kind : 'fun';
     const label = kind === 'truth' ? '🎲 Truth: ' : kind === 'dare' ? '🎲 ' : '🎲 Fun question: ';
     const text = label + pick(ICEBREAKERS[kind]);
+    if (chat.isHost) materializeHost(chat, true); // keep the "Hi" ahead of the icebreaker
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {}, kind: 'icebreaker' }));
     chat.active = true; notifyChat(chat,'message',me.id);
     if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; setTimeout(()=>materializeHost(chat),1250); }
@@ -1141,18 +1150,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/admin/ban' && req.method === 'POST') {
       const u = db.users[body.userId] || Object.values(db.users).find(x=>x.username.toLowerCase()===String(body.username||'').toLowerCase());
-      if (!u || u.isHost) return send(res,404,{error:'User not found.'});
-      if (u.isAdmin) return send(res,400,{error:'Admin cannot be banned.'});
+      if (!u || u.isHost) return send(req, res,404,{error:'User not found.'});
+      if (u.isAdmin) return send(req, res,400,{error:'Admin cannot be banned.'});
       u.banned = body.banned!==false; if(u.banned){u.waiting=false; const c=chatOf(u.id); if(c)archiveChat(c);}
-      save(); return send(res,200,{ok:true,username:u.username,banned:u.banned});
+      save(); return send(req, res,200,{ok:true,username:u.username,banned:u.banned});
     }
     if (p === '/api/admin/report-action' && req.method === 'POST') {
-      const r=db.reports.find(x=>x.id===body.id); if(!r) return send(res,404,{error:'Report not found.'});
+      const r=db.reports.find(x=>x.id===body.id); if(!r) return send(req, res,404,{error:'Report not found.'});
       const act=String(body.action||'');
       if(act==='resolve')r.status='resolved'; else if(act==='dismiss')r.status='dismissed'; else if(act==='reopen')r.status='open';
       else if(act==='ban'){ const u=Object.values(db.users).find(x=>x.username===r.against); if(u&&!u.isAdmin&&!u.isHost){u.banned=true;u.waiting=false;const c=chatOf(u.id);if(c)archiveChat(c);} r.status='resolved'; }
-      else return send(res,400,{error:'Unknown action.'});
-      r.actionAt=now(); save(); return send(res,200,{ok:true,status:r.status});
+      else return send(req, res,400,{error:'Unknown action.'});
+      r.actionAt=now(); save(); return send(req, res,200,{ok:true,status:r.status});
     }
     if (p === '/api/admin/change-password' && req.method === 'POST') {
       const current = String(body.currentPassword || '');
@@ -1187,7 +1196,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/admin/settings' && req.method === 'POST') {
       if(body.hostEnabled!==undefined)db.settings.hostEnabled=!!body.hostEnabled;
       if(body.announcement!==undefined)db.settings.announcement=String(body.announcement||'').slice(0,300);
-      save(); return send(res,200,{ok:true,settings:db.settings});
+      save(); return send(req, res,200,{ok:true,settings:db.settings});
     }
     if (p === '/api/admin/export' && req.method === 'GET') {
       const type=url.searchParams.get('type')||'users';
@@ -1198,7 +1207,7 @@ const server = http.createServer(async (req, res) => {
       else if(type==='chats')rows=[['chatId','users','isHost','favorite','active','createdAt','messageCount','lastMessage'],...Object.values(db.chats).map(c=>[c.id,c.users.map(x=>db.users[x]?.username||'').join(' / '),c.isHost?'yes':'no',c.favorite?'yes':'no',c.active?'yes':'no',new Date(c.createdAt).toISOString(),c.messages.length,c.messages.length?c.messages[c.messages.length-1].text:''])];
       else if(type==='reports')rows=[['id','by','against','reason','status','at'],...db.reports.map(r=>[r.id,r.by,r.against,r.reason,r.status||'open',new Date(r.at).toISOString()])];
       else if(type==='analytics'){const a=analytics();rows=[['metric','value'],...Object.entries(a).filter(([,v])=>typeof v!=='object').map(([k,v])=>[k,v]),['retentionD1',a.retention.d1],['retentionD7',a.retention.d7],['totalMale',a.gender.totalMale],['totalFemale',a.gender.totalFemale],['onlineMale',a.gender.onlineMale],['onlineFemale',a.gender.onlineFemale]];}
-      else return send(res,400,{error:'Unknown export type.'});
+      else return send(req, res,400,{error:'Unknown export type.'});
       const bodyCsv=rows.map(r=>r.map(csv).join(',')).join('\n');
       res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="bd-stranger-'+type+'.csv"'});
       return res.end(bodyCsv);
