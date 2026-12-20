@@ -365,8 +365,9 @@
   /* ===== Screenshot layout: narrow centered column, dark dotted ===== */
   /* Fixed aesthetic background: deep green glow + faint dot grid, stays still while chatting */
   html{background:#03100b}
-  html[data-theme="dark"] body,body{background-color:#04160f;background-image:radial-gradient(rgba(110,231,183,.20) 1px,transparent 1.4px),radial-gradient(900px 540px at 10% -10%,rgba(16,185,129,.34),transparent 62%),radial-gradient(780px 540px at 94% 2%,rgba(20,184,166,.24),transparent 60%),radial-gradient(860px 640px at 50% 114%,rgba(5,150,105,.34),transparent 64%),linear-gradient(180deg,#0a2e21 0%,#04160f 52%,#020c08 100%);background-size:22px 22px,auto,auto,auto,cover;background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat;background-attachment:fixed,fixed,fixed,fixed,fixed;min-height:100dvh;color:#e6f2ec}
-  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(560px 360px at 16% 16%,rgba(52,211,153,.16),transparent 65%),radial-gradient(520px 340px at 86% 80%,rgba(45,212,191,.12),transparent 65%),radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.34) 100%)}
+  /* Exact preview aurora: deep emerald, mint glow top-left/bottom, pink glow right, tiny stars (extracted from approved preview) */
+  html[data-theme="dark"] body,body{background-color:#04160f;background-image:url('/bg.jpg');background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed;min-height:100dvh;color:#e6f2ec}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 58%,rgba(0,0,0,.22) 100%)}
   html[data-theme="dark"] #chatView .head,html[data-theme="dark"] .composer{background:#0a2018}
   html[data-theme="dark"] #msgs{background:transparent}
   html[data-theme="dark"] .msg{background:#143327;color:#e6f2ec}
@@ -376,8 +377,8 @@
   .topbar{max-width:680px;margin:12px auto 0;border-radius:18px}
   .wrap{max-width:680px}
   body.in-chat .topbar,body.in-chat .foot{display:none}
-  body.in-chat .wrap{padding:12px 12px 14px;min-height:100dvh;display:flex;flex-direction:column}
-  #chatView{background:transparent!important;box-shadow:none;border:0;border-radius:0;overflow:visible;flex:1;display:flex;flex-direction:column;min-height:calc(100dvh - 26px)}
+  body.in-chat .wrap{padding:12px;height:100dvh;display:flex;flex-direction:column}
+  #chatView{background:rgba(3,18,13,.74)!important;box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 0 0 1px rgba(167,243,208,.14);border:1px solid rgba(167,243,208,.20);border-radius:28px;overflow:hidden;flex:1;display:flex;flex-direction:column;min-height:0;padding:10px;backdrop-filter:blur(6px)}
   #chatView.hidden{display:none}
   #chatView .head{position:relative;top:auto;display:flex;align-items:center;gap:12px;background:#0a1f17;color:#fff;border:0;border-radius:18px;padding:12px 14px;min-height:68px;box-sizing:border-box;box-shadow:0 10px 28px rgba(0,0,0,.35)}
   #chatView .head #profileBtn,#chatView .head #logoutBtn{display:none}
@@ -432,7 +433,26 @@
   html[data-theme="light"] .msg.mine{background:#065f46;color:#fff}
   html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel{background:#fff;color:#050505}
   html[data-theme="light"] #commonInfo,html[data-theme="light"] #waitingInfo,html[data-theme="light"] #msgs .sys,html[data-theme="light"] #typingInfo{color:#52705f}
-  @media (max-width:600px){.wrap{max-width:100%}#chatView .head{gap:9px;padding:10px 12px;min-height:62px}#partnerEmoji{width:40px;height:40px;min-width:40px;font-size:22px}#partnerName{font-size:16px;max-width:104px}#activeCount{font-size:11.5px}#favBtn{height:34px;padding:0 11px;font-size:12px}#chatView .head #menuBtn{width:32px;height:32px;font-size:22px}#nextBtn{padding:0 15px}}
+  html[data-theme="dark"] .card{background:rgba(5,24,18,.88);border:1px solid rgba(167,243,208,.16);backdrop-filter:blur(8px)}
+  html[data-theme="dark"] .topbar{background:rgba(5,24,18,.82);border:1px solid rgba(167,243,208,.16);backdrop-filter:blur(8px)}
+  html[data-theme="dark"] .foot{color:#b9d2c4;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  @media (max-width:600px){.wrap{max-width:100%}body.in-chat .wrap{padding:8px}#chatView{border-radius:22px;padding:6px}#chatView .head{gap:9px;padding:10px 12px;min-height:62px}#partnerEmoji{width:40px;height:40px;min-width:40px;font-size:22px}#partnerName{font-size:16px;max-width:104px}#activeCount{font-size:11.5px}#favBtn{height:34px;padding:0 11px;font-size:12px}#chatView .head #menuBtn{width:32px;height:32px;font-size:22px}#nextBtn{padding:0 15px}}
+
+  /* Emoji picker: category tabs + scrollable grid */
+  #emojiPanel{display:none;flex-direction:column;gap:0;padding:8px;margin:6px 2px;background:rgba(6,26,19,.96);border:1px solid rgba(167,243,208,.20);border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  #emojiPanel.open{display:flex}
+  #emojiTabs{display:flex;gap:4px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+  #emojiTabs::-webkit-scrollbar{display:none}
+  #emojiTabs button{flex:none;background:rgba(255,255,255,.06);border:1px solid transparent;color:#cfe6da;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  #emojiTabs button.on{background:#0d7a5c;color:#fff;border-color:rgba(167,243,208,.4)}
+  #emojiGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:2px;overflow-y:auto;max-height:238px;padding:2px;scrollbar-width:thin}
+  #emojiGrid button{font-size:24px;line-height:1;background:none;border:0;cursor:pointer;padding:8px 0;border-radius:10px}
+  #emojiGrid button:hover{background:rgba(110,231,183,.16)}
+  #emojiGrid .none{grid-column:1/-1;text-align:center;color:#9db8ab;font-size:13.5px;padding:18px 8px}
+  html[data-theme="light"] #emojiPanel{background:#fff;border-color:#dce9e0}
+  html[data-theme="light"] #emojiTabs button{background:#f0f2f5;color:#334155}
+  html[data-theme="light"] #emojiTabs button.on{background:#065f46;color:#fff}
+  html[data-theme="light"] #emojiGrid button:hover{background:#ecfdf5}
 </style>
 </head>
 <body>
@@ -870,7 +890,7 @@ $('nextBtn').onclick = async () => {
   $('partnerInfo').textContent = ''; $('commonInfo').textContent = ''; $('favNotice').classList.add('hidden');
   $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
   $('msgs').innerHTML = '<div class="sys">Looking for a stranger…</div>';
-  $('emojiPanel').style.display = 'none';
+  $('emojiPanel').classList.remove('open');
   try {
     const d = await api('/api/next', { chatId: oldChatId });
     if (d.chat) openChat(d.chat);
@@ -896,14 +916,51 @@ $('reportBtn').onclick = async () => {
   alert('Report sent. Thank you.');
 };
 
-const EMOJIS = '😀 😂 🥰 😍 😘 😎 🤔 😴 😭 😡 👍 👎 👏 🙏 💪 🤝 ❤️ 💗 💔 🔥 ⭐ 🌸 🍀 🎉 ☕ 🌙'.split(' ');
-EMOJIS.forEach(e => { const b = document.createElement('button'); b.textContent = e;
-  b.onclick = () => { $('msgInput').value += e; $('msgInput').focus(); };
-  $('emojiPanel').appendChild(b); });
-$('emojiBtn').onclick = () => {
-  const p = $('emojiPanel');
-  p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
-};
+// Emoji picker: categories with many emojis + recent
+const EMOJI_CATS = [
+  ['Recent','🕘',''],
+  ['Smileys','😀','😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾'],
+  ['Gestures','👍','👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 💋 🩸'],
+  ['People','🧑','👶 🧒 👦 👧 🧑 👱 👨 🧔 👩 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 👮 🕵️ 💂 🥷 👷 🤴 👸 👳 👲 🧕 🤵 👰 🤰 🤱 👼 🎅 🤶 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟 💆 💇 🚶 🧍 🧎 🏃 💃 🕺 🧖 🧗 🤺 🏇 ⛷️ 🏂 🏌️ 🏄 🚣 🏊 ⛹️ 🏋️ 🚴 🚵 🤸 🤼 🤽 🤾 🤹 🧘 🛀 🛌 👭 👫 👬 💏 💑 👪'],
+  ['Hearts','❤️','❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💌 💋 💍 💎 🌹 🌷 🌸 🌺 🌻 🌼 💐 🥀'],
+  ['Animals','🐶','🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐽 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🐣 🐥 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🪰 🪲 🪳 🦟 🦗 🕷️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🦍 🦧 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐈 🐈‍⬛ 🐓 🦃 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦨 🦡 🦦 🦥 🐁 🐀 🐿️ 🦔 🐾 🐲 🐉 🌵 🎄 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🍄 🌾 💐 🌷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐ 🌟 ✨ ⚡ ☄️ 💥 🔥 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 💧 💦 ☔ ☂️ 🌊 🌫️'],
+  ['Food','🍔','🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🍠 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🦴 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 🍼 ☕ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊 🥄 🍴 🍽️ 🥣 🥡 🥢 🧂'],
+  ['Activities','⚽','⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🪂 🏋️ 🤼 🤸 ⛹️ 🤺 🤾 🏌️ 🏇 🧘 🏄 🏊 🚣 🧗 🚵 🚴 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🤹 🎭 🩰 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🪘 🎷 🎺 🪗 🎸 🪕 🎻 🎲 ♟️ 🎯 🎳 🎮 🎰 🧩'],
+  ['Travel','✈️','🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🏍️ 🛵 🚲 🛴 🛹 🛼 🚏 🛣️ 🛤️ ⛽ 🚨 🚥 🚦 🛑 🚧 ⚓ ⛵ 🛶 🚤 🛳️ ⛴️ 🛥️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🛎️ 🧳 ⌛ ⏳ ⌚ ⏰ ⏱️ ⏲️ 🕰️ 🕛 🕧 🕐 🕜 🕑 🕝 🕒 🕞 🕓 🕟 🕔 🕠 🕕 🕡 🕖 🕢 🕗 🕣 🕘 🕤 🕙 🕥 🕚 🕦 🌑 🌒 🌓 🌔 🌕 🌖 🌗 🌘 🌙 🌚 🌛 🌜 🌡️ ☀️ 🌝 🌞 🪐 ⭐ 🌟 🌠 🌌 ☁️ ⛅ ⛈️ 🌤️ 🌥️ 🌦️ 🌧️ 🌨️ 🌩️ 🌪️ 🌫️ 🌬️ 🌀 🌈 🌂 ☂️ ☔ ⛱️ ⚡ ❄️ ☃️ ⛄ ☄️ 🔥 💧 🌊 🎄 🎆 🎇 🧨 ✨ 🎈 🎉 🎊 🎋 🎍 🎎 🎏 🎐 🧧 🎀 🎁 🎗️ 🎟️ 🎫 🎖️ 🏆 🏅 🥇 🥈 🥉 ⚽ ⚾ 🥎 🏀 🏐 🏈 🏉 🎾 🥏 🎳 🏏 🏑 🏒 🥍 🏓 🏸 🥊 🥋 🥅 ⛳ ⛸️ 🎣 🤿 🎽 🎿 🛷 🥌 🎯 🪀 🪁 🎱 🔮 🪄 🎮 🕹️ 🎰 🎲 🧩 🧸 🪅 🪆 ♠️ ♥️ ♦️ ♣️ ♟️ 🃏 🀄 🎴 🎭 🖼️ 🎨 🧵 🪡 🧶 🪢'],
+  ['Places','🏠','🏠 🏡 🏘️ 🏚️ 🏗️ 🏭 🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪ 🕌 🕍 🛕 🕋 ⛩️ 🛤️ 🛣️ 🗾 🎑 🏞️ 🌅 🌄 🌠 🎇 🎆 🌇 🌆 🏙️ 🌃 🌌 🌉 🌁 🗼 🗽 ⛲ ⛺ 🌁 🌃'],
+  ['Objects','💡','⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 🕹️ 🗜️ 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽️ 🎞️ 📞 ☎️ 📟 📠 📺 📻 🎙️ 🎚️ 🎛️ 🧭 ⏱️ ⏲️ ⏰ 🕰️ ⌛ ⏳ 📡 🔋 🔌 💡 🔦 🕯️ 🪔 🧯 🛢️ 💸 💵 💴 💶 💷 🪙 💰 💳 💎 ⚖️ 🪜 🧰 🔧 🔨 ⚒️ 🛠️ ⛏️ 🪚 🔩 ⚙️ 🪤 🧱 ⛓️ 🧲 🔫 💣 🧨 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🪦 ⚱️ 🏺 🔮 📿 🧿 💈 ⚗️ 🔭 🔬 🕳️ 🩹 🩺 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🪠 🧺 🧻 🚽 🚰 🚿 🛁 🛀 🧼 🪥 🪒 🧽 🪣 🧴 🛎️ 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🛌 🧸 🪆 🖼️ 🪞 🪟 🛍️ 🛒 🎁 🎈 🎏 🎀 🪄 🪅 🎊 🎉 🎎 🏮 🎐 🧧 ✉️ 📩 📨 📧 💌 📥 📤 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒️ 🗓️ 📆 📅 🗑️ 📇 🗃️ 🗳️ 🗄️ 📋 📁 📂 🗂️ 🗞️ 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇️ 📐 📏 🧮 📌 📍 ✂️ 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 ✏️ 🔍 🔎 🔏 🔐 🔒 🔓'],
+  ['Symbols','⭐','❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ☮️ ✝️ ☪️ 🕉️ ☸️ ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ 🆔 ⚛️ 🉑 ☢️ ☣️ 📴 📳 🈶 🈚 🈸 🈺 🈷️ ✴️ 🆚 💮 🉐 ㊙️ ㊗️ 🈴 🈵 🈹 🈲 🅰️ 🅱️ 🆎 🆑 🅾️ 🆘 ❌ ⭕ 🛑 ⛔ 📛 🚫 💯 💢 ♨️ 🚷 🚯 🚳 🚱 🔞 📵 🚭 ❗ ❕ ❓ ❔ ‼️ ⁉️ 🔅 🔆 〽️ ⚠️ 🚸 🔱 ⚜️ 🔰 ♻️ ✅ 🈯 💹 ❇️ ✳️ ❎ 🌐 💠 Ⓜ️ 🌀 💤 🏧 🚾 ♿ 🅿️ 🈳 🈂️ 🛂 🛃 🛄 🛅 🚹 🚺 🚼 ⚧️ 🚻 🚮 🎦 📶 🈁 🔣 ℹ️ 🔤 🔡 🔠 🆖 🆗 🆙 🆒 🆕 🆓 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔢 #️⃣ *️⃣ ⏏️ ▶️ ⏸️ ⏯️ ⏹️ ⏺️ ⏭️ ⏮️ ⏩ ⏪ ⏫ ⏬ ◀️ 🔼 🔽 ➡️ ⬅️ ⬆️ ⬇️ ↗️ ↘️ ↙️ ↖️ ↕️ ↔️ ↪️ ↩️ ⤴️ ⤵️ 🔀 🔁 🔂 🔄 🔃 🎵 🎶 ➕ ➖ ➗ ✖️ ♾️ 💲 💱 ™️ ©️ ®️ 〰️ ➰ ➿ 🔚 🔙 🔛 🔝 🔜 ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛ ⬜ ◼️ ◻️ ◾ ◽ ▪️ ▫️ 🔶 🔷 🔸 🔹 🔺 🔻 💠 🔘 🔳 🔲 ⭐ 🌟 ✨ 🔥 💥 💫 💦 💨 🕳️ 💣 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤']
+];
+let recentEmojis = [];
+try { recentEmojis = JSON.parse(localStorage.getItem('bds_recent_emoji') || '[]'); } catch(e) {}
+let emojiCat = recentEmojis.length ? 0 : 1;
+function insertEmoji(e){
+  const inp = $('msgInput'); const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? inp.value.length;
+  inp.value = inp.value.slice(0,a) + e + inp.value.slice(b);
+  inp.focus(); const pos = a + e.length; try{ inp.setSelectionRange(pos,pos); }catch(err){}
+  recentEmojis = [e, ...recentEmojis.filter(x => x !== e)].slice(0,24);
+  try{ localStorage.setItem('bds_recent_emoji', JSON.stringify(recentEmojis)); }catch(err){}
+  if (emojiCat === 0) renderEmojiGrid();
+}
+function renderEmojiGrid(){
+  const grid = $('emojiGrid'); grid.innerHTML = '';
+  const list = emojiCat === 0 ? recentEmojis : [...new Set(EMOJI_CATS[emojiCat][2].split(' '))];
+  if (!list.length) { grid.innerHTML = '<div class="none">No recent emojis yet — pick one from a category.</div>'; return; }
+  list.forEach(e => { const b = document.createElement('button'); b.type='button'; b.textContent = e; b.title = e;
+    b.onclick = () => insertEmoji(e); grid.appendChild(b); });
+  grid.scrollTop = 0;
+}
+(function buildEmojiPanel(){
+  const panel = $('emojiPanel');
+  panel.innerHTML = '<div id="emojiTabs"></div><div id="emojiGrid"></div>';
+  const tabs = $('emojiTabs');
+  EMOJI_CATS.forEach((c,i) => { const b = document.createElement('button'); b.type='button';
+    b.textContent = c[1] + ' ' + c[0]; if (i === emojiCat) b.className = 'on';
+    b.onclick = () => { emojiCat = i; tabs.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on', j===i)); renderEmojiGrid(); };
+    tabs.appendChild(b); });
+  renderEmojiGrid();
+})();
+$('emojiBtn').onclick = () => { $('emojiPanel').classList.toggle('open'); };
 
 if (token) {
   api('/api/poll').then(d => { me = d.me; enterChat(); }).catch(() => show('authView'));
