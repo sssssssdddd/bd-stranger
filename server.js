@@ -60,7 +60,7 @@ function cleanMood(v){ return MOODS.includes(v) ? v : ''; }
 function cleanBio(v){ const t=String(v||'').trim().replace(/\s+/g,' ').slice(0,80); return blockedShare(t) ? '' : t; }
 
 // ---------- state ----------
-let db = { users: {}, chats: {}, reports: [], visits: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
+let db = { users: {}, chats: {}, reports: [], visits: [], deletedUsers: {}, seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
 const DATA_FILE = path.join(__dirname, 'data.json');
 let pgPool = null, saveTimer = null, loadedRev = 0, lastSnapshotAt = 0;
 
@@ -80,8 +80,17 @@ let pgPool = null, saveTimer = null, loadedRev = 0, lastSnapshotAt = 0;
 // (5) A snapshot row (id=2) is refreshed at most every 10 min.
 function mergeStates(remote) {
   if (!remote || typeof remote !== 'object') return;
+  // Deletion tombstones union first: a stale instance must never
+  // resurrect a deleted demo/test account (or its chats) via merge.
+  db.deletedUsers = db.deletedUsers || {};
+  for (const [uid, t] of Object.entries(remote.deletedUsers || {}))
+    if (!db.deletedUsers[uid]) db.deletedUsers[uid] = t;
+  for (const uid of Object.keys(db.deletedUsers)) delete db.users[uid];
+  for (const [cid, c] of Object.entries(db.chats || {}))
+    if ((c.users || []).some(u => db.deletedUsers[u])) delete db.chats[cid];
   const ru = remote.users || {}, rc = remote.chats || {};
   for (const [uid, u] of Object.entries(ru)) {
+    if (db.deletedUsers[uid]) continue;
     const mine = db.users[uid];
     if (!mine) { db.users[uid] = u; continue; }
     const newer = (u.lastSeen || 0) > (mine.lastSeen || 0) ? u : mine;
@@ -96,6 +105,7 @@ function mergeStates(remote) {
     db.users[uid] = merged;
   }
   for (const [cid, c] of Object.entries(rc)) {
+    if ((c.users || []).some(u => db.deletedUsers[u])) continue;
     const mine = db.chats[cid];
     if (!mine) { db.chats[cid] = c; continue; }
     const byId = new Map();
@@ -258,7 +268,7 @@ function userByUsername(name) {
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
-function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.favOnlineSeen=u.favOnlineSeen||null; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
+function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.favOnlineSeen=u.favOnlineSeen||null; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
 let onlineCache = { at: 0, n: 0 };
@@ -1378,6 +1388,36 @@ const server = http.createServer(async (req, res) => { try {
       target.token = crypto.randomBytes(24).toString('hex'); target.tokens = []; // user sessions invalidated
       save();
       return send(req, res, 200, { ok: true, username: target.username });
+    }
+    if (p === '/api/admin/delete-user' && req.method === 'POST') {
+      // Safe demo/test cleanup (20 Dec 2026): explicit userId + typed
+      // exact username required. Admin, host and the two real Facebook
+      // guests are hard-protected server-side, whatever the UI sends.
+      const PROTECTED = ['demo_boss', 'asif', 'tamimiqbal33112'];
+      const u = db.users[body.userId];
+      if (!u || u.isHost) return send(req, res, 404, { error: 'User not found.' });
+      if (u.isAdmin || PROTECTED.includes(u.username.toLowerCase()))
+        return send(req, res, 400, { error: 'This account is protected and cannot be deleted.' });
+      if (String(body.confirmUsername || '') !== u.username)
+        return send(req, res, 400, { error: 'Type the exact username to confirm deletion.' });
+      const uid = u.id, uname = u.username;
+      let chatsRemoved = 0;
+      for (const [cid, c] of Object.entries(db.chats))
+        if (c.users.includes(uid)) { delete db.chats[cid]; chatsRemoved++; }
+      for (const other of Object.values(db.users)) {
+        other.blocked = (other.blocked || []).filter(x => x !== uid);
+        other.unpaired = (other.unpaired || []).filter(x => x !== uid);
+      }
+      db.reports = (db.reports || []).filter(r => r.by !== uname && r.against !== uname);
+      delete db.users[uid];
+      // Tombstone by id only: merge cannot resurrect this account, but
+      // the username stays free for a fresh registration.
+      db.deletedUsers = db.deletedUsers || {};
+      db.deletedUsers[uid] = { username: uname, at: now() };
+      try { rebuildUserIndexes(); } catch {}
+      save();
+      return send(req, res, 200, { ok: true, deleted: uname, chatsRemoved,
+        usersLeft: Object.values(db.users).filter(x => !x.isHost).map(x => x.username) });
     }
     if (p === '/api/admin/settings' && req.method === 'POST') {
       if(body.hostEnabled!==undefined)db.settings.hostEnabled=!!body.hostEnabled;
