@@ -69,9 +69,10 @@ function onlineCount() { return Object.values(db.users).filter(u => !u.isHost &&
 function chatOf(userId) {
   return Object.values(db.chats).find(c => c.active && c.users.includes(userId)) || null;
 }
+function archiveChat(chat){ if(chat){ chat.active=false; chat.archived=true; chat.endedAt=now(); if(chat.isHost) materializeHost(chat); } }
 function favoritesOf(userId) {
   return Object.values(db.chats)
-    .filter(c => c.favorite && !c.isHost && c.users.includes(userId))
+    .filter(c => c.favorite && !c.archived && !c.isHost && c.users.includes(userId))
     .map(c => {
       const other = db.users[c.users.find(x => x !== userId)];
       const last = c.messages[c.messages.length - 1];
@@ -99,7 +100,7 @@ function tryMatch(me) {
     return score(y) - score(x) || x.waitingSince - y.waitingSince;
   });
   const other = waiting[0];
-  for (const u of [me, other]) { const hc = chatOf(u.id); if (hc && hc.isHost) delete db.chats[hc.id]; }
+  for (const u of [me, other]) { const hc = chatOf(u.id); if (hc && hc.isHost) archiveChat(hc); }
   const common = other.interests.filter(i => me.interests.includes(i));
   const chat = { id: id(), users: [me.id, other.id], messages: [], favBy: [], favorite: false,
     active: true, createdAt: now(), commonInterests: common, typing: {} };
@@ -535,6 +536,17 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(path.join(__dirname, 'public', file)));
   }
+  if (p === '/logo.png' || p === '/favicon.png') {
+    const file = path.join(__dirname, 'public', path.basename(p));
+    if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Not found'); }
+    const data = fs.readFileSync(file);
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Content-Length': data.length,
+      'Cache-Control': 'public, max-age=86400',
+    });
+    return res.end(req.method === 'HEAD' ? undefined : data);
+  }
   if (!p.startsWith('/api/')) { res.writeHead(404); return res.end('Not found'); }
 
   const body = req.method === 'POST' ? await readBody(req) : {};
@@ -600,7 +612,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/queue' && req.method === 'POST') {
     let chat = chatOf(me.id);
     if (!chat || chat.isHost) {
-      if (chat && chat.isHost) delete db.chats[chat.id]; // fresh search, fresh 2s wait
+      if (chat && chat.isHost) archiveChat(chat); // fresh search; keep history for admin
       chat = await queueWithHost(me); // ~2s human search, then labeled AI host
     }
     save();
@@ -635,7 +647,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/open' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || chat.archived || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     chat.active = true; save();
     return send(res, 200, { chat: chatView(chat, me) });
   }
@@ -673,12 +685,12 @@ const server = http.createServer(async (req, res) => {
     const other = db.users[otherId];
     if (!me.unpaired.includes(otherId)) me.unpaired.push(otherId);
     if (other && !other.unpaired.includes(me.id)) other.unpaired.push(me.id);
-    delete db.chats[chat.id]; save();
+    archiveChat(chat); chat.favorite=false; save();
     return send(res, 200, { ok: true });
   }
   if (p === '/api/next' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (chat && chat.users.includes(me.id) && chat.isHost) { delete db.chats[chat.id]; }
+    if (chat && chat.users.includes(me.id) && chat.isHost) { archiveChat(chat); }
     else if (chat && chat.users.includes(me.id) && !chat.favorite) { chat.active = false; }
     const next = await queueWithHost(me); save(); // ~2s human search, then labeled AI host
     return send(res, 200, { matched: !!next && !next.isHost, isHost: !!(next && next.isHost), chat: next ? chatView(next, me) : null });
@@ -688,7 +700,7 @@ const server = http.createServer(async (req, res) => {
     if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     const otherId = chat.users.find(x => x !== me.id);
     if (!me.blocked.includes(otherId)) me.blocked.push(otherId);
-    delete db.chats[chat.id]; save();
+    archiveChat(chat); chat.favorite=false; save();
     return send(res, 200, { ok: true });
   }
   if (p === '/api/report' && req.method === 'POST') {
@@ -712,6 +724,7 @@ const server = http.createServer(async (req, res) => {
   if (p.startsWith('/api/admin/')) {
     if (!me.isAdmin) return send(res, 403, { error: 'Admin only.' });
     if (p === '/api/admin/overview') {
+      Object.values(db.chats).forEach(c=>materializeHost(c));
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const chats = Object.values(db.chats);
       return send(res, 200, {
@@ -724,7 +737,7 @@ const server = http.createServer(async (req, res) => {
         users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, createdAt: c.createdAt,
-          users: c.users.map(x => db.users[x].username), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
+          users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
           messageCount: c.messages.length,
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })),
         reports: db.reports.slice().reverse(),
@@ -733,8 +746,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/admin/chat') {
       const chat = db.chats[url.searchParams.get('id')];
       if (!chat) return send(res, 404, { error: 'Chat not found.' });
-      return send(res, 200, { users: chat.users.map(x => db.users[x].username),
-        messages: chat.messages.map(m => ({ from: db.users[m.from].username, text: m.text, at: m.at })) });
+      materializeHost(chat);
+      return send(res, 200, { users: chat.users.map(x => db.users[x]?.username || 'BD Stranger'),
+        messages: chat.messages.map(m => ({ from: db.users[m.from]?.username || 'BD Stranger', text: m.text, at: m.at })) });
     }
   }
 
