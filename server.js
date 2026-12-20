@@ -21,10 +21,11 @@ async function initDb() {
       await pgPool.query('CREATE TABLE IF NOT EXISTS bd_stranger_state (id int PRIMARY KEY, data jsonb)');
       const r = await pgPool.query('SELECT data FROM bd_stranger_state WHERE id=1');
       if (r.rows[0]) db = r.rows[0].data;
-      console.log('Using Supabase/Postgres storage');
+      migrate(); console.log('Using Supabase/Postgres storage');
       return;
     } catch (e) { console.error('Postgres init failed, falling back to file:', e.message); pgPool = null; }
   }
+  migrate();
   try { if (fs.existsSync(DATA_FILE)) db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
   console.log('Using local file storage (data.json)');
 }
@@ -57,6 +58,9 @@ function auth(req) {
   if (!t) return null;
   return Object.values(db.users).find(u => u.token === t) || null;
 }
+const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
+function migrate(){ for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.signals=db.signals||[]; }
+function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function onlineCount() { return Object.values(db.users).filter(u => now() - u.lastSeen < 20000).length; }
 function chatOf(userId) {
   return Object.values(db.chats).find(c => c.active && c.users.includes(userId)) || null;
@@ -110,6 +114,37 @@ function chatView(chat, me) {
     messages: chat.messages.map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at })) };
 }
 
+const STOP=new Set('আমি তুমি সে তিনি আমরা তোমরা তারা এটা ওটা এই ওই কি কী কেন কেমন আছো আছি আছে ছিল হবে হয় না নাই নেই আর এবং ও কিন্তু তো রে যে যা যার আমার তোমার তার আমাদের থেকে জন্য সাথে কাছে মধ্যে উপর নিচে আগে পরে এখন তখন আজ কাল হ্যাঁ আচ্ছা ওকে ok the a an and or to of in is are you i me my your hi hello'.split(' '));
+function analytics(){
+  const users=Object.values(db.users), chats=Object.values(db.chats);
+  const today=dayKey(now());
+  const msgs=chats.flatMap(c=>c.messages.map(m=>({...m,chat:c})));
+  const days=[...Array(14)].map((_,i)=>{const t=now()-(13-i)*86400e3;const d=dayKey(t);return{date:d,
+    newUsers:users.filter(u=>dayKey(u.createdAt)===d).length,
+    messages:msgs.filter(m=>dayKey(m.at)===d).length,
+    activeUsers:users.filter(u=>(u.loginDays||[]).includes(d)).length};});
+  const words={},emojis={},hours=Array(24).fill(0);let totalLen=0,emojiMsgs=0;
+  const emojiRe=/\p{Extended_Pictographic}/gu;
+  for(const m of msgs){ totalLen+=m.text.length;
+    hours[new Date(m.at+6*3600e3).getUTCHours()]++;
+    const es=m.text.match(emojiRe)||[]; if(es.length)emojiMsgs++;
+    es.forEach(e=>emojis[e]=(emojis[e]||0)+1);
+    m.text.toLowerCase().replace(emojiRe,' ').split(/[^\p{L}\p{N}]+/u).forEach(w=>{ if(w.length>1&&!STOP.has(w))words[w]=(words[w]||0)+1; });}
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([word,count])=>({word,count}));
+  const interests={}; users.forEach(u=>(u.interests||[]).forEach(i=>interests[i]=(interests[i]||0)+1));
+  const sentBy={}; msgs.forEach(m=>sentBy[m.from]=(sentBy[m.from]||0)+1);
+  return { today, newToday:users.filter(u=>dayKey(u.createdAt)===today).length,
+    returningToday:users.filter(u=>dayKey(u.createdAt)!==today&&(u.loginDays||[]).includes(today)).length,
+    activeToday:users.filter(u=>(u.loginDays||[]).includes(today)).length,
+    messagesToday:msgs.filter(m=>dayKey(m.at)===today).length,
+    chatsToday:chats.filter(c=>dayKey(c.createdAt)===today).length,
+    growth:days, topWords:top(words), topEmojis:top(emojis), topInterests:top(interests),
+    avgMessageLength:msgs.length?Math.round(totalLen/msgs.length*10)/10:0,
+    emojiMessagePct:msgs.length?Math.round(emojiMsgs/msgs.length*100):0,
+    peakHours:hours, peakHour:hours.indexOf(Math.max(...hours)),
+    gender:{male:users.filter(u=>u.gender==='male').length,female:users.filter(u=>u.gender==='female').length},
+    mostActive:Object.entries(sentBy).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([uid,count])=>({username:db.users[uid]?.username||'?',emoji:db.users[uid]?.emoji||'',messages:count})) };
+}
 // ---------- http ----------
 function send(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -149,7 +184,7 @@ const server = http.createServer(async (req, res) => {
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 10),
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
-      waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now() };
+      waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
     return send(res, 200, { token: u.token, me: publicUser(u) });
   }
@@ -157,13 +192,13 @@ const server = http.createServer(async (req, res) => {
     const u = Object.values(db.users).find(x => x.username.toLowerCase() === String(body.username || '').trim().toLowerCase());
     if (!u || hashPw(String(body.password || ''), u.salt) !== u.pw)
       return send(res, 401, { error: 'ইউজারনেম বা পাসওয়ার্ড ভুল হয়েছে।' });
-    u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); save();
+    u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); u.loginCount=(u.loginCount||0)+1; u.lastLoginAt=now(); migrate(); touchDay(u); save();
     return send(res, 200, { token: u.token, me: publicUser(u) });
   }
 
   const me = auth(req);
   if (!me) return send(res, 401, { error: 'আগে লগইন করো।' });
-  me.lastSeen = now();
+  me.lastSeen = now(); touchDay(me);
 
   if (p === '/api/profile' && req.method === 'POST') {
     if (['male','female'].includes(body.gender)) me.gender = body.gender;
@@ -287,13 +322,14 @@ const server = http.createServer(async (req, res) => {
           newToday: Object.values(db.users).filter(u => u.createdAt >= today.getTime()).length,
           favoritePairs: chats.filter(c => c.favorite).length,
           waiting: Object.values(db.users).filter(u => u.waiting).length },
-        users: Object.values(db.users).map(u => ({ ...publicUser(u), online: now() - u.lastSeen < 20000, createdAt: u.createdAt })),
+        users: Object.values(db.users).map(u => ({ ...publicUser(u), online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, createdAt: c.createdAt,
-          users: c.users.map(x => db.users[x].username),
+          users: c.users.map(x => db.users[x].username), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
           messageCount: c.messages.length,
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })),
-        reports: db.reports.slice().reverse() });
+        reports: db.reports.slice().reverse(),
+        analytics: analytics() });
     }
     if (p === '/api/admin/chat') {
       const chat = db.chats[url.searchParams.get('id')];
