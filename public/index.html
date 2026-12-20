@@ -5,59 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BD Stranger — অপরিচিতের সঙ্গে চ্যাট</title>
 <style>
-  *{box-sizing:border-box;font-family:system-ui,sans-serif}
-  body{margin:0;background:#e8f5ee;background-image:radial-gradient(#bfe3cf 1.5px,transparent 1.5px);background-size:22px 22px;color:#123}
-  .wrap{max-width:520px;margin:0 auto;padding:16px}
-  .card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 6px 24px rgba(0,60,30,.12);margin-top:18px}
-  h1{color:#065f46;text-align:center;margin:6px 0}
-  .sub{text-align:center;color:#567}
-  label{display:block;margin:14px 0 6px;font-weight:600}
-  input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:16px}
+  /* Two Strangers-style minimal, BD Stranger mint/deep-green kept */
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{margin:0;background:#e8f5ee;color:#123;min-height:100vh}
+  .topbar{max-width:640px;margin:0 auto;padding:14px 16px 6px;display:flex;align-items:center;gap:8px}
+  .topbar .logo{font-size:20px;font-weight:800;color:#065f46;letter-spacing:-.3px}
+  .topbar .tag{font-size:12px;color:#567}
+  .wrap{max-width:640px;margin:0 auto;padding:8px 12px 20px}
+  .card{background:#fff;border:1px solid #d7e8dd;border-radius:16px;padding:20px;margin-top:10px}
+  h1{color:#065f46;text-align:center;margin:4px 0;font-size:28px;letter-spacing:-.5px}
+  .sub{text-align:center;color:#567;font-size:14px;line-height:1.5}
+  label{display:block;margin:16px 0 6px;font-weight:600;font-size:14px;color:#234}
+  input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;background:#fff;outline:none}
+  input:focus{border-color:#059669}
   .row{display:flex;gap:8px}.row>*{flex:1}
-  .choice{padding:12px;border:2px solid #cbd5e1;border-radius:12px;background:#fff;cursor:pointer;font-size:15px}
-  .choice.on{border-color:#059669;background:#ecfdf5;font-weight:700}
-  button.main{width:100%;padding:14px;margin-top:18px;border:0;border-radius:999px;background:#065f46;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
-  button.ghost{background:#fff;border:1.5px solid #cbd5e1;border-radius:999px;padding:9px 16px;cursor:pointer}
+  .choice{padding:11px;border:1.5px solid #cbd5e1;border-radius:999px;background:#fff;cursor:pointer;font-size:15px}
+  .choice.on{border-color:#065f46;background:#065f46;color:#fff;font-weight:700}
+  button.main{width:100%;padding:16px;margin-top:18px;border:0;border-radius:999px;background:#065f46;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+  button.main:active{background:#059669}
+  button.ghost{background:#fff;border:1.5px solid #cbd5e1;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:14px}
   .err{color:#b91c1c;text-align:center;min-height:20px}
-  .fav{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e2e8f0;border-radius:14px;margin:8px 0;cursor:pointer;background:#fff;width:100%;text-align:left}
-  .avatar{font-size:30px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#ecfdf5;border-radius:50%;flex:none}
+  .fav{display:flex;align-items:center;gap:12px;padding:12px 4px;border:0;border-bottom:1px solid #e6f0ea;margin:0;cursor:pointer;background:#fff;width:100%;text-align:left}
+  .avatar{font-size:26px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:#ecfdf5;border-radius:50%;flex:none}
   .badge{background:#dc2626;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}
-  #msgs{height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px}
-  .msg{max-width:78%;padding:10px 14px;border-radius:18px;background:#f1f5f9;align-self:flex-start;word-break:break-word}
-  .msg.mine{background:#065f46;color:#fff;align-self:flex-end}
+  #chatView{padding:14px 16px}
+  #msgs{height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 2px;border-top:1px solid #e6f0ea;border-bottom:1px solid #e6f0ea}
+  .msg{max-width:78%;padding:9px 13px;border-radius:18px 18px 18px 4px;background:#f1f5f9;align-self:flex-start;word-break:break-word;line-height:1.45}
+  .msg.mine{background:#065f46;color:#fff;align-self:flex-end;border-radius:18px 18px 4px 18px}
   .msg img{max-width:220px;border-radius:12px;display:block}
-  .composer{display:flex;gap:6px;align-items:center}
-  .composer input{flex:1}
+  .composer{display:flex;gap:6px;align-items:center;margin-top:10px}
+  .composer input{flex:1;border-radius:999px;padding:12px 16px}
   .iconbtn{font-size:22px;background:none;border:0;cursor:pointer;padding:6px}
+  #sendBtn{background:#065f46;color:#fff;width:44px;height:44px;border-radius:50%;font-size:18px;flex:none}
   #emojiPanel{display:none;flex-wrap:wrap;gap:4px;padding:10px;background:#f8fafc;border-radius:14px;margin:8px 0}
   #emojiPanel button{font-size:24px;background:none;border:0;cursor:pointer}
   .head{display:flex;align-items:center;gap:10px}
   .heart{font-size:26px;background:none;border:0;cursor:pointer}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .stat{background:#ecfdf5;border-radius:14px;padding:14px;text-align:center}
-  .stat b{font-size:26px;color:#065f46;display:block}
   .hidden{display:none}
-  .bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}
-  .bar span{width:86px;flex:none;color:#567}
-  .bar i{display:block;height:14px;background:#059669;border-radius:6px;min-width:2px}
   .hobby{display:inline-block;background:#fff;border:1.5px solid #cbd5e1;border-radius:999px;padding:7px 13px;margin:3px;font-size:15px;cursor:pointer}
   .hobby.on{background:#065f46;color:#fff;border-color:#065f46;font-weight:700}
-  #hobbyOverlay{position:fixed;inset:0;background:rgba(6,40,28,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
-  #hobbyOverlay.hidden{display:none}
-  .hobbySheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:24px}
-  @media(min-width:640px){#hobbyOverlay{align-items:center}.hobbySheet{border-radius:24px}}
-  .hobbySheet .hobby{font-size:17px;padding:11px 17px;margin:5px}
-  #hobbyOpenBtn{width:100%;text-align:left;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:13px 15px;font-size:15px;cursor:pointer;color:#065f46;font-weight:600}
-  .steps{text-align:center;color:#059669;font-weight:700;font-size:13px;letter-spacing:.5px}
-  .chip{display:inline-block;background:#ecfdf5;border-radius:999px;padding:4px 10px;margin:3px;font-size:14px}
+  .foot{max-width:640px;margin:0 auto;padding:4px 16px 18px;text-align:center;color:#678;font-size:12px;line-height:1.6}
+  a{color:#065f46}
 </style>
 </head>
 <body>
+<header class="topbar"><span class="logo">💬 BD Stranger</span><span class="tag">অপরিচিতের সঙ্গে চ্যাট · ১৮+</span></header>
 <div class="wrap">
   <div id="authView" class="card">
-    <h1>💬 BD Stranger</h1>
+    <h1>কারো সঙ্গে কথা বলো</h1>
     <p class="sub">অপরিচিত কারো সঙ্গে চ্যাট করো। দুজনেই ❤️ দিলে সে হারিয়ে যাবে না — ফেভারিটে সেভ থাকবে।<br>শুধু ১৮+ দের জন্য।</p>
     <label>ইউজারনেম</label><input id="username" autocomplete="username">
     <div id="regFields">
@@ -144,7 +139,7 @@
   </div>
 
 </div>
-
+<footer class="foot">শুধু ইউজারনেম-পাসওয়ার্ড · ইমেইল/ফোন লাগবে না · দুজনেই ❤️ দিলে ফেভারিটে সেভ থাকবে<br>নিজের নাম, ঠিকানা, ফোন নম্বর কাউকে দিও না। সমস্যা হলে রিপোর্ট করো।</footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
@@ -259,7 +254,8 @@ async function poll() {
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
     if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
         !$('chatView').classList.contains('hidden')) renderChat(d.chat);
-    else if (d.chat && !$('waitingInfo').classList.contains('hidden')) {
+    else if (d.chat && (!$('waitingInfo').classList.contains('hidden') ||
+        (currentChat && currentChat.isHost && !d.chat.isHost))) {
       $('waitingInfo').classList.add('hidden'); openChat(d.chat);
     }
   } catch (e) { if (/লগইন/.test(e.message)) $('logoutBtn').click(); }
@@ -288,7 +284,7 @@ function renderChat(chat) {
   $('partnerName').textContent = chat.partner.username;
   $('partnerInfo').textContent = chat.isHost ? '🤖 AI হোস্ট — মানুষ না' : (chat.partnerOnline ? '🟢 অনলাইন' : '⚪ অফলাইন');
   $('commonInfo').textContent = chat.isHost
-    ? 'মানুষ স্ট্রেঞ্জার এলে “পরের জন” চাপলেই তার সঙ্গে চ্যাট হবে।'
+    ? '🤖 AI হোস্টের সঙ্গে আড্ডা চলছে — মানুষ স্ট্রেঞ্জার খোঁজা হচ্ছে, পেলেই সরাসরি তার সঙ্গে চ্যাট শুরু হবে।'
     : (chat.commonInterests && chat.commonInterests.length
     ? 'দুজনেরই পছন্দ: ' + chat.commonInterests.join(', ') : '');
   $('favBtn').style.display = chat.isHost ? 'none' : '';
