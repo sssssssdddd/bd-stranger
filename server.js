@@ -585,7 +585,7 @@ function hostReplyLocal(me, chat, text){
     { intent='tea'; r='tea'; }
   else if(has('তোমার নাম','tomar naam','tomar nam','your name','নাম কি তোমার','nam ki tomar','who are you','who r u','তুমি কে','আপনি কে','কে তুমি','tumi ke','apni ke','ke tumi'))
     { intent='hostname'; r='host'; }
-  else if(has('মেয়ে নাকি','ছেলে নাকি','ছেলে না মেয়ে','meye naki','chele naki','chele na meye','boy or girl','are you a girl','are you a boy','তুমি মেয়ে','তুমি ছেলে'))
+  else if(has('মেয়ে নাকি','ছেলে নাকি','ছেলে না মেয়ে','meye naki','chele naki','chele na meye','boy or girl','are you a girl','are you a boy','তুমি মেয়ে','তুমি ছেলে') || /^\s*(m|f|male|female)\s*\??\s*$/i.test(raw))
     { intent='hostgender'; r='host'; }
   else if(has('আরেকটা বলো','আরেকটা জোক','arekta bolo','arekta joke','one more joke','another joke') && (st.last==='joke'||st.last==='laugh'))
     { intent='joke'; r=F({bn:['আরেকটা শোনো 😂 শিক্ষক: বলো তো, পানির সংকেত কী? ছাত্র: H2O। শিক্ষক: আর বরফের? ছাত্র: H2O, শুধু ঠান্ডা!','ঠিক আছে 😄 রোগী: ডাক্তার, আমি সব ভুলে যাই। ডাক্তার: কবে থেকে? রোগী: কী কবে থেকে?'],
@@ -866,7 +866,7 @@ function hostReplyLocal(me, chat, text){
         morning:{bn:['শুভ সকাল','শুভ সকাল, ঘুম হইছে?'],bl:['shuvo sokal','shuvo sokal, ghum hoiche?'],en:['good morning','morning, slept well?']},
         khobor:{bn:['ভালো, তোমার খবর?','এইতো চলছে, তোমার?','খবর ভালো, বলো তোমার'],bl:['valo, tomar khobor?','eito cholche, tomar?','khobor valo, bolo tomar'],en:['good, you?','going fine, you?','all good, yours?']},
         hostname:{bn:['আমি BD Stranger হোস্ট, তুমি?','BD Stranger হোস্ট আমি, তুমি?'],bl:['ami BD Stranger host, tumi?','BD Stranger host ami, tumi?'],en:['I am BD Stranger host, you?','BD Stranger host, you?']},
-        hostgender:{bn:['ছেলে মেয়ে কোনোটাই না','আমি শুধু হোস্ট'],bl:['chele meye konotai na','ami shudhu host'],en:['neither, just host','only the host']},
+        hostgender:{bn:['আগে তুমি বলো','তুমি আগে বলো তো'],bl:['age tumi bolo','tumi age bolo to'],en:['you tell first','you first']},
         hostage:{bn:['বয়স নাই আমার','হোস্টের বয়স হয় না'],bl:['boyos nai amar','host er boyos hoy na'],en:['no age','hosts have no age']},
         hostplace:{bn:['অনলাইনেই থাকি','এই সাইটেই থাকি','বাসা নাই আমার'],bl:['online ei thaki','ei site ei thaki','basha nai amar'],en:['live online','right here online','no home']},
         meet:{bn:['দেখা হবে না','শুধু চ্যাটেই আছি','অপরিচিতের সাথে সাবধান'],bl:['dekha hobe na','shudhu chat ei achi','oporichiter sathe sabdhan'],en:['cannot meet','chat only','be careful with strangers']},
