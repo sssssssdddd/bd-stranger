@@ -54,6 +54,7 @@
 </style>
 </head>
 <body>
+<div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
 <header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span><span class="tag hidden" id="activeCount"></span></header>
 <div class="wrap">
   <div id="authView" class="card">
@@ -211,6 +212,7 @@ function show(view) {
 function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
 // Header active count: shown only when the server reports >1000 real
 // active strangers; otherwise the header shows nothing at all.
+function renderAnnouncement(t){const el=$('announceBar');if(t){el.textContent='📣 '+t;el.classList.remove('hidden');}else{el.textContent='';el.classList.add('hidden');}}
 function renderActiveCount(n) {
   const el = $('activeCount');
   if (Number(n) > 1000) {
@@ -223,7 +225,7 @@ function renderActiveCount(n) {
   $('onlineInfo').textContent = '';
 }
 async function refreshActiveCount() {
-  try { const r = await fetch('/api/active'); const d = await r.json(); renderActiveCount(d.active); } catch (e) {}
+  try { const r = await fetch('/api/active'); const d = await r.json(); renderActiveCount(d.active); renderAnnouncement(d.announcement); } catch (e) {}
 }
 refreshActiveCount(); setInterval(refreshActiveCount, 10000);
 
@@ -274,7 +276,7 @@ async function poll() {
   try {
     const d = await api('/api/poll');
     me = d.me;
-    renderActiveCount(d.online);
+    renderActiveCount(d.online); renderAnnouncement(d.announcement);
     renderFavs(d.favorites);
     (d.signals || []).forEach(handleSignal);
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
