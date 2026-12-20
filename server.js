@@ -62,47 +62,159 @@ function cleanBio(v){ const t=String(v||'').trim().replace(/\s+/g,' ').slice(0,8
 // ---------- state ----------
 let db = { users: {}, chats: {}, reports: [], visits: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
 const DATA_FILE = path.join(__dirname, 'data.json');
-let pgPool = null, saveTimer = null;
+let pgPool = null, saveTimer = null, loadedRev = 0, lastSnapshotAt = 0;
+
+// --- Persistence fix (20 Dec 2026 rollback 11->8 users) ---
+// Root cause: whole state is one JSON blob, last writer wins. During
+// Render deploys old+new instances overlap; the outgoing instance's
+// SIGTERM flush (or a new instance that loaded an older blob because
+// the old instance's writes had been failing silently) overwrote the
+// newer state, deleting users registered since that snapshot.
+// Fixes: (1) versioned conditional writes — a stale instance can no
+// longer overwrite; on conflict it reloads and MERGES (union of
+// users/chats/messages) then retries. (2) If DATABASE_URL is set we
+// NEVER fall back to the ephemeral local file: retry, then exit so
+// Render restarts us instead of serving an empty state. (3) Failed
+// saves stay dirty and retry with backoff instead of being dropped.
+// (4) SIGTERM waits for any in-flight save before the final flush.
+// (5) A snapshot row (id=2) is refreshed at most every 10 min.
+function mergeStates(remote) {
+  if (!remote || typeof remote !== 'object') return;
+  const ru = remote.users || {}, rc = remote.chats || {};
+  for (const [uid, u] of Object.entries(ru)) {
+    const mine = db.users[uid];
+    if (!mine) { db.users[uid] = u; continue; }
+    const newer = (u.lastSeen || 0) > (mine.lastSeen || 0) ? u : mine;
+    const older = newer === u ? mine : u;
+    const merged = { ...older, ...newer };
+    merged.tokens = [...new Set([...(mine.tokens || []), ...(u.tokens || []), mine.token, u.token].filter(Boolean))].slice(-8);
+    merged.blocked = [...new Set([...(mine.blocked || []), ...(u.blocked || [])])];
+    merged.unpaired = [...new Set([...(mine.unpaired || []), ...(u.unpaired || [])])];
+    merged.loginDays = [...new Set([...(mine.loginDays || []), ...(u.loginDays || [])])].sort().slice(-90);
+    merged.loginCount = Math.max(mine.loginCount || 0, u.loginCount || 0);
+    merged.lastSeen = Math.max(mine.lastSeen || 0, u.lastSeen || 0);
+    db.users[uid] = merged;
+  }
+  for (const [cid, c] of Object.entries(rc)) {
+    const mine = db.chats[cid];
+    if (!mine) { db.chats[cid] = c; continue; }
+    const byId = new Map();
+    for (const m of [...(mine.messages || []), ...(c.messages || [])]) byId.set(m.id, m);
+    const base = (c.messages || []).length > (mine.messages || []).length ? c : mine;
+    const merged = { ...base };
+    merged.messages = [...byId.values()].sort((a, b) => (a.at || 0) - (b.at || 0));
+    merged.favorite = !!(mine.favorite || c.favorite);
+    merged.leftBy = [...new Set([...(mine.leftBy || []), ...(c.leftBy || [])])];
+    merged.rev = Math.max(mine.rev || 0, c.rev || 0);
+    db.chats[cid] = merged;
+  }
+  const repIds = new Set((db.reports || []).map(r => r.id));
+  for (const r of (remote.reports || [])) if (!repIds.has(r.id)) db.reports.push(r);
+  const visKey = v => (v.at || 0) + '|' + (v.source || '') + '|' + (v.path || '');
+  const visIds = new Set((db.visits || []).map(visKey));
+  for (const v of (remote.visits || [])) if (!visIds.has(visKey(v))) db.visits.push(v);
+  db.visits.sort((a, b) => (a.at || 0) - (b.at || 0));
+  db.seq = Math.max(db.seq || 1, remote.seq || 1);
+  db.stats = db.stats || {};
+  for (const k of Object.keys(remote.stats || {})) db.stats[k] = Math.max(db.stats[k] || 0, remote.stats[k] || 0);
+  migrate();
+  try { rebuildUserIndexes(); } catch {}
+}
 
 async function initDb() {
   if (process.env.DATABASE_URL) {
-    try {
-      const { Pool } = require('pg');
-      pgPool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
-      await pgPool.query('CREATE TABLE IF NOT EXISTS bd_stranger_state (id int PRIMARY KEY, data jsonb)');
-      const r = await pgPool.query('SELECT data FROM bd_stranger_state WHERE id=1');
-      if (r.rows[0]) db = r.rows[0].data;
-      migrate(); console.log('Using Supabase/Postgres storage');
-      return;
-    } catch (e) { console.error('Postgres init failed, falling back to file:', e.message); pgPool = null; }
+    const { Pool } = require('pg');
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 12; attempt++) {
+      try {
+        pgPool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false },
+          max: 3, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000, query_timeout: 15000 });
+        pgPool.on('error', e => console.error('pg pool error:', e.message));
+        await pgPool.query('CREATE TABLE IF NOT EXISTS bd_stranger_state (id int PRIMARY KEY, data jsonb)');
+        await pgPool.query('ALTER TABLE bd_stranger_state ADD COLUMN IF NOT EXISTS rev bigint NOT NULL DEFAULT 0');
+        await pgPool.query('ALTER TABLE bd_stranger_state ADD COLUMN IF NOT EXISTS updated_at timestamptz');
+        const r = await pgPool.query('SELECT data, rev FROM bd_stranger_state WHERE id=1');
+        if (r.rows[0]) { db = r.rows[0].data; loadedRev = Number(r.rows[0].rev) || 0; }
+        migrate(); console.log('Using Supabase/Postgres storage, rev', loadedRev,
+          'users', Object.keys(db.users).length);
+        return;
+      } catch (e) {
+        lastErr = e; console.error('Postgres init attempt', attempt, 'failed:', e.message);
+        try { if (pgPool) await pgPool.end(); } catch {}
+        pgPool = null;
+        await sleep(Math.min(1000 * attempt, 5000));
+      }
+    }
+    // Never serve an empty/ephemeral state over real data.
+    throw new Error('Postgres unreachable after retries: ' + (lastErr && lastErr.message));
   }
-  migrate();
   try { if (fs.existsSync(DATA_FILE)) db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
+  migrate();
   console.log('Using local file storage (data.json)');
 }
-// Save coalescing (scale): the old save() reset a 300ms timer on EVERY
-// call, and /api/poll called save() every 2s per user — with many users
-// the timer was reset constantly (starvation) and then the WHOLE state
-// JSON was written to Supabase. Now: first call schedules one write
-// 1s later, later calls in that window just mark dirty; a write in
-// flight queues at most one follow-up. Worst-case loss on crash ~1s
-// of mutations (same order as before), DB writes capped at ~1/sec.
-let saveDirty = false, saving = false;
+// Save coalescing: first call schedules one write 1s later, later
+// calls in that window just mark dirty; a write in flight queues at
+// most one follow-up. Writes are conditional on loadedRev.
+let saveDirty = false, saving = false, saveFailures = 0;
+async function writeStateOnce() {
+  if (!pgPool) { fs.writeFileSync(DATA_FILE, JSON.stringify(db)); return; }
+  for (let i = 0; i < 6; i++) {
+    const r = await pgPool.query(
+      'UPDATE bd_stranger_state SET data=$1, rev=rev+1, updated_at=now() WHERE id=1 AND rev=$2 RETURNING rev',
+      [JSON.stringify(db), loadedRev]);
+    if (r.rows[0]) { loadedRev = Number(r.rows[0].rev); break; }
+    const cur = await pgPool.query('SELECT data, rev FROM bd_stranger_state WHERE id=1');
+    if (!cur.rows[0]) {
+      const ins = await pgPool.query(
+        'INSERT INTO bd_stranger_state(id,data,rev,updated_at) VALUES(1,$1,1,now()) ON CONFLICT(id) DO NOTHING RETURNING rev',
+        [JSON.stringify(db)]);
+      if (ins.rows[0]) { loadedRev = 1; break; }
+      continue; // someone inserted first; loop to merge
+    }
+    console.error('save conflict: remote rev', cur.rows[0].rev, 'mine', loadedRev, '— merging');
+    mergeStates(cur.rows[0].data);
+    loadedRev = Number(cur.rows[0].rev) || 0;
+    if (i === 5) throw new Error('save conflict unresolved');
+  }
+  if (Date.now() - lastSnapshotAt > 10 * 60 * 1000) {
+    lastSnapshotAt = Date.now();
+    pgPool.query('INSERT INTO bd_stranger_state(id,data,rev,updated_at) VALUES(2,$1,$2,now()) ON CONFLICT(id) DO UPDATE SET data=$1, rev=$2, updated_at=now()',
+      [JSON.stringify(db), loadedRev]).catch(e => console.error('snapshot failed', e.message));
+  }
+}
 async function flushSave() {
   if (saving) { saveDirty = true; return; }
   saving = true; saveDirty = false;
   try {
-    if (pgPool) await pgPool.query('INSERT INTO bd_stranger_state(id,data) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET data=$1', [JSON.stringify(db)]);
-    else fs.writeFileSync(DATA_FILE, JSON.stringify(db));
-  } catch (e) { console.error('save failed', e.message); }
+    await writeStateOnce();
+    saveFailures = 0;
+  } catch (e) {
+    saveFailures++;
+    console.error('save failed (attempt', saveFailures + '), will retry:', e.message);
+    saveDirty = true; // never drop a failed write
+  }
   saving = false;
-  if (saveDirty) { saveDirty = false; saveTimer = setTimeout(flushSave, 1000); }
+  if (saveDirty) {
+    saveDirty = false;
+    const delay = saveFailures ? Math.min(1000 * 2 ** saveFailures, 30000) : 1000;
+    saveTimer = setTimeout(() => { saveTimer = null; flushSave(); }, delay);
+  }
 }
 function save() {
   if (saveTimer || saving) { saveDirty = true; return; }
   saveTimer = setTimeout(() => { saveTimer = null; flushSave(); }, 1000);
 }
-for (const sig of ['SIGTERM','SIGINT']) process.on(sig, async () => { try { await flushSave(); } catch {} process.exit(0); });
+let shuttingDown = false;
+for (const sig of ['SIGTERM','SIGINT']) process.on(sig, async () => {
+  if (shuttingDown) return; shuttingDown = true;
+  try {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    while (saving) await sleep(100); // let in-flight write finish first
+    await flushSave();
+    while (saving) await sleep(100);
+  } catch {}
+  process.exit(0);
+});
 
 // ---------- helpers ----------
 const id = () => (db.seq++).toString(36) + crypto.randomBytes(4).toString('hex');
@@ -1292,4 +1404,5 @@ const server = http.createServer(async (req, res) => { try {
  } catch (e) { console.error('request error', req.method, req.url, e && e.stack || e); try { if (!res.headersSent) return send(req, res, 500, { error: 'Server error' }); res.end(); } catch {} }
 });
 
-initDb().then(() => server.listen(PORT, () => console.log('BD Stranger running on port', PORT)));
+initDb().then(() => server.listen(PORT, () => console.log('BD Stranger running on port', PORT)))
+  .catch(e => { console.error('FATAL init:', e.message); process.exit(1); });
