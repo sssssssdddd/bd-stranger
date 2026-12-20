@@ -137,7 +137,7 @@ function tryMatch(me) {
 function chatView(chat, me) {
   const other = db.users[chat.users.find(x => x !== me.id)];
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
-  return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id),
+  return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id), favByPartner: !chat.isHost && chat.favBy.includes(other.id),
     commonInterests: chat.commonInterests,
     partner: chat.isHost ? { username: 'BD Stranger', emoji: '🤖' } : (chat.favorite ? { username: other.username, emoji: other.emoji } : { username: 'Stranger', emoji: other.emoji }),
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
