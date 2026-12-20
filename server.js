@@ -625,8 +625,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  if (p === '/' || p === '/index.html' || p === '/admin-boss') {
-    const file = p === '/admin-boss' ? 'admin.html' : 'index.html';
+  if (p === '/' || p === '/index.html' || p === '/admin-boss' || p === '/about' || p === '/about.html' || p === '/faq' || p === '/faq.html') {
+    const file = p === '/admin-boss' ? 'admin.html' : (p.startsWith('/about') ? 'about.html' : (p.startsWith('/faq') ? 'faq.html' : 'index.html'));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(path.join(__dirname, 'public', file)));
   }
@@ -641,7 +641,7 @@ const server = http.createServer(async (req, res) => {
     });
     return res.end(req.method === 'HEAD' ? undefined : data);
   }
-  if (p === '/robots.txt' || p === '/sitemap.xml') {
+  if (p === '/robots.txt' || p === '/sitemap.xml' || p === '/llms.txt') {
     const file = path.join(__dirname, 'public', path.basename(p));
     if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Not found'); }
     const data = fs.readFileSync(file);
