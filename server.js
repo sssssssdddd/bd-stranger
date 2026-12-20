@@ -780,13 +780,16 @@ function hostReply(me, chat, text){
   // Owner style: very short replies, mostly 1-5 words.
   // Safety (self-harm) and an explicitly requested joke may be longer.
   if(intent==='bot' || intent==='identity'){
-    // Sequence: 1st laugh, 2nd ask why, 3rd+ direct honest host-bot answer.
+    // Sequence: 1st laugh, 2nd ask why, 3rd suggest Next,
+    // 4th+ direct honest host-bot answer.
     st.botAsks=(st.botAsks||0)+1;
     r = st.botAsks===1
       ? {bn:'হা হা হা',bl:'ha ha ha',en:'ha ha ha'}[lang]
       : st.botAsks===2
         ? {bn:'কেন মনে হচ্ছে আমি বট?',bl:'keno mone hocche ami bot?',en:'why do you think I am a bot?'}[lang]
-        : {bn:'হ্যাঁ, হোস্ট বট',bl:'ha, host bot',en:'yes, host bot'}[lang];
+        : st.botAsks===3
+          ? {bn:'বট মনে হলে Next চাপো',bl:'bot mone hole Next chapo',en:'if I seem a bot, tap Next'}[lang]
+          : {bn:'হ্যাঁ, হোস্ট বট',bl:'ha, host bot',en:'yes, host bot'}[lang];
   } else if(intent==='greet'){
     r={bn:'হ্যালো',bl:'hello',en:'hello'}[lang];
   } else if(intent && intent!=='selfharm' && intent!=='joke'){
