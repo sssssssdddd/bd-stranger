@@ -240,7 +240,7 @@ html[data-theme="light"] a{color:#047857}
 <div class="stats" id="adminStats"></div>
 
 <div class="card">
-<input id="searchBox" placeholder="🔍 Search users / chats / messages / reports / source…">
+<input id="searchBox" name="bds-admin-search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="🔍 Search users / chats / messages / reports / source…">
 <div class="tabs" id="tabs">
 <button class="tab on" data-tab="overview">🏠 Overview</button>
 <button class="tab" data-tab="live">🔴 Live chat</button>
@@ -257,24 +257,36 @@ html[data-theme="light"] a{color:#047857}
 </div></div></div>
 <script>
 const $=id=>document.getElementById(id);
-let token=sessionStorage.getItem('bds_admin_token')||'',adminData=null,currentTab='overview',viewFilter='',liveTimer=null;
+/* localStorage (not sessionStorage) so a reload or a new tab on the
+   owner's own device stays signed in instead of returning to the gate. */
+let token='';try{token=localStorage.getItem('bds_admin_token')||sessionStorage.getItem('bds_admin_token')||'';}catch(e){}
+let adminData=null,currentTab='overview',viewFilter='',liveTimer=null,scrollToList=false;
+function saveToken(t){token=t;try{localStorage.setItem('bds_admin_token',t);sessionStorage.removeItem('bds_admin_token');}catch(e){}}
+function dropToken(){token='';try{localStorage.removeItem('bds_admin_token');sessionStorage.removeItem('bds_admin_token');}catch(e){}}
 const COLORS=['#059669','#2563eb','#f59e0b','#ec4899','#8b5cf6','#06b6d4','#ef4444','#84cc16','#f97316','#64748b'];
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined});
-const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'Something went wrong.');return data;}
+const data=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(data.error||'Something went wrong.');e.status=r.status;throw e;}return data;}
 async function doLogin(){try{const d=await api('/api/admin/login',{password:$('adminPassword').value});
-token=d.token;sessionStorage.setItem('bds_admin_token',token);$('adminPassword').value='';enterAdmin();}
+saveToken(d.token);$('adminPassword').value='';$('loginErr').textContent='';enterAdmin();}
 catch(e){$('loginErr').textContent=e.message;}}
 $('loginBtn').onclick=doLogin;$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
-$('logoutBtn').onclick=()=>{token='';clearInterval(liveTimer);sessionStorage.removeItem('bds_admin_token');$('adminView').classList.add('hidden');$('loginView').classList.remove('hidden');};
+function showGate(msg){clearInterval(liveTimer);dropToken();adminData=null;$('adminView').classList.add('hidden');$('loginView').classList.remove('hidden');if(msg)$('loginErr').textContent=msg;}
+$('logoutBtn').onclick=async()=>{try{await api('/api/admin/logout',{});}catch(e){}showGate('');};
 $('refreshBtn').onclick=()=>loadAdmin(currentTab);
 $('searchBox').addEventListener('input',()=>render());
-function enterAdmin(){$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');loadAdmin('overview');}
+function enterAdmin(){$('searchBox').value='';viewFilter='';$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');loadAdmin('overview');}
 function setTab(tab,filter){currentTab=tab;viewFilter=filter||'';
+/* A stale search term must never hide a list the admin just asked for
+   (e.g. clicking "Online male 2" with "rahat" still in the search box
+   showed an empty table). Every tab/filter navigation starts clean;
+   Refresh keeps the current search. */
+$('searchBox').value='';
 document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));loadAdmin(tab);}
-document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab,''));
-window.gotoView=(tab,filter)=>{setTab(tab,filter);window.scrollTo({top:0,behavior:'smooth'});};
-window.clearFilter=()=>{viewFilter='';render();};
+document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{scrollToList=true;setTab(b.dataset.tab,'');});
+window.gotoView=(tab,filter)=>{scrollToList=true;setTab(tab,filter);};
+window.clearFilter=()=>{viewFilter='';$('searchBox').value='';render();};
+window.clearSearch=()=>{$('searchBox').value='';render();};
 async function ctl(fn){try{await fn();loadAdmin(currentTab);}catch(e){alert(e.message);}}
 window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?'))ctl(()=>api('/api/admin/ban',{userId:id,banned}));};
 window.reportAction=(id,act)=>{if(act==='ban'&&!confirm('Ban reported user and resolve?'))return;ctl(()=>api('/api/admin/report-action',{id,action:act}));};
@@ -283,7 +295,7 @@ window.changeAdminPw=async()=>{const cur=$('adminCurPw').value,next=$('adminNewP
 if(next.length<6){$('adminPwErr').textContent='New password must be at least 6 characters.';return;}
 if(next!==next2){$('adminPwErr').textContent='New passwords do not match.';return;}
 try{const d=await api('/api/admin/change-password',{currentPassword:cur,newPassword:next});
-token=d.token;sessionStorage.setItem('bds_admin_token',token);
+saveToken(d.token);
 $('adminCurPw').value=$('adminNewPw').value=$('adminNewPw2').value='';$('adminPwErr').textContent='';
 alert('Admin password changed ✅ Old password no longer works.');}
 catch(e){$('adminPwErr').textContent=e.message;}};
@@ -300,9 +312,20 @@ window.exportCsv=async t=>{const r=await fetch('/api/admin/export?type='+t,{head
 if(!r.ok){alert('Export failed');return;}const blob=await r.blob();const a=document.createElement('a');
 a.href=URL.createObjectURL(blob);a.download='bd-stranger-'+t+'.csv';a.click();URL.revokeObjectURL(a.href);};
 async function loadAdmin(tab){currentTab=tab;clearInterval(liveTimer);
-try{adminData=await api('/api/admin/overview');}catch(e){$('logoutBtn').click();return;}
+try{adminData=await api('/api/admin/overview');}
+catch(e){
+/* Only a real auth failure returns to the gate. A network hiccup or a
+   sleeping free server must not log the admin out mid-work. */
+if(e.status===401||e.status===403){showGate('Session expired — please log in again.');return;}
+if(!adminData){$('loginErr').textContent='Could not reach the server — wait a few seconds and try again.';return;}
+$('filterNote').innerHTML='<p class="err">⚠️ Refresh failed ('+esc(e.message)+') — showing the last loaded data. <button class="ghost" onclick="loadAdmin(currentTab)">↻ Retry</button></p>';
 if(tab==='live'||tab==='overview')liveTimer=setInterval(()=>{if(currentTab===tab)loadAdmin(tab);},tab==='live'?5000:15000);
-render();}
+return;}
+if(tab==='live'||tab==='overview')liveTimer=setInterval(()=>{if(currentTab===tab)loadAdmin(tab);},tab==='live'?5000:15000);
+render();
+/* After a card/filter click, bring the actual list into view instead of
+   leaving the admin at the top with the names below the fold. */
+if(scrollToList){scrollToList=false;requestAnimationFrame(()=>{const t=document.getElementById('listTitle')||$('filterNote');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});}}
 function bars(rows,labelKey,valKey,suffix){const mx=Math.max(1,...rows.map(r=>r[valKey]));
 return rows.map((r,i)=>'<div class="bar"><span>'+esc(r[labelKey])+'</span><div class="track"><i style="width:'+Math.round(r[valKey]/mx*100)+'%;background:'+COLORS[i%COLORS.length]+'"></i></div><b>'+r[valKey]+(suffix||'')+'</b></div>').join('')||'<p class="sub">No data yet</p>';}
 function chips(arr){return arr&&arr.length?arr.map(x=>'<span class="chip">'+esc(x.word)+' ×'+x.count+'</span>').join(''):'<p class="sub">No data yet</p>';}
@@ -341,7 +364,7 @@ const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['🟢♀','Online female',genderOf().onlineFemale,'users','online-female','Female online right now'],
 ['💬','Total chats',s.chats,'chats','','Tap to see all chats'],
 ['✉️','Messages',s.messages,'messages','','Tap to read messages'],
-['🚩','Open reports',s.openReports,'reports','','Tap to handle reports'],
+['🚩','Open reports',s.openReports,'reports','open','Tap to handle reports'],
 ['🆕','New today',s.newToday,'users','new','Tap to see new users'],
 ['🌐','Visits today',s.visitsToday,'sources','','Google / Facebook / others'],
 ['👀','Total visits',s.totalVisits,'sources','','Tap for traffic sources'],
@@ -350,8 +373,8 @@ const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['📅','Active today',a.activeToday,'users','active','Tap to see active users'],
 ['⛔','Banned',s.banned,'users','banned','Tap to see banned users']];
 $('adminStats').innerHTML=cards.map(c=>'<button class="stat" onclick="gotoView(\''+c[3]+'\',\''+c[4]+'\')"><span class="ic">'+c[0]+'</span><b>'+c[2]+'</b><span>'+c[1]+'</span><small>'+c[5]+' →</small></button>').join('');
-const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs'};
-$('filterNote').innerHTML=viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'';
+const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs',open:'🚩 Open reports'};
+$('filterNote').innerHTML=(viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'')+(q?'<p>🔍 Search: <b>'+esc(q)+'</b> <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>':'');
 let html='';
 if(tab==='overview'){
 html=genderPanel()+'<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+donut(a.sources,'users','Users')+
@@ -370,11 +393,11 @@ html=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is sayin
 '<h3>💬 Active chats ('+L.activeChats.length+')</h3>'+(L.activeChats.length?'<table><tr><th>Chatting</th><th>Msgs</th><th>Last message</th><th></th></tr>'+L.activeChats.filter(match).map(c=>'<tr><td>'+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+esc(c.lastMessage)+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>':'<p class="sub">No active chats.</p>')+
 '<h3>✉️ Recent messages</h3>'+L.recentMessages.filter(match).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('');}
 else if(tab==='chats'){let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);
-html='<table><tr><th>Chatting</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
+html='<h3 id="listTitle">💬 Chats ('+rows.length+')</h3>'+(rows.length?'<table><tr><th>Chatting</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
 rows.map(c=>'<tr><td>'+(c.favorite?'❤️ ':'')+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+(c.active?' 🟢':'')+'</td><td>'+c.messageCount+'</td><td>'+
-esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>';}
-else if(tab==='messages'){html='<h3>✉️ Latest messages ('+(adminData.messages||[]).length+')</h3>'+
-(adminData.messages||[]).filter(match).map(m=>'<div class="msg">'+(m.isHost?'🤖 ':'')+'<b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small> <button class="ghost" onclick="viewChat(\''+m.chatId+'\')">Open chat</button></div>').join('');}
+esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>':'<p class="sub">No chats in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all chats</button></p>');}
+else if(tab==='messages'){const rows=(adminData.messages||[]).filter(match);html='<h3 id="listTitle">✉️ Latest messages ('+rows.length+')</h3>'+
+(rows.length?rows.map(m=>'<div class="msg">'+(m.isHost?'🤖 ':'')+'<b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small> <button class="ghost" onclick="viewChat(\''+m.chatId+'\')">Open chat</button></div>').join(''):'<p class="sub">No messages match right now. <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>');}
 else if(tab==='users'){let rows=adminData.users.filter(match);
 if(viewFilter==='online')rows=rows.filter(u=>u.online&&!u.banned);
 if(viewFilter==='male')rows=rows.filter(u=>u.gender==='male');
@@ -382,11 +405,11 @@ if(viewFilter==='female')rows=rows.filter(u=>u.gender==='female');
 if(viewFilter==='online-male')rows=rows.filter(u=>u.gender==='male'&&u.online&&!u.banned);
 if(viewFilter==='online-female')rows=rows.filter(u=>u.gender==='female'&&u.online&&!u.banned);
 if(viewFilter==='new')rows=rows.filter(u=>u.isNewToday);
-if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')rows=rows.filter(u=>u.online||u.isNewToday);
-html=genderPanel()+'<h3>👥 Users ('+rows.length+')</h3><table><tr><th></th><th>Name</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
+if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')rows=rows.filter(u=>u.activeToday!=null?u.activeToday:(u.online||u.isNewToday));
+html=genderPanel()+'<h3 id="listTitle">👥 Users ('+rows.length+')</h3>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
 rows.map(u=>'<tr><td>'+u.emoji+'</td><td>'+esc(u.username)+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
 genderBadge(u.gender)+(u.online&&!u.banned?' 🟢':'')+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
-new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td>'+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>')+'</td></tr>').join('')+'</table>';}
+new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td>'+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>')+'</td></tr>').join('')+'</table>':'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
 else if(tab==='sources'){
 html='<div class="grid"><div class="panel"><h3>👥 Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
 '<div class="panel"><h3>👀 Visits by source</h3>'+donut(a.sources,'visits','Visits')+'</div></div>'+
@@ -420,14 +443,19 @@ html='<div class="panel"><h3>⚙️ Controls</h3><div class="row"><span>AI Host:
 '<label>Confirm new password</label><input id="adminNewPw2" type="password" autocomplete="new-password">'+
 '<p class="err" id="adminPwErr"></p><button class="ghost ok" onclick="changeAdminPw()">Change admin password</button>'+
 '<p><b>⬇️ Export CSV:</b> '+['users','chats','reports','analytics','traffic'].map(t=>'<button class="ghost" onclick="exportCsv(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</button>').join('')+'</p></div>';}
-else{html=adminData.reports.filter(match).length?adminData.reports.filter(match).map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
+else{const rows=adminData.reports.filter(match).filter(r=>viewFilter!=='open'||(r.status||'open')==='open');
+html='<h3 id="listTitle">🚩 Reports ('+rows.length+')</h3>'+(rows.length?rows.map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
 esc(r.by)+'</b> → <b>'+esc(r.against)+'</b> · <b>'+esc(r.status||'open')+'</b><br>'+esc(r.reason)+'<br><small>'+new Date(r.at).toLocaleString('en-GB')+'</small><br>'+
 '<button class="ghost" onclick="viewChat(\''+r.chatId+'\')">View chat</button>'+
 '<button class="ghost ok" onclick="reportAction(\''+r.id+'\',\'resolve\')">Resolve</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'dismiss\')">Dismiss</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'reopen\')">Reopen</button>'+
-'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button></div>').join(''):'<p class="sub">No reports. 🎉</p>';}
-$('adminBody').innerHTML=html;}
+'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button></div>').join(''):'<p class="sub">No reports in this list. 🎉 <button class="ghost" onclick="clearFilter()">✕ Show all reports</button></p>');}
+/* Preserve half-typed Controls inputs across re-renders (search typing,
+   auto-refresh) instead of wiping them. */
+const keep={};['announceInput','adminCurPw','adminNewPw','adminNewPw2'].forEach(i=>{const el=$(i);if(el)keep[i]=el.value;});
+$('adminBody').innerHTML=html;
+Object.keys(keep).forEach(i=>{const el=$(i);if(el&&keep[i])el.value=keep[i];});}
 window.viewChat=async chatId=>{clearInterval(liveTimer);try{const d=await api('/api/admin/chat?id='+encodeURIComponent(chatId));
 $('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(currentTab)">← Back</button><h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+
 (d.messages.length?d.messages.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join(''):'<p class="sub">No messages in this chat yet.</p>');
