@@ -10,6 +10,15 @@ const HOST_ID='bd-stranger-host';
 const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
+const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
+const REACTIONS = ['❤️','😂','😮','😢','👍','🔥'];
+const ICEBREAKERS = {
+  fun: ['তোমার জীবনের সবচেয়ে মজার ঘটনা কোনটা? 😄','চা নাকি কফি — কোনটা ছাড়া দিন চলে না? ☕','যদি একদিনের জন্য অদৃশ্য হতে পারতে, প্রথমে কী করতে? 👀','তোমার ফোনের সবচেয়ে বেশি ব্যবহৃত অ্যাপ কোনটা? 📱','বৃষ্টির দিনে তোমার প্রিয় কাজ কী? 🌧️','একটা সুপারপাওয়ার পেলে কোনটা নেবে? ⚡','শেষ কবে হাসতে হাসতে পেট ব্যথা হয়েছে? 😂','তোমার প্রিয় খাবার কোনটা, আর কেন? 🍔','ঘুম থেকে উঠে প্রথমে কী করো? 🌅','যদি লটারি জিততে, প্রথম খরচটা কী হতো? 💸'],
+  truth: ['সত্যি বলো — শেষ কবে মিথ্যা বলেছো? 🤔','তোমার সবচেয়ে বড় ভয় কোনটা? 😬','কোন অভ্যাসটা ছাড়তে চাও কিন্তু পারো না? 🙈','সবচেয়ে বিব্রতকর মুহূর্ত কোনটা ছিল? 😳','কাকে সবচেয়ে বেশি মিস করো? 💭','তোমার জীবনের সবচেয়ে বড় আফসোস কী?','গোপনে কোন গানটা বারবার শোনো? 🎧','সবচেয়ে বেশি কার উপর রাগ ওঠে, কেন?'],
+  dare: ['Dare: পরের মেসেজটা শুধু ইমোজি দিয়ে লেখো! 😀🔥','Dare: নিজের নামটা উল্টো করে লেখো! 🙃','Dare: ৩০ সেকেন্ডে নিজের সম্পর্কে ৫টা কথা লেখো! ⏱️','Dare: প্রিয় গানের প্রথম লাইনটা লেখো! 🎤','Dare: একটা মজার জোক বলো, হাসাতেই হবে! 😂','Dare: আজকের দিনটা এক লাইনে কবিতা করে বলো! ✍️','Dare: নিজেকে একটা মজার ডাকনাম দাও! 🤪']
+};
+function cleanMood(v){ return MOODS.includes(v) ? v : ''; }
+function cleanBio(v){ const t=String(v||'').trim().replace(/\s+/g,' ').slice(0,80); return blockedShare(t) ? '' : t; }
 
 // ---------- state ----------
 let db = { users: {}, chats: {}, reports: [], visits: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
@@ -54,7 +63,7 @@ function emojiFor(username) {
   return EMOJIS[h % EMOJIS.length];
 }
 function publicUser(u) {
-  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, };
+  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'' };
 }
 function auth(req) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
@@ -63,7 +72,7 @@ function auth(req) {
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
-function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
+function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.favOnlineSeen=u.favOnlineSeen||null; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
 function onlineCount() { return Object.values(db.users).filter(isOnlineUser).length; }
@@ -101,7 +110,7 @@ function favoritesOf(userId) {
     .map(c => {
       const other = db.users[c.users.find(x => x !== userId)];
       const last = c.messages[c.messages.length - 1];
-      return { chatId: c.id, username: other.username, emoji: other.emoji,
+      return { chatId: c.id, username: other.username, emoji: other.emoji, mood: other.mood||'', bio: other.bio||'',
         online: now() - other.lastSeen < 20000,
         lastMessage: last ? last.text : '', lastAt: last ? last.at : c.createdAt,
         unread: c.messages.filter(m => m.from !== userId && !m.readBy.includes(userId)).length };
@@ -146,10 +155,12 @@ function chatView(chat, me) {
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
   return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id), favByPartner: !chat.isHost && chat.favBy.includes(other.id),
     commonInterests: chat.commonInterests,
-    partner: chat.isHost ? { username: 'BD Stranger', emoji: '🤖' } : (chat.favorite ? { username: other.username, emoji: other.emoji } : { username: 'Stranger', emoji: other.emoji }),
+    partner: chat.isHost ? { username: 'BD Stranger', emoji: '🤖', mood:'', bio:'' } : (chat.favorite ? { username: other.username, emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' }),
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
-    messages: chat.messages.map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at })) };
+    messages: chat.messages.map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'',
+      replyTo: m.replyTo ? { id: m.replyTo.id, text: m.replyTo.text, mine: m.replyTo.from === me.id } : null,
+      reactions: REACTIONS.map(e => { const who=(m.reactions&&m.reactions[e])||[]; return who.length?{emoji:e,count:who.length,mine:who.includes(me.id)}:null; }).filter(Boolean) })) };
 }
 
 
@@ -665,13 +676,32 @@ const server = http.createServer(async (req, res) => {
     const password = String(body.password || '');
     if (username.length < 3 || password.length < 4)
       return send(res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
-    if (Object.values(db.users).some(u => u.username.toLowerCase() === username.toLowerCase()))
-      return send(res, 400, { error: 'That username is already taken. Try another one.' });
+    const existing = Object.values(db.users).find(u => !u.isHost && u.username.toLowerCase() === username.toLowerCase());
+    if (existing) {
+      // Single-form auth: same username + correct password rejoins the
+      // previous account (profile fields update); wrong password is a
+      // clear error, never a silent new account.
+      if (hashPw(password, existing.salt) !== existing.pw)
+        return send(res, 401, { error: 'Wrong password for this username. Enter the correct password, or choose a new username.' });
+      if (existing.banned && !existing.isAdmin) return send(res, 403, { error: 'This account has been banned.' });
+      if (['male','female'].includes(body.gender)) existing.gender = body.gender;
+      if (['male','female','any'].includes(body.lookingFor)) existing.lookingFor = body.lookingFor;
+      if (Array.isArray(body.interests) && body.interests.length)
+        existing.interests = body.interests.map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20);
+      if (body.mood !== undefined && cleanMood(body.mood)) existing.mood = cleanMood(body.mood);
+      if (body.bio !== undefined && String(body.bio).trim()) existing.bio = cleanBio(body.bio);
+      existing.token = crypto.randomBytes(24).toString('hex');
+      existing.lastSeen = now(); existing.lastSource = sourceInfo(body).source;
+      existing.loginCount = (existing.loginCount || 0) + 1; existing.lastLoginAt = now();
+      migrate(); touchDay(existing); save();
+      return send(res, 200, { token: existing.token, me: publicUser(existing), returning: true });
+    }
     const salt = crypto.randomBytes(8).toString('hex');
     const u = { id: id(), username, salt, pw: hashPw(password, salt),
       gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20), ...(()=>{const i=sourceInfo(body);return{source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign};})(),
+      mood: cleanMood(body.mood), bio: cleanBio(body.bio),
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
@@ -689,7 +719,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/admin/login' && req.method === 'POST') {
     const pw = String(body.password || '');
     let admin = Object.values(db.users).find(u => u.isAdmin);
-    const envOk = ADMIN_PASSWORD && pw.length === ADMIN_PASSWORD.length &&
+    const envOk = ADMIN_PASSWORD && !(db.settings && db.settings.adminPasswordChanged) && pw.length === ADMIN_PASSWORD.length &&
       crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD));
     const hashOk = admin && hashPw(pw, admin.salt) === admin.pw;
     if (!envOk && !hashOk) return send(res, 401, { error: 'Incorrect password.' });
@@ -715,9 +745,29 @@ const server = http.createServer(async (req, res) => {
     if (['male','female','any'].includes(body.lookingFor)) me.lookingFor = body.lookingFor;
     if (Array.isArray(body.interests))
       me.interests = body.interests.map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20);
+    if (body.mood !== undefined) me.mood = cleanMood(body.mood);
+    if (body.bio !== undefined) {
+      if (String(body.bio||'').trim() && blockedShare(String(body.bio)))
+        return send(res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️" });
+      me.bio = cleanBio(body.bio);
+    }
     save(); return send(res, 200, { me: publicUser(me) });
   }
 
+
+  if (p === '/api/change-password' && req.method === 'POST') {
+    const current = String(body.currentPassword || '');
+    const next = String(body.newPassword || '');
+    if (hashPw(current, me.salt) !== me.pw)
+      return send(res, 401, { error: 'Current password is wrong.' });
+    if (next.length < 6)
+      return send(res, 400, { error: 'New password must be at least 6 characters.' });
+    me.salt = crypto.randomBytes(8).toString('hex');
+    me.pw = hashPw(next, me.salt);
+    me.token = crypto.randomBytes(24).toString('hex'); // other sessions invalidated
+    save();
+    return send(res, 200, { ok: true, token: me.token });
+  }
 
   if (p === '/api/queue' && req.method === 'POST') { db.stats.queueCount=(db.stats.queueCount||0)+1;
     let chat = chatOf(me.id);
@@ -743,10 +793,23 @@ const server = http.createServer(async (req, res) => {
     }
     materializeHost(chat);
     const hostOffer = false; // host auto-connects after the 2s search, no offer
+    const favs = favoritesOf(me.id);
+    // Favorite came online: notify once per offline->online transition.
+    // First poll only records the baseline, so login itself stays quiet.
+    const notifications = [];
+    const seen = me.favOnlineSeen || {};
+    const firstPoll = !me.favOnlineSeen;
+    const nextSeen = {};
+    for (const f of favs) {
+      nextSeen[f.chatId] = !!f.online;
+      if (!firstPoll && f.online && !seen[f.chatId])
+        notifications.push({ type:'fav_online', chatId:f.chatId, username:f.username, emoji:f.emoji });
+    }
+    me.favOnlineSeen = nextSeen;
     save();
     return send(res, 200, { online: displayActiveCount(), hostOffer, me: publicUser(me),
       chat: chat ? chatView(chat, me) : null, waiting: !!me.waiting,
-      favorites: favoritesOf(me.id), announcement:(db.settings&&db.settings.announcement)||'' });
+      favorites: favs, notifications, announcement:(db.settings&&db.settings.announcement)||'' });
   }
 
   if (p === '/api/host/start' && req.method === 'POST') {
@@ -768,7 +831,36 @@ const server = http.createServer(async (req, res) => {
     if (!text) return send(res, 400, { error: 'Message cannot be empty.' });
     if (blockedShare(text))
       return send(res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️", code: 'blocked_share' });
-    chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id] });
+    const replySrc = body.replyToId ? chat.messages.find(m => m.id === body.replyToId) : null;
+    chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
+      replyTo: replySrc ? { id: replySrc.id, text: replySrc.text.slice(0,200), from: replySrc.from } : null });
+    chat.active = true;
+    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; }
+    save();
+    return send(res, 200, { chat: chatView(chat, me) });
+  }
+  if (p === '/api/react' && req.method === 'POST') {
+    const chat = db.chats[body.chatId];
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    const msg = chat.messages.find(m => m.id === body.messageId);
+    if (!msg) return send(res, 404, { error: 'Message not found.' });
+    const emoji = String(body.emoji || '');
+    if (!REACTIONS.includes(emoji)) return send(res, 400, { error: 'Unknown reaction.' });
+    msg.reactions = msg.reactions || {};
+    const who = msg.reactions[emoji] = msg.reactions[emoji] || [];
+    const i = who.indexOf(me.id);
+    if (i >= 0) who.splice(i, 1); else who.push(me.id);
+    if (!who.length) delete msg.reactions[emoji];
+    save();
+    return send(res, 200, { chat: chatView(chat, me) });
+  }
+  if (p === '/api/icebreaker' && req.method === 'POST') {
+    const chat = db.chats[body.chatId];
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    const kind = ['fun','truth','dare'].includes(body.kind) ? body.kind : 'fun';
+    const label = kind === 'truth' ? '🎲 Truth: ' : kind === 'dare' ? '🎲 ' : '🎲 Fun question: ';
+    const text = label + pick(ICEBREAKERS[kind]);
+    chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {}, kind: 'icebreaker' });
     chat.active = true;
     if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; }
     save();
@@ -867,6 +959,36 @@ const server = http.createServer(async (req, res) => {
       else if(act==='ban'){ const u=Object.values(db.users).find(x=>x.username===r.against); if(u&&!u.isAdmin&&!u.isHost){u.banned=true;u.waiting=false;const c=chatOf(u.id);if(c)archiveChat(c);} r.status='resolved'; }
       else return send(res,400,{error:'Unknown action.'});
       r.actionAt=now(); save(); return send(res,200,{ok:true,status:r.status});
+    }
+    if (p === '/api/admin/change-password' && req.method === 'POST') {
+      const current = String(body.currentPassword || '');
+      const next = String(body.newPassword || '');
+      const envOk = ADMIN_PASSWORD && !(db.settings && db.settings.adminPasswordChanged) &&
+        current.length === ADMIN_PASSWORD.length &&
+        crypto.timingSafeEqual(Buffer.from(current), Buffer.from(ADMIN_PASSWORD));
+      if (!envOk && hashPw(current, me.salt) !== me.pw)
+        return send(res, 401, { error: 'Current password is wrong.' });
+      if (next.length < 6)
+        return send(res, 400, { error: 'New password must be at least 6 characters.' });
+      me.salt = crypto.randomBytes(8).toString('hex');
+      me.pw = hashPw(next, me.salt);
+      me.token = crypto.randomBytes(24).toString('hex'); // other admin sessions invalidated
+      db.settings = db.settings || {}; db.settings.adminPasswordChanged = true;
+      save();
+      return send(res, 200, { ok: true, token: me.token });
+    }
+    if (p === '/api/admin/reset-user-password' && req.method === 'POST') {
+      const target = db.users[body.userId];
+      if (!target || target.isHost) return send(res, 404, { error: 'User not found.' });
+      if (target.isAdmin) return send(res, 400, { error: 'Use Controls → Change admin password for the admin account.' });
+      const next = String(body.newPassword || '');
+      if (next.length < 6)
+        return send(res, 400, { error: 'New password must be at least 6 characters.' });
+      target.salt = crypto.randomBytes(8).toString('hex');
+      target.pw = hashPw(next, target.salt);
+      target.token = crypto.randomBytes(24).toString('hex'); // user sessions invalidated
+      save();
+      return send(res, 200, { ok: true, username: target.username });
     }
     if (p === '/api/admin/settings' && req.method === 'POST') {
       if(body.hostEnabled!==undefined)db.settings.hostEnabled=!!body.hostEnabled;
