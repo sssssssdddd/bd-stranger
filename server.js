@@ -101,7 +101,16 @@ function genderBreakdown() {
 const ACTIVE_DISPLAY_THRESHOLD = 1000;
 function displayActiveCount() { const n = onlineCount(); return n > ACTIVE_DISPLAY_THRESHOLD ? n : null; }
 function chatOf(userId) {
-  return Object.values(db.chats).find(c => c.active && c.users.includes(userId)) || null;
+  // Per-user leave: Next marks leftBy for the leaver only, so a favorite
+  // chat stays saved (and open for the other party) without pulling the
+  // leaver back in via queue/poll. /api/open clears leftBy to return.
+  return Object.values(db.chats).find(c => c.active && c.users.includes(userId) && !(c.leftBy||[]).includes(userId)) || null;
+}
+function leaveChat(chat, userId){
+  if(!chat) return;
+  chat.leftBy = chat.leftBy || [];
+  if(!chat.leftBy.includes(userId)) chat.leftBy.push(userId);
+  if(chat.users.every(u => chat.leftBy.includes(u))) chat.active = false;
 }
 function archiveChat(chat){ if(chat){ chat.active=false; chat.archived=true; chat.endedAt=now(); if(chat.isHost) materializeHost(chat); } }
 function favoritesOf(userId) {
@@ -821,7 +830,13 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/open' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
     if (!chat || chat.archived || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
-    chat.active = true; save();
+    // Returning to a favorite: leave whatever chat is current first so
+    // chatOf/poll point at this one, then clear my leave mark.
+    for (const c of Object.values(db.chats))
+      if (c.id !== chat.id && c.active && c.users.includes(me.id) && !(c.leftBy||[]).includes(me.id))
+        { if (c.isHost) archiveChat(c); else leaveChat(c, me.id); }
+    chat.leftBy = (chat.leftBy||[]).filter(u => u !== me.id);
+    chat.active = true; me.waiting = false; save();
     return send(res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/message' && req.method === 'POST') {
@@ -893,7 +908,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/next' && req.method === 'POST') { db.stats.nextCount=(db.stats.nextCount||0)+1;
     const chat = db.chats[body.chatId];
     if (chat && chat.users.includes(me.id) && chat.isHost) { archiveChat(chat); }
-    else if (chat && chat.users.includes(me.id) && !chat.favorite) { chat.active = false; }
+    else if (chat && chat.users.includes(me.id)) { leaveChat(chat, me.id); } // favorite stays saved in list
     const next = await queueWithHost(me); save(); // ~2s human search, then labeled AI host
     return send(res, 200, { matched: !!next && !next.isHost, isHost: !!(next && next.isHost), chat: next ? chatView(next, me) : null });
   }
