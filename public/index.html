@@ -217,12 +217,17 @@ $('authBtn').onclick = async () => {
       interests: [...selectedHobbies] });
     const d = await api(isLogin ? '/api/login' : '/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
-    enterHome();
+    enterHome(true);
   } catch (e) { $('authErr').textContent = e.message; }
 };
-$('logoutBtn').onclick = () => { token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
+$('logoutBtn').onclick = () => { autoQueued=false; token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
 
-function enterHome() {
+let autoQueued=false;
+async function startChat(){
+  show('chatView'); $('partnerName').textContent='BD Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('msgs').innerHTML='<div class="msg">Looking for a stranger…</div>'; $('waitingInfo').classList.remove('hidden');
+  try{ const d=await api('/api/queue',{}); if(d.chat){$('waitingInfo').classList.add('hidden');openChat(d.chat);} }catch(e){}
+}
+function enterHome(auto) {
   show('homeView');
   $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
   gender2 = me.gender; lookingFor2 = me.lookingFor;
@@ -232,16 +237,14 @@ function enterHome() {
   document.querySelectorAll('#genderRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender2));
   document.querySelectorAll('#lookRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor2));
   clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 2000);
+  if(auto && !autoQueued){ autoQueued=true; startChat(); }
 }
 $('saveProfile').onclick = async () => {
   const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
     interests: [...selectedHobbies2] });
   me = d.me; alert('Saved ✅');
 };
-$('startBtn').onclick = async () => {
-  const d = await api('/api/queue', {});
-  if (d.chat) openChat(d.chat); else $('waitingInfo').classList.remove('hidden'); $('hostOffer').classList.add('hidden');
-};
+$('startBtn').onclick = startChat;
 $('cancelWait').onclick = async () => { await api('/api/queue/cancel', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); };
 $('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); openChat(d.chat); };
 
@@ -434,7 +437,7 @@ $('imgFile').onchange = async () => {
 };
 
 if (token) {
-  api('/api/poll').then(d => { me = d.me; enterHome(); }).catch(() => show('authView'));
+  api('/api/poll').then(d => { me = d.me; enterHome(true); }).catch(() => show('authView'));
 }
 </script>
 </body>
