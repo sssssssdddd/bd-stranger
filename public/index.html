@@ -130,6 +130,7 @@
       <input id="msgInput" placeholder="Type a message…">
       <button class="iconbtn" id="sendBtn">➤</button>
     </div>
+    <p class="sub" id="msgWarn" style="color:#b91c1c;text-align:left;min-height:18px"></p>
     <div class="row" style="margin-top:12px">
       <button class="ghost" id="nextBtn">Next →</button>
       <button class="ghost hidden" id="unpairBtn">Unpair</button>
@@ -139,7 +140,7 @@
   </div>
 
 </div>
-<footer class="foot">Username and password only · No email or phone needed · Both tap ❤️ to save each other<br>Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.</footer>
+<footer class="foot">Username and password only · No email or phone needed · Both tap ❤️ to save each other<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.</footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
@@ -314,9 +315,17 @@ function renderChat(chat) {
 $('backBtn').onclick = () => { currentChat = null; enterHome(); };
 async function sendMsg() {
   const text = $('msgInput').value.trim(); if (!text || !currentChat) return;
-  $('msgInput').value = '';
-  const d = await api('/api/message', { chatId: currentChat.chatId, text });
-  renderChat(d.chat);
+  try {
+    const d = await api('/api/message', { chatId: currentChat.chatId, text });
+    $('msgInput').value = '';
+    $('msgWarn').textContent = '';
+    renderChat(d.chat);
+  } catch (e) {
+    // e.g. blocked link/social ID: message is not delivered, text stays
+    // in the box so it can be edited, and a friendly warning is shown.
+    $('msgWarn').textContent = '⚠️ ' + e.message;
+    $('msgInput').focus();
+  }
 }
 $('sendBtn').onclick = sendMsg;
 $('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
