@@ -619,12 +619,12 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(path.join(__dirname, 'public', file)));
   }
-  if (p === '/logo.png' || p === '/favicon.png') {
+  if (p === '/logo.png' || p === '/favicon.png' || p === '/bg.jpg') {
     const file = path.join(__dirname, 'public', path.basename(p));
     if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Not found'); }
     const data = fs.readFileSync(file);
     res.writeHead(200, {
-      'Content-Type': 'image/png',
+      'Content-Type': p.endsWith('.jpg') ? 'image/jpeg' : 'image/png',
       'Content-Length': data.length,
       'Cache-Control': 'public, max-age=86400',
     });
