@@ -95,6 +95,10 @@
     </div>
     <button class="main" id="startBtn">🎲 নতুন স্ট্রেঞ্জার খুঁজো</button>
     <p class="sub hidden" id="waitingInfo">স্ট্রেঞ্জার খুঁজছি… <button class="ghost" id="cancelWait">বাতিল</button></p>
+    <div class="hidden" id="hostOffer" style="text-align:center;margin-top:12px;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:14px">
+      <p style="margin:4px 0">এখন মানুষ স্ট্রেঞ্জার কম আছে। ততক্ষণ <b>BD Stranger হোস্ট 🤖</b> (AI, মানুষ না) এর সঙ্গে মজার আড্ডা দেবে?</p>
+      <button class="main" id="hostBtn" style="margin-top:8px">🤖 হোস্টের সঙ্গে আড্ডা দাও</button>
+    </div>
     <h3>❤️ আমার ফেভারিট</h3>
     <div id="favList"></div>
     <details style="margin-top:16px"><summary>প্রোফাইল বদলাও</summary>
@@ -239,9 +243,10 @@ $('saveProfile').onclick = async () => {
 };
 $('startBtn').onclick = async () => {
   const d = await api('/api/queue', {});
-  if (d.chat) openChat(d.chat); else $('waitingInfo').classList.remove('hidden');
+  if (d.chat) openChat(d.chat); else $('waitingInfo').classList.remove('hidden'); $('hostOffer').classList.add('hidden');
 };
-$('cancelWait').onclick = async () => { await api('/api/queue/cancel', {}); $('waitingInfo').classList.add('hidden'); };
+$('cancelWait').onclick = async () => { await api('/api/queue/cancel', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); };
+$('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); openChat(d.chat); };
 
 async function poll() {
   if (!token) return;
@@ -251,6 +256,7 @@ async function poll() {
     $('onlineInfo').textContent = '🟢 এখন অনলাইনে ' + d.online + ' জন';
     renderFavs(d.favorites);
     (d.signals || []).forEach(handleSignal);
+    $('hostOffer').classList.toggle('hidden', !d.hostOffer);
     if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
         !$('chatView').classList.contains('hidden')) renderChat(d.chat);
     else if (d.chat && !$('waitingInfo').classList.contains('hidden')) {
@@ -280,9 +286,16 @@ function renderChat(chat) {
   currentChat = chat;
   $('partnerEmoji').textContent = chat.partner.emoji;
   $('partnerName').textContent = chat.partner.username;
-  $('partnerInfo').textContent = chat.partnerOnline ? '🟢 অনলাইন' : '⚪ অফলাইন';
-  $('commonInfo').textContent = chat.commonInterests && chat.commonInterests.length
-    ? 'দুজনেরই পছন্দ: ' + chat.commonInterests.join(', ') : '';
+  $('partnerInfo').textContent = chat.isHost ? '🤖 AI হোস্ট — মানুষ না' : (chat.partnerOnline ? '🟢 অনলাইন' : '⚪ অফলাইন');
+  $('commonInfo').textContent = chat.isHost
+    ? 'মানুষ স্ট্রেঞ্জার এলে “পরের জন” চাপলেই তার সঙ্গে চ্যাট হবে।'
+    : (chat.commonInterests && chat.commonInterests.length
+    ? 'দুজনেরই পছন্দ: ' + chat.commonInterests.join(', ') : '');
+  $('favBtn').style.display = chat.isHost ? 'none' : '';
+  $('imgBtn').style.display = chat.isHost ? 'none' : '';
+  $('blockBtn').style.display = chat.isHost ? 'none' : '';
+  $('reportBtn').style.display = chat.isHost ? 'none' : '';
+  $('nextBtn').textContent = chat.isHost ? 'মানুষ স্ট্রেঞ্জার খুঁজো →' : 'পরের জন →';
   $('favBtn').textContent = chat.favorite ? '❤️' : (chat.favByMe ? '💗' : '🤍');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
   $('typingInfo').textContent = chat.partnerTyping ? 'টাইপ করছে…' : '';
