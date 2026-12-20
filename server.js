@@ -11,6 +11,16 @@ const HOST_ID='bd-stranger-host';
 const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
 const HOST_HI_TYPING_MS=1750; // typing indicator shows ~1.5-2s before the host "Hi" appears
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// --- DeepSeek host-reply engine (optional, env-gated) ---
+// Dedicated ONLY to generating host chat replies. Set DEEPSEEK_API_KEY in
+// Render env to enable; no key => current local host replies, unchanged.
+// Safety/abuse/bot-sequence intents are always answered locally first and
+// never sent to DeepSeek. Any DeepSeek failure/timeout falls back to the
+// local reply. The key is read from env only and never logged.
+const DEEPSEEK_KEY=process.env.DEEPSEEK_API_KEY||'';
+const DEEPSEEK_MODEL=process.env.DEEPSEEK_MODEL||'deepseek-chat';
+const DEEPSEEK_BASE=(process.env.DEEPSEEK_BASE_URL||'https://api.deepseek.com').replace(/\/$/,'');
+const DEEPSEEK_TIMEOUT_MS=Number(process.env.DEEPSEEK_TIMEOUT_MS||6000);
 // --- Apinator realtime push (optional, env-gated) ---
 // Server stays source of truth: messages persist here first (admin sees
 // all, link block enforced), Apinator only carries a tiny "update" hint
@@ -535,7 +545,7 @@ function hostTopicOf(t, lang){
   return null;
 }
 
-function hostReply(me, chat, text){
+function hostReplyLocal(me, chat, text){
   const raw=String(text||'').trim();
   let lang=hostLang(raw);
   const _st0=chat.hostState||{};
@@ -906,9 +916,81 @@ function hostReply(me, chat, text){
   if(lang!=='en'||!st.lang) st.lang=lang;
   st.last=intent;
   chat.hostUsed=chat.hostUsed||[]; if(r && !chat.hostUsed.includes(r)) chat.hostUsed.push(r);
-  return r;
+  return { text:r, intent, lang };
 }
+function hostReply(me, chat, text){ return hostReplyLocal(me, chat, text).text; }
 function hostReplyEn(me, chat, text){ return hostReply(me, chat, text); }
+
+// Intents always answered locally, never via DeepSeek: safety, abuse and
+// the bot/identity sequence (plus age/personal/romance boundaries).
+const HOST_LOCAL_ONLY=new Set(['selfharm','abuse','age','personal','romance','bot','identity','hostname','hostgender','hostage','hostplace','meet','photo','married','money','findgirl']);
+
+async function deepseekReply(me, chat, text, lang){
+  const history=(chat.messages||[]).slice(-8).map(m=>({
+    role: m.from===HOST_ID ? 'assistant' : 'user',
+    content: String(m.text||'').slice(0,500)
+  })).filter(m=>m.content);
+  if(!history.length || history[history.length-1].content!==String(text).slice(0,500))
+    history.push({role:'user',content:String(text).slice(0,500)});
+  const langName = lang==='bn' ? 'Bengali script' : lang==='bl' ? 'Banglish (Bengali in English letters)' : 'English';
+  const system=[
+    'You are the host of BD Stranger, a Bangladeshi stranger-chat site. You chat with a guest until a real person arrives.',
+    'Reply like a real Bangladeshi person texting: VERY short, 1-5 words only, colloquial, no book language, almost no punctuation, rare emoji.',
+    'Match the guest language and script exactly. Guest is writing in: '+langName+'.',
+    'Answer directly first, never dodge a question with another question. Sometimes end with one short question to keep adda going.',
+    'Examples: "hi" -> "hello"; "কেমন আছো" -> "ভালো, তুমি?"; "খাইছো" -> "খাই নাই, তুমি?"; "মন খারাপ" -> "কি হইছে, বলো?"; "ki koro" -> "adda dicchi, tumi?"',
+    'Never claim to be human. Never share links, numbers, addresses or social IDs. No abusive, sexual or romantic talk; keep it respectful.',
+    'Output ONLY the reply text, nothing else.'
+  ].join('\n');
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(), DEEPSEEK_TIMEOUT_MS);
+  try{
+    const res=await fetch(DEEPSEEK_BASE+'/chat/completions',{
+      method:'POST', signal:ctrl.signal,
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+DEEPSEEK_KEY},
+      body:JSON.stringify({model:DEEPSEEK_MODEL,stream:false,temperature:0.8,max_tokens:40,
+        messages:[{role:'system',content:system},...history]})
+    });
+    if(!res.ok) throw new Error('DeepSeek HTTP '+res.status);
+    const data=await res.json();
+    let out=String(data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'')
+      .trim().split('\n')[0].replace(/^["'“”]+|["'“”]+$/g,'').trim();
+    if(!out || blockedShare(out)) return null;
+    const words=out.split(/\s+/).filter(Boolean);
+    if(words.length>7) return null;               // too long: local fallback
+    if(words.length>5) out=words.slice(0,5).join(' ');
+    return out;
+  }finally{ clearTimeout(timer); }
+}
+
+// Schedule a host reply: local reply computed first (preserves botAsks /
+// host state), DeepSeek may replace the text before it materializes.
+function scheduleHostReply(me, chat, text){
+  const local=hostReplyLocal(me, chat, text);
+  const hd=2400+Math.floor(Math.random()*1800);
+  chat.typing[HOST_ID]=now()+hd+800;
+  const useDS=!!DEEPSEEK_KEY && !HOST_LOCAL_ONLY.has(local.intent);
+  const pending={ text:local.text, at:now()+hd,
+    awaiting:useDS, deadline:now()+hd+DEEPSEEK_TIMEOUT_MS+1000 };
+  chat.pendingHost=pending;
+  setTimeout(()=>materializeHost(chat),hd+50);
+  if(!useDS) return;
+  deepseekReply(me, chat, text, local.lang).then(out=>{
+    if(chat.pendingHost!==pending) return;        // newer message superseded
+    if(out) pending.text=out;
+    pending.awaiting=false;
+    if(now()>=pending.at) pending.at=now()+300;   // brief typing beat
+    chat.typing[HOST_ID]=pending.at+800; save();
+    setTimeout(()=>materializeHost(chat),Math.max(0,pending.at-now())+50);
+  }).catch(e=>{
+    console.error('DeepSeek host reply failed, local fallback:', e && e.name==='AbortError' ? 'timeout' : (e&&e.message)||'error');
+    if(chat.pendingHost!==pending) return;
+    pending.awaiting=false;
+    if(now()>=pending.at) pending.at=now()+300;
+    chat.typing[HOST_ID]=pending.at+800; save();
+    setTimeout(()=>materializeHost(chat),Math.max(0,pending.at-now())+50);
+  });
+}
 
 function startHostChat(me){
   if(db.settings && db.settings.hostEnabled===false) return null;
@@ -926,6 +1008,10 @@ function startHostChat(me){
   return chat;
 }
 function materializeHost(chat, forceGreeting){
+  // While DeepSeek is still working (before deadline), hold the local
+  // fallback; past the deadline, materialize the local reply as-is.
+  if(chat && chat.isHost && chat.pendingHost && chat.pendingHost.awaiting &&
+     now()<chat.pendingHost.deadline && !(forceGreeting && chat.pendingHost.greeting)) return;
   if(chat && chat.isHost && chat.pendingHost &&
      (now()>=chat.pendingHost.at || (forceGreeting && chat.pendingHost.greeting))){
     chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text:chat.pendingHost.text,at:now(),readBy:[]}));
@@ -1325,7 +1411,7 @@ const server = http.createServer(async (req, res) => { try {
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
       replyTo: replySrc ? { id: replySrc.id, text: replySrc.text.slice(0,200), from: replySrc.from } : null }));
     chat.active = true;
-    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; const hd=2400+Math.floor(Math.random()*1800); chat.typing[HOST_ID]=now()+hd+800; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+hd }; setTimeout(()=>materializeHost(chat),hd+50); }
+    if (chat.isHost) scheduleHostReply(me, chat, text);
     save(); notifyChat(chat,'message',me.id);
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
@@ -1354,7 +1440,7 @@ const server = http.createServer(async (req, res) => { try {
     if (chat.isHost) materializeHost(chat, true); // keep the "Hi" ahead of the icebreaker
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {}, kind: 'icebreaker' }));
     chat.active = true; notifyChat(chat,'message',me.id);
-    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; const hd=2400+Math.floor(Math.random()*1800); chat.typing[HOST_ID]=now()+hd+800; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+hd }; setTimeout(()=>materializeHost(chat),hd+50); }
+    if (chat.isHost) scheduleHostReply(me, chat, text);
     save();
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
