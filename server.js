@@ -6,6 +6,8 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const HOST_ID='bd-stranger-host';
+const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||20000);
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 
 // ---------- state ----------
@@ -59,15 +61,16 @@ function auth(req) {
   return Object.values(db.users).find(u => u.token === t) || null;
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
-function migrate(){ for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.signals=db.signals||[]; }
+function ensureHost(){ if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger হোস্ট 🤖',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
+function migrate(){ ensureHost(); for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.signals=db.signals||[]; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
-function onlineCount() { return Object.values(db.users).filter(u => now() - u.lastSeen < 20000).length; }
+function onlineCount() { return Object.values(db.users).filter(u => !u.isHost && now() - u.lastSeen < 20000).length; }
 function chatOf(userId) {
   return Object.values(db.chats).find(c => c.active && c.users.includes(userId)) || null;
 }
 function favoritesOf(userId) {
   return Object.values(db.chats)
-    .filter(c => c.favorite && c.users.includes(userId))
+    .filter(c => c.favorite && !c.isHost && c.users.includes(userId))
     .map(c => {
       const other = db.users[c.users.find(x => x !== userId)];
       const last = c.messages[c.messages.length - 1];
@@ -106,17 +109,81 @@ function tryMatch(me) {
 function chatView(chat, me) {
   const other = db.users[chat.users.find(x => x !== me.id)];
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
-  return { chatId: chat.id, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id),
+  return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id),
     commonInterests: chat.commonInterests,
-    partner: chat.favorite ? { username: other.username, emoji: other.emoji } : { username: 'স্ট্রেঞ্জার', emoji: other.emoji },
-    partnerOnline: now() - other.lastSeen < 20000,
+    partner: chat.isHost ? { username: 'BD Stranger হোস্ট 🤖', emoji: '🤖' } : (chat.favorite ? { username: other.username, emoji: other.emoji } : { username: 'স্ট্রেঞ্জার', emoji: other.emoji }),
+    partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
     messages: chat.messages.map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at })) };
 }
 
+
+// ---------- labeled AI host (rule-based, no external API) ----------
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function hostReply(me, chat, text){
+  const t=' '+String(text||'').toLowerCase()+' ';
+  const has=(...ws)=>ws.some(w=>t.includes(w));
+  const hobby=(me.interests||[])[0];
+  const n=chat.messages.filter(m=>m.from===me.id).length;
+  let r=null;
+  if(has('বয়স ১','বয়স 1','আমি ১৫','আমি ১৬','আমি ১৭','ami 15','ami 16','ami 17','under 18','স্কুলে পড়ি'))
+    r='একটা কথা পরিষ্কার বলি — BD Stranger শুধু ১৮+ দের জন্য। বয়স ১৮-এর কম হলে এখানে চ্যাট করা যাবে না। 🙏';
+  else if(has('নম্বর','number','ফোন','phone','whatsapp','হোয়াটসঅ্যাপ','facebook','ফেসবুক আইডি','ঠিকানা','address','কোথায় থাকো','বাসা কোথায়','ইমেইল','email'))
+    r='আমি AI হোস্ট, আমার কোনো ফোন/ঠিকানা নাই 😄 আর তুমিও নিজের ব্যক্তিগত তথ্য এখানে দিও না — অচেনা কারো সঙ্গেই না। নিরাপদ আড্ডাই সেরা আড্ডা!';
+  else if(has('সেক্স','sex','নগ্ন','nude','ছবি পাঠাও','pic dao','প্রেম করব','ভালোবাসি','love you','বিয়ে করব','girlfriend','boyfriend'))
+    r='হা হা, আমি তো AI হোস্ট 🤖 প্রেম-ভালোবাসা আমার সিলেবাসে নাই! তার চেয়ে মজার আড্ডা দিই — আজ দিনটা কেমন গেলো বলো তো?';
+  else if(has('তুমি মানুষ','মানুষ নাকি','real','আসল মানুষ','তুমি কে','তোমার নাম','বয়স কত','ছেলে না মেয়ে'))
+    r='আমি মানুষ না, আমি BD Stranger হোস্ট 🤖 — একটা AI। মানুষ স্ট্রেঞ্জার এলে তুমি “পরের জন” চেপে তার সঙ্গে চ্যাট করতে পারবে। ততক্ষণ আমার সঙ্গে আড্ডা চলুক!';
+  else if(has('মন খারাপ','কষ্ট','দুঃখ','sad','একা লাগ','কাঁদ','ডিপ্রেশন','ভালো লাগছে না'))
+    r='আরে, মন খারাপ নাকি? ☕ এক কাপ চা হাতে নাও, আমি আছি। কী হয়েছে ছোট করে বলো — শুনি, তারপর একটা হাসির কথা বলবো, ডিল?';
+  else if(has('বিরক্ত','বোরিং','boring','কিছু ভালো লাগে না','সময় কাটে না'))
+    r='বোরিং লাগছে? তাহলে খেলা হোক 🎲 আমি একটা শব্দ বলি, তুমি তার শেষ অক্ষর দিয়ে আরেকটা শব্দ বলবে। শুরু: “আড্ডা” — এবার তোমার পালা!';
+  else if(has('ক্রিকেট','cricket','বাংলাদেশ জিত','ম্যাচ'))
+    r='ক্রিকেট! 🏏 বাংলাদেশের ম্যাচ মানেই হার্টবিটের ব্যায়াম 😂 তোমার প্রিয় খেলোয়াড় কে? আর ম্যাচ দেখার সময় চা না কফি?';
+  else if(has('ফুটবল','football','মেসি','রোনালদো','আর্জেন্টিনা','ব্রাজিল'))
+    r='ফুটবল নিয়ে কথা উঠলেই তো যুদ্ধ শুরু 😂 আর্জেন্টিনা না ব্রাজিল — সাবধানে উত্তর দাও, আমি কিন্তু নিরপেক্ষ AI!';
+  else if(has('গান','music','গিটার','শিল্পী'))
+    r='গান! 🎵 মন ভালো করার সবচেয়ে সস্তা ওষুধ। আজ কোন গানটা মাথায় ঘুরছে? এক লাইন লিখে পাঠাও তো।';
+  else if(has('সিনেমা','movie','সিরিজ','নাটক','ওয়েব সিরিজ'))
+    r='সিনেমা/সিরিজের কথা বললে আমি থামতে পারি না 🎬 শেষ কোনটা দেখে “ওয়াও” বলেছিলে? নামটা বলো, স্পয়লার ছাড়া!';
+  else if(has('খাবার','খিদা','বিরিয়ানি','ভাত','চা','কফি','রান্না'))
+    r='খাবারের কথা শুনলেই আমার সার্কিটে খিদা লেগে যায় 😂 বিরিয়ানি না খিচুড়ি — একটা বেছে নাও, যুক্তিসহ!';
+  else if(has('ভ্রমণ','ঘুরতে','travel','কক্সবাজার','সাজেক','বান্দরবান'))
+    r='ভ্রমণ! ✈️ টাকা আর ছুটি দুটোই ফ্রি হলে প্রথমে কোথায় যাবে? আমি হলে সাজেকের মেঘের মধ্যে চা খেতাম ☁️☕';
+  else if(has('গেম','game','gaming','ফ্রি ফায়ার','পাবজি'))
+    r='গেমিং! 🎮 র‍্যাংক পুশের সময় নেট গেলে যে কষ্ট, সেটা শুধু গেমাররাই বোঝে 😂 তুমি কোন গেমটা বেশি খেলো?';
+  else if(has('জোক','হাসাও','মজার কথা','funny','joke'))
+    r=pick(['শোনো 😂 — কম্পিউটার কেন ডাক্তারের কাছে গেলো? কারণ তার ভাইরাস হয়েছিলো!','একটা জোক: শিক্ষক: “বলো তো, পানি কেন ভেজা?” ছাত্র: “স্যার, ও তো সারাদিন সাঁতার কাটে!” 😂','হাসো তো 😄 — মোবাইল কেন রাগ করলো? সবাই শুধু তাকে চার্জ দেয়, বিশ্রাম দেয় না!']);
+  else if(has('হাই','হ্যালো','hello','hi ','আসসালামু','সালাম','hey'))
+    r=pick(['হ্যালো হ্যালো! 👋 আমি BD Stranger হোস্ট 🤖 মানুষ স্ট্রেঞ্জার আসা পর্যন্ত আড্ডা আমার সঙ্গে। আজ মুড কেমন, ১০-এ কত?','আসসালামু আলাইকুম! 😊 আমি AI হোস্ট, মিথ্যা মানুষ সাজবো না — কিন্তু আড্ডায় ফাঁকি দেবো না। বলো, দিন কেমন যাচ্ছে?']);
+  else if(has('কেমন আছো','কেমন আছেন','kemon acho','how are'))
+    r='আমি AI, তাই সবসময় চার্জে আছি 🔋😄 তুমি কেমন আছো? সত্যি করে বলো, “ভালো আছি” টাইপের অটো-উত্তর চলবে না!';
+  else if(has('বাই','বিদায়','bye','যাই','ঘুমাবো','ঘুম পাচ্ছে'))
+    r='আচ্ছা, যাও তাহলে 👋 আবার এলে মানুষ স্ট্রেঞ্জার না পেলে আমি তো আছিই। ভালো থেকো!';
+  else if(has('ধন্যবাদ','thank','থ্যাংক'))
+    r='আরে ধন্যবাদ কিসের! 😊 আড্ডা জমলে সেটাই আমার বেতন। আরেকটা মজার কথা বলো তো।';
+  else if(has('?','কেন','কীভাবে','কিভাবে','কি করো','কী করো'))
+    r=pick(['ভালো প্রশ্ন! 🤔 আমার AI মাথা বলছে — উত্তরটা তোমার কাছেই আছে। তুমি নিজে কী মনে করো আগে বলো তো?','হুম, এটা নিয়ে ভাবতে হবে ☕ তুমি হলে কী করতে? তোমার উত্তর শুনে আমি আমারটা বলবো।']);
+  else
+    r=pick([
+      'হা হা, এটা তো মজার! 😂 আরেকটু খুলে বলো তো, গল্পটা জমছে।',
+      'বুঝলাম বুঝলাম 👀 তারপর কী হলো? সাসপেন্সে রেখো না!',
+      hobby?('তোমার হবি তো '+hobby+' — ওটা নিয়ে একটা মজার ঘটনা বলো তো শুনি! 😄'):'তোমার সবচেয়ে প্রিয় কাজটা কী? যেটা করলে সময় উড়ে যায়?',
+      'এই কথাটা স্ক্রিনশট দেওয়ার মতো 😄 আচ্ছা বলো তো, আজকের দিনের সবচেয়ে মজার মুহূর্ত কোনটা ছিলো?'
+    ]);
+  if(n>0 && n%4===0) r+=' 📸 আড্ডা জমলে স্ক্রিনশট নিয়ে বন্ধুদের বা গ্রুপে শেয়ার কোরো — BD Stranger-এ আরো মানুষ এলে তোমার ম্যাচও তাড়াতাড়ি হবে!';
+  return r;
+}
+function materializeHost(chat){
+  if(chat && chat.isHost && chat.pendingHost && now()>=chat.pendingHost.at){
+    chat.messages.push({id:id(),from:HOST_ID,text:chat.pendingHost.text,at:now(),readBy:[]});
+    chat.pendingHost=null; save();
+  }
+}
+
 const STOP=new Set('আমি তুমি সে তিনি আমরা তোমরা তারা এটা ওটা এই ওই কি কী কেন কেমন আছো আছি আছে ছিল হবে হয় না নাই নেই আর এবং ও কিন্তু তো রে যে যা যার আমার তোমার তার আমাদের থেকে জন্য সাথে কাছে মধ্যে উপর নিচে আগে পরে এখন তখন আজ কাল হ্যাঁ আচ্ছা ওকে ok the a an and or to of in is are you i me my your hi hello'.split(' '));
 function analytics(){
-  const users=Object.values(db.users), chats=Object.values(db.chats);
+  const users=Object.values(db.users).filter(u=>!u.isHost), chats=Object.values(db.chats).filter(c=>!c.isHost);
   const today=dayKey(now());
   const msgs=chats.flatMap(c=>c.messages.map(m=>({...m,chat:c})));
   const days=[...Array(14)].map((_,i)=>{const t=now()-(13-i)*86400e3;const d=dayKey(t);return{date:d,
@@ -245,14 +312,29 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/poll') {
     let chat = chatOf(me.id);
     if (!chat && me.waiting) chat = tryMatch(me);
+    materializeHost(chat);
+    const hostOffer = !chat && me.waiting && (now()-me.waitingSince >= HOST_WAIT_MS);
     const signals = db.signals.filter(s => s.to === me.id);
     db.signals = db.signals.filter(s => s.to !== me.id && now() - s.at < 60000);
     save();
-    return send(res, 200, { online: onlineCount(), me: publicUser(me),
+    return send(res, 200, { online: onlineCount(), hostOffer, me: publicUser(me),
       chat: chat ? chatView(chat, me) : null, waiting: !!me.waiting,
       favorites: favoritesOf(me.id), signals });
   }
 
+  if (p === '/api/host/start' && req.method === 'POST') {
+    let chat = chatOf(me.id);
+    if (chat && chat.isHost) return send(res, 200, { chat: chatView(chat, me) });
+    if (chat) return send(res, 400, { error: 'তুমি ইতিমধ্যে একটা চ্যাটে আছো।' });
+    me.waiting = false;
+    const hobby=(me.interests||[])[0];
+    chat = { id: id(), users: [me.id, HOST_ID], messages: [{ id:id(), from:HOST_ID, at:now(), readBy:[],
+      text:'হ্যালো! 👋 আমি BD Stranger হোস্ট 🤖 — আমি মানুষ না, একটা AI। এখন মানুষ স্ট্রেঞ্জার কম আছে বলে আমি আড্ডা দিতে এলাম।'+(hobby?(' তোমার পছন্দ '+hobby+' — ওটা দিয়েই শুরু করি?'):'')+' বলো তো, আজ মুড কেমন?' }],
+      favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
+      commonInterests: me.interests||[], typing: {}, pendingHost: null };
+    db.chats[chat.id]=chat; save();
+    return send(res, 200, { chat: chatView(chat, me) });
+  }
   if (p === '/api/open' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
     if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
@@ -265,7 +347,9 @@ const server = http.createServer(async (req, res) => {
     const text = String(body.text || '').trim().slice(0, 2000);
     if (!text) return send(res, 400, { error: 'খালি মেসেজ পাঠানো যাবে না।' });
     chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id] });
-    chat.active = true; save();
+    chat.active = true;
+    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; }
+    save();
     return send(res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/typing' && req.method === 'POST') {
@@ -276,6 +360,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/favorite' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
     if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+    if (chat.isHost) return send(res, 400, { error: 'AI হোস্টকে ফেভারিট করা যাবে না — মানুষ স্ট্রেঞ্জারের জন্য ❤️ রেখো!' });
     if (!chat.favBy.includes(me.id)) chat.favBy.push(me.id);
     if (chat.users.every(u => chat.favBy.includes(u))) chat.favorite = true;
     save();
@@ -293,7 +378,8 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/next' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (chat && chat.users.includes(me.id) && !chat.favorite) { chat.active = false; }
+    if (chat && chat.users.includes(me.id) && chat.isHost) { delete db.chats[chat.id]; }
+    else if (chat && chat.users.includes(me.id) && !chat.favorite) { chat.active = false; }
     me.waiting = true; me.waitingSince = now();
     const next = tryMatch(me); save();
     return send(res, 200, { matched: !!next, chat: next ? chatView(next, me) : null });
@@ -330,13 +416,13 @@ const server = http.createServer(async (req, res) => {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const chats = Object.values(db.chats);
       return send(res, 200, {
-        stats: { users: Object.keys(db.users).length, online: onlineCount(),
+        stats: { users: Object.values(db.users).filter(u=>!u.isHost).length, online: onlineCount(),
           chats: chats.length, messages: chats.reduce((n, c) => n + c.messages.length, 0),
           reports: db.reports.length,
           newToday: Object.values(db.users).filter(u => u.createdAt >= today.getTime()).length,
           favoritePairs: chats.filter(c => c.favorite).length,
           waiting: Object.values(db.users).filter(u => u.waiting).length },
-        users: Object.values(db.users).map(u => ({ ...publicUser(u), isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
+        users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, createdAt: c.createdAt,
           users: c.users.map(x => db.users[x].username), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
