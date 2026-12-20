@@ -450,15 +450,53 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   #emojiTabs::-webkit-scrollbar{display:none}
   #emojiTabs button{flex:0 0 auto;background:rgba(255,255,255,.06);border:1px solid transparent;color:#cfe6da;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
   #emojiTabs button.on{background:#0d7a5c;color:#fff;border-color:rgba(167,243,208,.4)}
-  #emojiGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;max-height:min(264px,42dvh);padding:2px;scrollbar-width:thin;overscroll-behavior:contain}
-  #emojiGrid button{width:100%;min-width:0;max-width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;font-size:23px;line-height:1;background:none;border:0;cursor:pointer;padding:0;border-radius:10px}
+  #emojiGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));column-gap:8px;row-gap:8px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;max-height:min(300px,44dvh);padding:6px 4px;scrollbar-width:thin;overscroll-behavior:contain}
+  #emojiGrid button{width:100%;min-width:0;max-width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;font-size:20px;line-height:1.15;background:rgba(255,255,255,.025);border:0;cursor:pointer;padding:5px;border-radius:12px;box-sizing:border-box}
   #emojiGrid button:hover{background:rgba(110,231,183,.16)}
   #emojiGrid .none{grid-column:1/-1;text-align:center;color:#9db8ab;font-size:13.5px;padding:18px 8px}
-  @media (max-width:600px){#emojiPanel{padding:8px;border-radius:16px}#emojiGrid{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));max-height:min(240px,40dvh)}#emojiGrid button{font-size:22px}#emojiTabs button{padding:6px 10px;font-size:12.5px}}
+  @media (max-width:600px){#emojiPanel{padding:8px;border-radius:16px}#emojiGrid{grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px;row-gap:6px;max-height:min(270px,42dvh);padding:5px 2px}#emojiGrid button{font-size:19px;padding:4px;border-radius:10px}#emojiTabs button{padding:6px 10px;font-size:12.5px}}
   html[data-theme="light"] #emojiPanel{background:#fff;border-color:#dce9e0}
   html[data-theme="light"] #emojiTabs button{background:#f0f2f5;color:#334155}
   html[data-theme="light"] #emojiTabs button.on{background:#065f46;color:#fff}
   html[data-theme="light"] #emojiGrid button:hover{background:#ecfdf5}
+
+  /* Reactions, reply quote, icebreaker, mood/bio, fav-online toast */
+  .moodRow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .moodRow button{background:rgba(255,255,255,.06);border:1px solid rgba(167,243,208,.25);color:inherit;border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer}
+  .moodRow button.on{background:#0d7a5c;color:#fff;border-color:#0d7a5c}
+  html[data-theme="light"] .moodRow button{background:#f0f2f5;border-color:#dce9e0}
+  html[data-theme="light"] .moodRow button.on{background:#065f46;color:#fff}
+  #partnerInfo{display:block!important;font-size:12.5px;opacity:.9}
+  #partnerBio{font-size:12.5px;opacity:.85;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msgWrap{display:flex;flex-direction:column;max-width:82%;margin:2px 0}
+  .msgWrap.mine{align-self:flex-end;align-items:flex-end}
+  .msgWrap.theirs{align-self:flex-start;align-items:flex-start}
+  .msgWrap .msg{max-width:100%}
+  .quote{font-size:12px;opacity:.85;border-left:3px solid #10b981;background:rgba(16,185,129,.12);border-radius:8px;padding:4px 8px;margin-bottom:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reactPills{display:flex;gap:4px;margin-top:-8px;z-index:1}
+  .reactPills span{background:rgba(6,26,19,.95);border:1px solid rgba(167,243,208,.35);border-radius:999px;padding:1px 7px;font-size:12.5px;cursor:pointer}
+  .reactPills span.mine{border-color:#10b981;background:#0d7a5c;color:#fff}
+  html[data-theme="light"] .reactPills span{background:#fff;border-color:#cfe6da}
+  .msgActions{display:none;gap:2px;align-items:center;background:rgba(6,26,19,.96);border:1px solid rgba(167,243,208,.3);border-radius:999px;padding:3px 6px;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .msgWrap.showActions .msgActions{display:flex}
+  .msgActions button{background:none;border:0;font-size:17px;cursor:pointer;padding:2px 3px;border-radius:8px;color:inherit}
+  .msgActions button:hover{background:rgba(110,231,183,.18)}
+  .msgActions .replyAct{font-size:12.5px;font-weight:700;color:#6ee7b7;padding:4px 8px}
+  html[data-theme="light"] .msgActions{background:#fff;border-color:#dce9e0}
+  html[data-theme="light"] .msgActions .replyAct{color:#065f46}
+  #replyBar{display:none;align-items:center;gap:8px;background:rgba(16,185,129,.14);border:1px solid rgba(167,243,208,.3);border-radius:12px;padding:7px 10px;margin:6px 0;font-size:13px}
+  #replyBar.open{display:flex}
+  #replyBar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #replyBar button{background:none;border:0;color:inherit;font-size:15px;cursor:pointer}
+  .iceRow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+  .iceRow button{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(167,243,208,.3);color:inherit;border-radius:999px;padding:8px 6px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .iceRow button:hover{background:rgba(110,231,183,.18)}
+  html[data-theme="light"] .iceRow button{background:#ecfdf5;border-color:#cfe6da;color:#065f46}
+  #toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+  .toast{background:rgba(6,26,19,.97);color:#e6f2ec;border:1px solid rgba(110,231,183,.5);border-radius:16px;padding:12px 14px;font-size:14px;box-shadow:0 16px 40px rgba(0,0,0,.5);cursor:pointer;display:flex;gap:10px;align-items:center}
+  .toast b{color:#6ee7b7}
+  #favBadge{display:none;background:#e11d48;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:2px}
+  .msg.ice{border:1.5px dashed rgba(110,231,183,.55)}
 
   /* ===== No reload flash =====
      Logged-in reload: auth/topbar/footer never paint; the chat column
@@ -490,6 +528,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   <div id="dotMenu" class="hidden" role="menu">
     <button id="menuFav">Favorite list</button>
     <button id="menuProfile">🎯 Change hobbies / profile</button>
+    <button id="menuPassword">🔑 Change password</button>
     <div class="sep" id="menuSep1"></div>
     <button id="menuTheme">☀️ Light mode</button>
     <button id="menuSound">🔊 Sound: On</button>
@@ -525,11 +564,15 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
         <input id="customHobby" placeholder="Add your own hobby (max 2)" maxlength="30">
         <button class="ghost" id="addHobby" style="flex:none">Add</button>
       </div>
+      <label>Your mood</label>
+      <div class="moodRow" id="moodRow"></div>
+      <label>Short bio (optional)</label>
+      <input id="bioInput" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
     </div>
     <label>Password</label><input id="password" type="password" autocomplete="current-password">
     <p class="err" id="authErr"></p>
-    <button class="main" id="authBtn">Start creating account</button>
-    <p class="sub"><a href="#" id="toggleAuth">Already have an account? Log in</a></p>
+    <button class="main" id="authBtn">Start chatting →</button>
+    <p class="sub">New here? Your account is created. Already joined before? Use the same username and password to come back.</p>
     <p class="sub" style="font-size:13px">No email or phone number needed. If you forget your password, it cannot be recovered.</p>
   </div>
 
@@ -539,7 +582,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
       <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
       <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
       <span class="avatar" id="partnerEmoji">🐼</span>
-      <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div></div>
+      <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div><div id="partnerBio"></div></div>
       <span style="flex:1"></span>
       <button class="ghost" id="favBtn" title="Add favorite">Add favorite</button>
     </div>
@@ -551,7 +594,8 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
       <button class="main" id="hostBtn" style="margin-top:8px">Start chatting</button>
     </div>
     <div id="favPanel" class="hidden">
-      <h3>Favorite list</h3>
+      <h3>Favorite list<span id="favBadge"></span></h3>
+      <button class="ghost" id="notifyBtn" style="margin-bottom:8px">🔔 Notify me when a favorite comes online</button>
       <p class="sub" style="text-align:left">People you both added as favorites are saved here. Tap a name to chat again.</p>
       <div id="favList"></div>
     </div>
@@ -567,11 +611,29 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
         <input id="customHobby2" placeholder="Add your own hobby (max 2)" maxlength="30">
         <button class="ghost" id="addHobby2" style="flex:none">Add</button>
       </div>
+      <label>Your mood</label>
+      <div class="moodRow" id="moodRow2"></div>
+      <label>Short bio</label>
+      <input id="bioInput2" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
       <button class="main" id="saveProfile">Save</button>
+    </div>
+    <div id="passwordPanel" class="hidden">
+      <h3>🔑 Change password</h3>
+      <label>Current password</label><input id="curPw" type="password" autocomplete="current-password">
+      <label>New password</label><input id="newPw" type="password" autocomplete="new-password">
+      <label>Confirm new password</label><input id="newPw2" type="password" autocomplete="new-password">
+      <p class="err" id="pwErr"></p>
+      <button class="main" id="savePassword">Change password</button>
     </div>
     <div id="msgs"></div>
     <p class="sub" id="typingInfo"></p>
     <div id="emojiPanel"></div>
+    <div id="replyBar"><span id="replyText"></span><button id="replyCancel" title="Cancel reply">✕</button></div>
+    <div class="iceRow">
+      <button id="iceFun" title="Send a fun question">🎲 Fun question</button>
+      <button id="iceTruth" title="Truth">🤔 Truth</button>
+      <button id="iceDare" title="Dare">🔥 Dare</button>
+    </div>
     <div class="composer">
       <button id="nextBtn" title="Next stranger">Next →</button>
       <input id="msgInput" placeholder="Type a message…">
@@ -587,12 +649,24 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   </div>
 
 </div>
+<div id="toasts"></div>
 <footer class="foot">Username and password only · No email or phone needed · Both add favorite to save each other<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.</footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
-let me = null, currentChat = null, isLogin = false, pollTimer = null;
+let me = null, currentChat = null, pollTimer = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
+let mood = '', mood2 = '', replyTo = null;
+const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
+function renderMoods(){
+  [['moodRow',mood,v=>mood=v],['moodRow2',mood2,v=>mood2=v]].forEach(([id,cur,set])=>{
+    const box=$(id); if(!box) return; box.innerHTML='';
+    MOODS.forEach(m=>{ const b=document.createElement('button'); b.type='button';
+      b.textContent=m; b.className=cur===m?'on':'';
+      b.onclick=()=>{ set(cur===m?'':m); renderMoods(); }; box.appendChild(b); });
+  });
+}
+renderMoods();
 
 function pickRow(rowId, cb) {
   $(rowId).querySelectorAll('.choice').forEach(b => b.onclick = () => {
@@ -691,16 +765,12 @@ const sourceInfo=captureSource();
 if(!sessionStorage.getItem('bds_visit_sent')){sessionStorage.setItem('bds_visit_sent','1');
   fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceInfo})}).catch(()=>{});}
 
-$('toggleAuth').onclick = e => { e.preventDefault(); isLogin = !isLogin;
-  $('regFields').classList.toggle('hidden', isLogin);
-  $('authBtn').textContent = isLogin ? 'Log in' : 'Start creating account';
-  $('toggleAuth').textContent = isLogin ? 'New here? Create an account' : 'Already have an account? Log in'; };
 $('authBtn').onclick = async () => {
   try {
     const payload = { username: $('username').value, password: $('password').value, sourceInfo };
-    if (!isLogin) Object.assign(payload, { gender, lookingFor,
-      interests: [...selectedHobbies] });
-    const d = await api(isLogin ? '/api/login' : '/api/register', payload);
+    Object.assign(payload, { gender, lookingFor,
+      interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
+    const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
@@ -741,6 +811,7 @@ function refreshMenu(){
   const human = inChat && currentChat && !currentChat.isHost;
   $('menuFav').style.display = inChat ? '' : 'none';
   $('menuProfile').style.display = inChat ? '' : 'none';
+  $('menuPassword').style.display = inChat ? '' : 'none';
   $('menuSep1').style.display = inChat ? '' : 'none';
   $('menuUnpair').style.display = (human && currentChat.favorite) ? '' : 'none';
   $('menuBlock').style.display = human ? '' : 'none';
@@ -771,7 +842,20 @@ function openFavs(toggle){
   if(!panel.classList.contains('hidden')) panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('menuFav').onclick = () => { closeMenu(); openFavs(false); };
-$('menuProfile').onclick = () => { closeMenu(); $('profilePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').scrollIntoView({behavior:'smooth',block:'start'}); };
+$('menuProfile').onclick = () => { closeMenu(); $('profilePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); $('profilePanel').scrollIntoView({behavior:'smooth',block:'start'}); };
+$('menuPassword').onclick = () => { closeMenu(); $('passwordPanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').scrollIntoView({behavior:'smooth',block:'start'}); };
+$('savePassword').onclick = async () => {
+  const cur = $('curPw').value, next = $('newPw').value, next2 = $('newPw2').value;
+  if (next.length < 6) { $('pwErr').textContent = 'New password must be at least 6 characters.'; return; }
+  if (next !== next2) { $('pwErr').textContent = 'New passwords do not match.'; return; }
+  try {
+    const d = await api('/api/change-password', { currentPassword: cur, newPassword: next });
+    token = d.token; localStorage.setItem('bds_token', token);
+    $('curPw').value = $('newPw').value = $('newPw2').value = ''; $('pwErr').textContent = '';
+    $('passwordPanel').classList.add('hidden');
+    alert('Password changed ✅ Use the new password next time you join.');
+  } catch(e) { $('pwErr').textContent = e.message; }
+};
 $('menuUnpair').onclick = () => { closeMenu(); $('unpairBtn').click(); };
 $('menuBlock').onclick = () => { closeMenu(); $('blockBtn').click(); };
 $('menuReport').onclick = () => { closeMenu(); $('reportBtn').click(); };
@@ -786,6 +870,7 @@ function enterChat() {
   // No intermediate page: login/register goes straight into chat.
   $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
   gender2 = me.gender; lookingFor2 = me.lookingFor;
+  mood2 = me.mood || ''; $('bioInput2').value = me.bio || ''; renderMoods();
   selectedHobbies2 = new Set(me.interests || []);
   customHobbies2 = (me.interests || []).filter(i => !HOBBIES.map(hobbyName).includes(i)).slice(0,2);
   drawHobbies();
@@ -795,9 +880,11 @@ function enterChat() {
   startChat();
 }
 $('saveProfile').onclick = async () => {
-  const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
-    interests: [...selectedHobbies2] });
-  me = d.me; alert('Saved ✅');
+  try {
+    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
+      interests: [...selectedHobbies2], mood: mood2, bio: $('bioInput2').value.trim() });
+    me = d.me; alert('Saved ✅');
+  } catch(e) { alert('⚠️ ' + e.message); }
 };
 $('profileBtn').onclick = () => { $('profilePanel').classList.toggle('hidden'); $('favPanel').classList.add('hidden'); };
 $('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); openChat(d.chat); };
@@ -809,6 +896,7 @@ async function poll() {
     me = d.me;
     renderActiveCount(d.online); renderAnnouncement(d.announcement);
     renderFavs(d.favorites);
+    (d.notifications || []).forEach(showFavOnline);
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
     if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
         !$('chatView').classList.contains('hidden')) renderChat(d.chat);
@@ -824,7 +912,8 @@ function renderFavs(favs) {
   favs.forEach(f => {
     const b = document.createElement('button'); b.className = 'fav';
     b.innerHTML = '<span class="avatar">' + f.emoji + '</span><span style="flex:1"><b>' +
-      esc(f.username) + '</b> ' + (f.online ? '🟢' : '⚪') + '<br><small>' +
+      esc(f.username) + '</b> ' + (f.online ? '🟢' : '⚪') +
+      (f.mood ? ' <small>' + esc(f.mood) + '</small>' : '') + '<br><small>' +
       esc(f.lastMessage || '') + '</small></span>' +
       (f.unread ? '<span class="badge">' + f.unread + '</span>' : '');
     b.onclick = async () => {
@@ -835,7 +924,29 @@ function renderFavs(favs) {
   });
 }
 
-function openChat(chat) { currentChat = chat; $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); show('chatView'); renderChat(chat); }
+let favOnlineBadge = 0;
+function showFavOnline(n){
+  favOnlineBadge++;
+  const badge = $('favBadge');
+  badge.textContent = favOnlineBadge; badge.style.display = 'inline-block';
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = '<span style="font-size:22px">' + esc(n.emoji || '🟢') + '</span><span><b>' +
+    esc(n.username) + '</b> is online now 🟢<br><small>Tap to chat</small></span>';
+  t.onclick = async () => { t.remove(); favOnlineBadge = 0; badge.style.display = 'none';
+    try { const d = await api('/api/open', { chatId: n.chatId }); openChat(d.chat); } catch(e) {} };
+  $('toasts').appendChild(t);
+  playMsgSound();
+  setTimeout(() => t.remove(), 9000);
+  if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+    try { new Notification('BD Stranger', { body: n.username + ' is online now 🟢', icon: '/favicon.png' }); } catch(e) {}
+  }
+}
+$('notifyBtn').onclick = async () => {
+  if (!('Notification' in window)) { alert('This browser does not support notifications. In-site alerts will still show.'); return; }
+  const r = await Notification.requestPermission();
+  alert(r === 'granted' ? 'Notifications on 🔔' : 'In-site alerts will still show when a favorite comes online.');
+};
+function openChat(chat) { currentChat = chat; $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); show('chatView'); renderChat(chat); }
 const seenIncoming = new Set(), primedChats = new Set();
 function renderChat(chat) {
   // Beep only for genuinely new incoming messages in an already-open chat
@@ -847,7 +958,9 @@ function renderChat(chat) {
   currentChat = chat;
   $('partnerEmoji').textContent = chat.partner.emoji;
   $('partnerName').textContent = chat.partner.username;
-  $('partnerInfo').textContent = chat.isHost ? '' : (chat.partnerOnline ? '🟢 Online' : '⚪ Offline');
+  $('partnerInfo').textContent = chat.isHost ? '' :
+    ((chat.partnerOnline ? '🟢 Online' : '⚪ Offline') + (chat.partner.mood ? ' · ' + chat.partner.mood : ''));
+  $('partnerBio').textContent = chat.isHost ? '' : (chat.partner.bio || '');
   $('commonInfo').textContent = chat.isHost
     ? ''
     : (chat.commonInterests && chat.commonInterests.length
@@ -875,16 +988,71 @@ function renderChat(chat) {
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.innerHTML = '';
   chat.messages.forEach(m => {
+    const wrap = document.createElement('div');
+    wrap.className = 'msgWrap ' + (m.mine ? 'mine' : 'theirs');
+    if (m.replyTo) {
+      const q = document.createElement('div'); q.className = 'quote';
+      q.textContent = '↩ ' + (m.replyTo.mine ? 'You: ' : '') + m.replyTo.text;
+      wrap.appendChild(q);
+    }
     const d = document.createElement('div');
-    d.className = 'msg' + (m.mine ? ' mine' : '');
-    d.textContent = m.text; box.appendChild(d);
+    d.className = 'msg' + (m.mine ? ' mine' : '') + (m.kind === 'icebreaker' ? ' ice' : '');
+    d.textContent = m.text; wrap.appendChild(d);
+    if (m.reactions && m.reactions.length) {
+      const pills = document.createElement('div'); pills.className = 'reactPills';
+      m.reactions.forEach(r => {
+        const sp = document.createElement('span');
+        if (r.mine) sp.className = 'mine';
+        sp.textContent = r.emoji + (r.count > 1 ? ' ' + r.count : '');
+        sp.onclick = e => { e.stopPropagation(); reactTo(m.id, r.emoji); };
+        pills.appendChild(sp);
+      });
+      wrap.appendChild(pills);
+    }
+    const acts = document.createElement('div'); acts.className = 'msgActions';
+    ['❤️','😂','😮','😢','👍','🔥'].forEach(e => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = e;
+      b.onclick = ev => { ev.stopPropagation(); reactTo(m.id, e); };
+      acts.appendChild(b);
+    });
+    const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'replyAct';
+    rb.textContent = '↩ Reply';
+    rb.onclick = ev => { ev.stopPropagation(); startReply(m); };
+    acts.appendChild(rb);
+    wrap.appendChild(acts);
+    wrap.onclick = () => {
+      const was = wrap.classList.contains('showActions');
+      box.querySelectorAll('.msgWrap.showActions').forEach(x => x.classList.remove('showActions'));
+      if (!was) wrap.classList.add('showActions');
+    };
+    box.appendChild(wrap);
   });
   if (atBottom) box.scrollTop = box.scrollHeight;
 }
+async function reactTo(messageId, emoji){
+  if (!currentChat) return;
+  try { const d = await api('/api/react', { chatId: currentChat.chatId, messageId, emoji }); renderChat(d.chat); } catch(e) {}
+}
+function startReply(m){
+  replyTo = m;
+  $('replyText').textContent = '↩ Replying to: ' + m.text;
+  $('replyBar').classList.add('open');
+  $('msgInput').focus();
+}
+$('replyCancel').onclick = () => { replyTo = null; $('replyBar').classList.remove('open'); };
+async function icebreaker(kind){
+  if (!currentChat) return;
+  try { const d = await api('/api/icebreaker', { chatId: currentChat.chatId, kind }); renderChat(d.chat); } catch(e) {}
+}
+$('iceFun').onclick = () => icebreaker('fun');
+$('iceTruth').onclick = () => icebreaker('truth');
+$('iceDare').onclick = () => icebreaker('dare');
 async function sendMsg() {
   const text = $('msgInput').value.trim(); if (!text || !currentChat) return;
   try {
-    const d = await api('/api/message', { chatId: currentChat.chatId, text });
+    const d = await api('/api/message', { chatId: currentChat.chatId, text,
+      replyToId: replyTo ? replyTo.id : undefined });
+    replyTo = null; $('replyBar').classList.remove('open');
     $('msgInput').value = '';
     $('msgWarn').textContent = '';
     renderChat(d.chat);
@@ -922,6 +1090,7 @@ $('nextBtn').onclick = async () => {
   $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
   $('msgs').innerHTML = '<div class="sys">Looking for a stranger…</div>';
   $('emojiPanel').classList.remove('open');
+  replyTo = null; $('replyBar').classList.remove('open');
   try {
     const d = await api('/api/next', { chatId: oldChatId });
     if (d.chat) openChat(d.chat);

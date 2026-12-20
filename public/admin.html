@@ -172,6 +172,21 @@ async function ctl(fn){try{await fn();loadAdmin(currentTab);}catch(e){alert(e.me
 window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?'))ctl(()=>api('/api/admin/ban',{userId:id,banned}));};
 window.reportAction=(id,act)=>{if(act==='ban'&&!confirm('Ban reported user and resolve?'))return;ctl(()=>api('/api/admin/report-action',{id,action:act}));};
 window.hostSet=on=>{if(on||confirm('Turn AI host OFF? Users will only match humans.'))ctl(()=>api('/api/admin/settings',{hostEnabled:on}));};
+window.changeAdminPw=async()=>{const cur=$('adminCurPw').value,next=$('adminNewPw').value,next2=$('adminNewPw2').value;
+if(next.length<6){$('adminPwErr').textContent='New password must be at least 6 characters.';return;}
+if(next!==next2){$('adminPwErr').textContent='New passwords do not match.';return;}
+try{const d=await api('/api/admin/change-password',{currentPassword:cur,newPassword:next});
+token=d.token;sessionStorage.setItem('bds_admin_token',token);
+$('adminCurPw').value=$('adminNewPw').value=$('adminNewPw2').value='';$('adminPwErr').textContent='';
+alert('Admin password changed ✅ Old password no longer works.');}
+catch(e){$('adminPwErr').textContent=e.message;}};
+window.resetUserPw=async(id,name)=>{const next=prompt('New password for '+name+' (at least 6 characters):');if(next===null)return;
+if(next.length<6){alert('New password must be at least 6 characters.');return;}
+const again=prompt('Confirm new password for '+name+':');if(again===null)return;
+if(next!==again){alert('Passwords do not match.');return;}
+try{await api('/api/admin/reset-user-password',{userId:id,newPassword:next});
+alert('Password reset for '+name+' ✅ Their old password and sessions no longer work.');}
+catch(e){alert(e.message);}};
 window.announceSave=()=>ctl(()=>api('/api/admin/settings',{announcement:$('announceInput').value.trim()}));
 window.announceClear=()=>{$('announceInput').value='';ctl(()=>api('/api/admin/settings',{announcement:''}));};
 window.exportCsv=async t=>{const r=await fetch('/api/admin/export?type='+t,{headers:{'Authorization':'Bearer '+token}});
@@ -264,7 +279,7 @@ if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')
 html=genderPanel()+'<h3>👥 Users ('+rows.length+')</h3><table><tr><th></th><th>Name</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
 rows.map(u=>'<tr><td>'+u.emoji+'</td><td>'+esc(u.username)+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
 genderBadge(u.gender)+(u.online&&!u.banned?' 🟢':'')+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
-new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td>'+(u.isAdmin?'':'<button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>')+'</td></tr>').join('')+'</table>';}
+new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td>'+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>')+'</td></tr>').join('')+'</table>';}
 else if(tab==='sources'){
 html='<div class="grid"><div class="panel"><h3>👥 Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
 '<div class="panel"><h3>👀 Visits by source</h3>'+donut(a.sources,'visits','Visits')+'</div></div>'+
@@ -293,6 +308,10 @@ html='<div class="panel"><h3>⚙️ Controls</h3><div class="row"><span>AI Host:
 '<button class="ghost ok" onclick="hostSet(true)">Host ON</button><button class="ghost danger" onclick="hostSet(false)">Host OFF</button></div>'+
 '<label>📣 Announcement banner (shown on site, empty = hidden)</label><div class="row"><input id="announceInput" maxlength="300" value="'+esc((adminData.settings&&adminData.settings.announcement)||'')+'" placeholder="e.g. Tonight 9pm — everyone come online!">'+
 '<button class="ghost ok" onclick="announceSave()">Save</button><button class="ghost" onclick="announceClear()">Clear</button></div>'+
+'<h3>🔑 Change admin password</h3><label>Current password</label><input id="adminCurPw" type="password" autocomplete="current-password">'+
+'<label>New password</label><input id="adminNewPw" type="password" autocomplete="new-password">'+
+'<label>Confirm new password</label><input id="adminNewPw2" type="password" autocomplete="new-password">'+
+'<p class="err" id="adminPwErr"></p><button class="ghost ok" onclick="changeAdminPw()">Change admin password</button>'+
 '<p><b>⬇️ Export CSV:</b> '+['users','chats','reports','analytics','traffic'].map(t=>'<button class="ghost" onclick="exportCsv(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</button>').join('')+'</p></div>';}
 else{html=adminData.reports.filter(match).length?adminData.reports.filter(match).map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
 esc(r.by)+'</b> → <b>'+esc(r.against)+'</b> · <b>'+esc(r.status||'open')+'</b><br>'+esc(r.reason)+'<br><small>'+new Date(r.at).toLocaleString('en-GB')+'</small><br>'+
