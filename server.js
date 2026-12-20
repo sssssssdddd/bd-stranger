@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const HOST_ID='bd-stranger-host';
-const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||20000);
+const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||0); // host connects immediately if no human
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 
 // ---------- state ----------
@@ -91,13 +91,14 @@ function bannedPair(a, b) {
 function tryMatch(me) {
   const waiting = Object.values(db.users).filter(u =>
     u.id !== me.id && u.waiting && now() - u.lastSeen < 20000 &&
-    compatible(me, u) && !bannedPair(me, u) && !chatOf(u.id));
+    compatible(me, u) && !bannedPair(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
   if (!waiting.length) return null;
   waiting.sort((x, y) => {
     const score = u => u.interests.filter(i => me.interests.includes(i)).length;
     return score(y) - score(x) || x.waitingSince - y.waitingSince;
   });
   const other = waiting[0];
+  for (const u of [me, other]) { const hc = chatOf(u.id); if (hc && hc.isHost) delete db.chats[hc.id]; }
   const common = other.interests.filter(i => me.interests.includes(i));
   const chat = { id: id(), users: [me.id, other.id], messages: [], favBy: [], favorite: false,
     active: true, createdAt: now(), commonInterests: common, typing: {} };
@@ -173,6 +174,18 @@ function hostReply(me, chat, text){
     ]);
   if(n>0 && n%4===0) r+=' 📸 আড্ডা জমলে স্ক্রিনশট নিয়ে বন্ধুদের বা গ্রুপে শেয়ার কোরো — BD Stranger-এ আরো মানুষ এলে তোমার ম্যাচও তাড়াতাড়ি হবে!';
   return r;
+}
+function startHostChat(me){
+  let chat = chatOf(me.id);
+  if (chat && chat.isHost) return chat;
+  if (chat) return null;
+  const hobby=(me.interests||[])[0];
+  chat = { id: id(), users: [me.id, HOST_ID], messages: [{ id:id(), from:HOST_ID, at:now(), readBy:[],
+    text:'হ্যালো! 👋 আমি BD Stranger হোস্ট 🤖 — আমি মানুষ না, একটা AI। মানুষ স্ট্রেঞ্জার খুঁজছি, ততক্ষণ আমার সঙ্গে আড্ডা দাও।'+(hobby?(' তোমার পছন্দ '+hobby+' — ওটা দিয়েই শুরু করি?'):'')+' বলো তো, আজ মুড কেমন?' }],
+    favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
+    commonInterests: me.interests||[], typing: {}, pendingHost: null };
+  db.chats[chat.id]=chat; save();
+  return chat;
 }
 function materializeHost(chat){
   if(chat && chat.isHost && chat.pendingHost && now()>=chat.pendingHost.at){
@@ -298,12 +311,12 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/queue' && req.method === 'POST') {
     let chat = chatOf(me.id);
-    if (!chat) {
+    if (!chat || chat.isHost) {
       me.waiting = true; me.waitingSince = now();
-      chat = tryMatch(me);
+      chat = tryMatch(me) || startHostChat(me); // no human -> labeled AI host immediately, keep searching
     }
     save();
-    return send(res, 200, { matched: !!chat, chat: chat ? chatView(chat, me) : null, online: onlineCount() });
+    return send(res, 200, { matched: !!chat && !chat.isHost, isHost: !!(chat && chat.isHost), chat: chat ? chatView(chat, me) : null, online: onlineCount() });
   }
   if (p === '/api/queue/cancel' && req.method === 'POST') {
     me.waiting = false; save(); return send(res, 200, { ok: true });
@@ -311,9 +324,9 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/poll') {
     let chat = chatOf(me.id);
-    if (!chat && me.waiting) chat = tryMatch(me);
+    if (me.waiting && (!chat || chat.isHost)) chat = tryMatch(me) || chat;
     materializeHost(chat);
-    const hostOffer = !chat && me.waiting && (now()-me.waitingSince >= HOST_WAIT_MS);
+    const hostOffer = false; // host auto-connects, no offer wait
     const signals = db.signals.filter(s => s.to === me.id);
     db.signals = db.signals.filter(s => s.to !== me.id && now() - s.at < 60000);
     save();
@@ -323,16 +336,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (p === '/api/host/start' && req.method === 'POST') {
-    let chat = chatOf(me.id);
-    if (chat && chat.isHost) return send(res, 200, { chat: chatView(chat, me) });
-    if (chat) return send(res, 400, { error: 'তুমি ইতিমধ্যে একটা চ্যাটে আছো।' });
-    me.waiting = false;
-    const hobby=(me.interests||[])[0];
-    chat = { id: id(), users: [me.id, HOST_ID], messages: [{ id:id(), from:HOST_ID, at:now(), readBy:[],
-      text:'হ্যালো! 👋 আমি BD Stranger হোস্ট 🤖 — আমি মানুষ না, একটা AI। এখন মানুষ স্ট্রেঞ্জার কম আছে বলে আমি আড্ডা দিতে এলাম।'+(hobby?(' তোমার পছন্দ '+hobby+' — ওটা দিয়েই শুরু করি?'):'')+' বলো তো, আজ মুড কেমন?' }],
-      favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
-      commonInterests: me.interests||[], typing: {}, pendingHost: null };
-    db.chats[chat.id]=chat; save();
+    const chat = startHostChat(me);
+    if (!chat) return send(res, 400, { error: 'তুমি ইতিমধ্যে একটা চ্যাটে আছো।' });
+    me.waiting = true; save();
     return send(res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/open' && req.method === 'POST') {
@@ -381,8 +387,8 @@ const server = http.createServer(async (req, res) => {
     if (chat && chat.users.includes(me.id) && chat.isHost) { delete db.chats[chat.id]; }
     else if (chat && chat.users.includes(me.id) && !chat.favorite) { chat.active = false; }
     me.waiting = true; me.waitingSince = now();
-    const next = tryMatch(me); save();
-    return send(res, 200, { matched: !!next, chat: next ? chatView(next, me) : null });
+    const next = tryMatch(me) || startHostChat(me); save();
+    return send(res, 200, { matched: !!next && !next.isHost, isHost: !!(next && next.isHost), chat: next ? chatView(next, me) : null });
   }
   if (p === '/api/block' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
