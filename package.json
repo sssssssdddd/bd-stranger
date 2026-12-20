@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.0"},"description":"BD Stranger — random stranger text chat with mutual favorites","engines":{"node":">=18"},"main":"server.js","name":"bd-stranger","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}

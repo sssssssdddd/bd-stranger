@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: bd-stranger
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_CODE
+        sync: false
