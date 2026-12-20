@@ -404,6 +404,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   #chatView .head #menuBtn{flex:none;margin-left:0;background:transparent;color:#cbd5e1;width:36px;height:36px;padding:0;border-radius:50%;font-size:24px;line-height:1;display:grid;place-items:center}
   #chatView .head #menuBtn:hover{background:rgba(255,255,255,.09)}
   #chatView .head #dotMenu{top:calc(100% + 8px);right:8px}
+  #waitingInfo{display:none!important} /* state flag only; banner is the single Looking message */
   #commonInfo,#waitingInfo,#favNotice{text-align:center!important;color:#9db8ab;font-size:14px;margin:18px 16px 0}
   #favNotice{background:transparent;border:0;color:#fb7185!important}
   #msgs{flex:1;height:auto;min-height:0;background:transparent!important;padding:18px 8px;align-items:stretch}
@@ -686,7 +687,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
     </div>
     <p class="sub" id="commonInfo"></p>
     <p class="sub hidden" id="favNotice" style="text-align:center;font-weight:700;color:#e11d48"></p>
-    <p class="sub hidden" id="waitingInfo">Looking for a stranger…</p>
+    <p class="sub hidden" id="waitingInfo" aria-hidden="true"></p>
     <div id="matchBanner" role="status" aria-live="polite"><span class="matchSpin" aria-hidden="true"></span><span class="matchCheck" aria-hidden="true">✓</span><span id="matchBannerText">Looking for a stranger…</span></div>
     <div class="hidden" id="hostOffer" style="text-align:center;margin-top:12px;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:14px">
       <p style="margin:4px 0">Few people are online right now. Chat with <b>BD Stranger</b> meanwhile?</p>
@@ -1019,7 +1020,7 @@ function openChat(chat, opts){
   if (pendingMatch && pendingMatch.chat.chatId === chat.chatId) {
     pendingMatch.chat = chat; return; // fresher copy, keep the sequence running
   }
-  if (pendingMatch) { lookingSince = 0; $('msgs').innerHTML = '<div class="sys">Looking for a stranger…</div>'; }
+  if (pendingMatch) { lookingSince = 0; $('msgs').innerHTML = ''; }
   const seq = ++matchSeq; clearMatchTimers();
   if (!lookingSince) { lookingSince = Date.now(); setMatchBanner('looking'); $('waitingInfo').classList.remove('hidden'); }
   pendingMatch = { chat, seq };
@@ -1040,7 +1041,7 @@ function openChat(chat, opts){
 }
 
 async function startChat(){
-  show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML='<div class="sys">Looking for a stranger…</div>'; showLooking();
+  show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML=''; showLooking();
   try{ const d=await api('/api/queue',{}); if(d.chat){openChat(d.chat,{match:true});} }catch(e){}
 }
 function enterChat() {
@@ -1303,7 +1304,7 @@ $('nextBtn').onclick = async () => {
   $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
   $('partnerInfo').textContent = ''; $('commonInfo').textContent = ''; $('favNotice').classList.add('hidden');
   $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
-  $('msgs').innerHTML = '<div class="sys">Looking for a stranger…</div>';
+  $('msgs').innerHTML = '';
   showLooking();
   $('emojiPanel').classList.remove('open');
   replyTo = null; $('replyBar').classList.remove('open');
