@@ -10,6 +10,7 @@
 <meta name="author" content="BD Stranger">
 <meta name="theme-color" content="#18191a">
 <link rel="canonical" href="https://bd-stranger.onrender.com/">
+<link rel="preload" as="image" href="/bg.jpg" fetchpriority="high">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/logo.png">
 <meta property="og:type" content="website">
@@ -31,6 +32,10 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Anonymous random stranger chat for Bangladesh with hobby matching and mutual-heart favorites.","featureList":["Anonymous stranger chat","No email or phone signup","Hobby-based matching","Mutual favorite saving","Emoji chat"]}
 </script>
+<script>/* Boot state before first paint: if a saved session exists, mark it now
+   so CSS shows the chat skeleton immediately instead of flashing the
+   login/register page while /api/poll restores the session. */
+try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add('has-session');}catch(e){}</script>
 <script>/* Default: dark. A saved light choice stays light (persistent). One-time migration: earlier builds saved 'light' automatically on first load, so force dark once, then respect the user's own choice. */try{var _t=localStorage.getItem('bds_theme');if(localStorage.getItem('bds_theme_dark_default')!=='1'){_t='dark';localStorage.setItem('bds_theme','dark');localStorage.setItem('bds_theme_dark_default','1');}document.documentElement.dataset.theme=(_t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}</script>
 <style>
   /* Two Strangers-style minimal, BD Stranger mint/deep-green kept */
@@ -453,6 +458,18 @@
   html[data-theme="light"] #emojiTabs button{background:#f0f2f5;color:#334155}
   html[data-theme="light"] #emojiTabs button.on{background:#065f46;color:#fff}
   html[data-theme="light"] #emojiGrid button:hover{background:#ecfdf5}
+
+  /* ===== No reload flash =====
+     Logged-in reload: auth/topbar/footer never paint; the chat column
+     (same narrow glass frame, header, composer, fixed bg) is shown from
+     the first frame as a skeleton until the session poll returns.
+     JS removes .has-session in show(), so logout/auth work normally. */
+  html.has-session .topbar,html.has-session .foot,html.has-session #authView,html.has-session #announceBar{display:none!important}
+  html.has-session .wrap{padding:12px;height:100dvh;display:flex;flex-direction:column}
+  html.has-session #chatView{display:flex!important;pointer-events:none}
+  html[data-theme="light"].has-session #msgs:empty::before{color:#52705f}
+  html.has-session #msgs:empty::before{content:"Looking for a stranger…";align-self:center;text-align:center;color:#9db8ab;font-size:14.5px;margin:8px 0}
+  @media (max-width:600px){html.has-session .wrap{padding:8px}}
 </style>
 </head>
 <body>
@@ -617,6 +634,7 @@ async function api(path, body) {
   return data;
 }
 function show(view) {
+  document.documentElement.classList.remove('has-session');
   ['authView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
   document.body.classList.toggle('in-chat', view === 'chatView');
   const head = document.querySelector('#chatView .head');
