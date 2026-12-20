@@ -12,7 +12,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 
 // ---------- state ----------
-let db = { users: {}, chats: {}, reports: [], signals: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
+let db = { users: {}, chats: {}, reports: [], signals: [], visits: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
 const DATA_FILE = path.join(__dirname, 'data.json');
 let pgPool = null, saveTimer = null;
 
@@ -63,7 +63,7 @@ function auth(req) {
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
-function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.reports.forEach(r=>r.status=r.status||'open'); db.signals=db.signals||[]; }
+function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); db.signals=db.signals||[]; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function onlineCount() { return Object.values(db.users).filter(u => !u.isHost && !u.banned && now() - u.lastSeen < 20000).length; }
 // Public header count: real active strangers only, and only once strictly
@@ -489,6 +489,27 @@ async function queueWithHost(me){
   return tryMatch(me) || startHostChat(me);
 }
 
+// ---------- traffic source (referrer + UTM) ----------
+function classifySource(info){
+  info=info||{};
+  const utm=String(info.utm_source||info.utmSource||'').toLowerCase().trim();
+  const refParam=String(info.ref||'').toLowerCase().trim();
+  let host='';
+  try{ host=new URL(String(info.referrer||'')).hostname.toLowerCase(); }catch{}
+  const key=utm||refParam;
+  const map=[[/google|gclid/,'Google'],[/facebook|fb|meta/,'Facebook'],[/instagram|ig/,'Instagram'],[/tiktok/,'TikTok'],[/youtube|youtu/,'YouTube'],[/twitter|^x$|x\.com/,'Twitter / X'],[/whatsapp|wa\.me/,'WhatsApp'],[/telegram|t\.me/,'Telegram'],[/bing/,'Bing'],[/daraz/,'Daraz']];
+  for(const [re,name] of map) if(re.test(key)) return name;
+  if(key) return key.slice(0,40).replace(/^./,c=>c.toUpperCase());
+  for(const [re,name] of map) if(re.test(host)) return name;
+  if(host && !/bd-stranger|onrender\.com|localhost/.test(host)) return host.replace(/^www\./,'').slice(0,40);
+  return 'Direct / Unknown';
+}
+function sourceInfo(body){
+  body=body||{}; const src=(body.sourceInfo&&typeof body.sourceInfo==='object')?body.sourceInfo:body;
+  const clean=v=>String(v||'').slice(0,200);
+  const info={referrer:clean(src.referrer),utm_source:clean(src.utm_source),utm_medium:clean(src.utm_medium),utm_campaign:clean(src.utm_campaign),ref:clean(src.ref)};
+  info.source=classifySource(info); return info;
+}
 const STOP=new Set('আমি তুমি সে তিনি আমরা তোমরা তারা এটা ওটা এই ওই কি কী কেন কেমন আছো আছি আছে ছিল হবে হয় না নাই নেই আর এবং ও কিন্তু তো রে যে যা যার আমার তোমার তার আমাদের থেকে জন্য সাথে কাছে মধ্যে উপর নিচে আগে পরে এখন তখন আজ কাল হ্যাঁ আচ্ছা ওকে ok the a an and or to of in is are you i me my your hi hello'.split(' '));
 function analytics(){
   const users=Object.values(db.users).filter(u=>!u.isHost), chats=Object.values(db.chats).filter(c=>!c.isHost);
@@ -513,7 +534,19 @@ function analytics(){
   const cohort1=users.filter(u=>now()-u.createdAt>=86400e3), cohort7=users.filter(u=>now()-u.createdAt>=7*86400e3);
   const ret=(cohort,d)=>cohort.length?Math.round(cohort.filter(u=>(u.loginDays||[]).includes(dayKey(u.createdAt+d*86400e3))).length/cohort.length*100):0;
   const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
-  return { retention:{d1:ret(cohort1,1),d1Cohort:cohort1.length,d7:ret(cohort7,7),d7Cohort:cohort7.length},
+  const visits=db.visits||[];
+  const srcNames=[...new Set([...users.map(u=>u.source||'Direct / Unknown'),...visits.map(v=>v.source||'Direct / Unknown')])];
+  const sources=srcNames.map(name=>{const v=visits.filter(x=>(x.source||'Direct / Unknown')===name).length;
+    const uu=users.filter(u=>(u.source||'Direct / Unknown')===name).length;
+    return {source:name,visits:v,users:uu,visitsToday:visits.filter(x=>(x.source||'Direct / Unknown')===name&&dayKey(x.at)===today).length,
+      usersToday:users.filter(u=>(u.source||'Direct / Unknown')===name&&dayKey(u.createdAt)===today).length,
+      conversion:v?Math.round(uu/v*1000)/10:0,share:users.length?Math.round(uu/users.length*1000)/10:0};})
+    .sort((a,b)=>b.users-a.users||b.visits-a.visits);
+  const utmMap={}; visits.forEach(v=>{const k=[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '); if(k)utmMap[k]=(utmMap[k]||0)+1;});
+  const visitDays=days.map(d=>({...d,visits:visits.filter(v=>dayKey(v.at)===d.date).length}));
+  return { sources, utm:Object.entries(utmMap).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([word,count])=>({word,count})),
+    totalVisits:visits.length, visitsToday:visits.filter(v=>dayKey(v.at)===today).length, visitGrowth:visitDays,
+    retention:{d1:ret(cohort1,1),d1Cohort:cohort1.length,d7:ret(cohort7,7),d7Cohort:cohort7.length},
     avgChatMessages:humanChats.length?Math.round(msgs.length/humanChats.length*10)/10:0,
     avgChatDurationMin:durations.length?Math.round(durations.reduce((a,b)=>a+b,0)/durations.length*10)/10:0,
     humanChats:humanChats.length, hostChats:hostChats.length,
@@ -567,6 +600,17 @@ const server = http.createServer(async (req, res) => {
     });
     return res.end(req.method === 'HEAD' ? undefined : data);
   }
+  if (p === '/robots.txt' || p === '/sitemap.xml') {
+    const file = path.join(__dirname, 'public', path.basename(p));
+    if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Not found'); }
+    const data = fs.readFileSync(file);
+    res.writeHead(200, {
+      'Content-Type': p.endsWith('.xml') ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8',
+      'Content-Length': data.length,
+      'Cache-Control': 'public, max-age=86400',
+    });
+    return res.end(req.method === 'HEAD' ? undefined : data);
+  }
   if (!p.startsWith('/api/')) { res.writeHead(404); return res.end('Not found'); }
 
   const body = req.method === 'POST' ? await readBody(req) : {};
@@ -579,6 +623,12 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { announcement:(db.settings&&db.settings.announcement)||'' });
   }
 
+  if (p === '/api/visit' && req.method === 'POST') {
+    const info=sourceInfo(body);
+    db.visits=db.visits||[]; db.visits.push({at:now(),...info});
+    if(db.visits.length>20000) db.visits=db.visits.slice(-20000);
+    save(); return send(res,200,{ok:true,source:info.source});
+  }
   // --- auth ---
   if (p === '/api/register' && req.method === 'POST') {
     const username = String(body.username || '').trim();
@@ -591,7 +641,7 @@ const server = http.createServer(async (req, res) => {
     const u = { id: id(), username, salt, pw: hashPw(password, salt),
       gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
-      interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20),
+      interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20), ...(()=>{const i=sourceInfo(body);return{source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign};})(),
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
@@ -602,7 +652,7 @@ const server = http.createServer(async (req, res) => {
     if (!u || hashPw(String(body.password || ''), u.salt) !== u.pw)
       return send(res, 401, { error: 'Incorrect username or password.' });
     if (u.banned && !u.isAdmin) return send(res, 403, { error: 'This account has been banned.' });
-    u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); u.loginCount=(u.loginCount||0)+1; u.lastLoginAt=now(); migrate(); touchDay(u); save();
+    u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); u.lastSource=sourceInfo(body).source; u.loginCount=(u.loginCount||0)+1; u.lastLoginAt=now(); migrate(); touchDay(u); save();
     return send(res, 200, { token: u.token, me: publicUser(u) });
   }
 
@@ -763,8 +813,8 @@ const server = http.createServer(async (req, res) => {
           reports: db.reports.length,
           newToday: Object.values(db.users).filter(u => u.createdAt >= today.getTime()).length,
           favoritePairs: chats.filter(c => c.favorite).length,
-          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(u=>!u.isHost&&now()-u.lastSeen<20000).map(u=>({username:u.username,emoji:u.emoji,banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
-        users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
+          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(u=>!u.isHost&&now()-u.lastSeen<20000).map(u=>({username:u.username,emoji:u.emoji,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
+        messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
@@ -804,7 +854,8 @@ const server = http.createServer(async (req, res) => {
       const type=url.searchParams.get('type')||'users';
       const csv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
       let rows=[];
-      if(type==='users')rows=[['username','gender','lookingFor','interests','createdAt','lastSeen','loginCount','activeDays','banned'],...Object.values(db.users).filter(u=>!u.isHost).map(u=>[u.username,u.gender,u.lookingFor,(u.interests||[]).join('|'),new Date(u.createdAt).toISOString(),new Date(u.lastSeen).toISOString(),u.loginCount||0,(u.loginDays||[]).length,u.banned?'yes':'no'])];
+      if(type==='users')rows=[['username','gender','lookingFor','interests','source','utm_source','utm_medium','utm_campaign','createdAt','lastSeen','loginCount','activeDays','banned'],...Object.values(db.users).filter(u=>!u.isHost).map(u=>[u.username,u.gender,u.lookingFor,(u.interests||[]).join('|'),u.source||'',u.utm_source||'',u.utm_medium||'',u.utm_campaign||'',new Date(u.createdAt).toISOString(),new Date(u.lastSeen).toISOString(),u.loginCount||0,(u.loginDays||[]).length,u.banned?'yes':'no'])];
+      else if(type==='traffic')rows=[['source','visits','users','conversionPct','sharePct','visitsToday','usersToday'],...analytics().sources.map(x=>[x.source,x.visits,x.users,x.conversion,x.share,x.visitsToday,x.usersToday])];
       else if(type==='chats')rows=[['chatId','users','isHost','favorite','active','createdAt','messageCount','lastMessage'],...Object.values(db.chats).map(c=>[c.id,c.users.map(x=>db.users[x]?.username||'').join(' / '),c.isHost?'yes':'no',c.favorite?'yes':'no',c.active?'yes':'no',new Date(c.createdAt).toISOString(),c.messages.length,c.messages.length?c.messages[c.messages.length-1].text:''])];
       else if(type==='reports')rows=[['id','by','against','reason','status','at'],...db.reports.map(r=>[r.id,r.by,r.against,r.reason,r.status||'open',new Date(r.at).toISOString()])];
       else if(type==='analytics'){const a=analytics();rows=[['metric','value'],...Object.entries(a).filter(([,v])=>typeof v!=='object').map(([k,v])=>[k,v]),['retentionD1',a.retention.d1],['retentionD7',a.retention.d7]];}
