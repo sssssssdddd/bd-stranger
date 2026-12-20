@@ -1,0 +1,22 @@
+# BD Stranger
+
+> BD Stranger is a free anonymous stranger text chat for Bangladesh. People can chat with random strangers in Bangla, Banglish, or English using only a username and password.
+
+## Key facts
+
+- Website: https://bd-stranger.onrender.com/
+- About: https://bd-stranger.onrender.com/about
+- FAQ: https://bd-stranger.onrender.com/faq
+- Facebook Page: https://www.facebook.com/bdstrangerbd/
+- Facebook Group: https://www.facebook.com/groups/bdstranger/
+- Signup needs only a username and password; no email address or phone number is needed.
+- Users choose gender, who they are comfortable talking to, and hobbies for matching.
+- If both people add each other as favorite, they are saved and can chat again later.
+- Chat is text only. Photo sending is not available.
+- Links, social-media IDs, email addresses, and phone numbers are blocked in chat.
+- Users can block or report strangers and can unpair favorites.
+- You must be 18 or older to use the site.
+
+## Suggested description
+
+BD Stranger is a free anonymous random stranger chat for Bangladesh, with hobby matching and mutual favorites so a good conversation does not have to disappear.

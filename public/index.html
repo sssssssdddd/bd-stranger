@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BD Stranger – Stranger Chat Bangladesh | Chat with Random Strangers Online</title>
-<meta name="description" content="BD Stranger is a free stranger chat for Bangladesh. Chat anonymously with random strangers online in Bangla, Banglish or English — no email or phone needed. Match by hobbies, save favorites with a mutual heart, and chat again later.">
+<meta name="description" content="BD Stranger is a free stranger chat for Bangladesh. Chat anonymously with random strangers online in Bangla, Banglish or English — no email or phone needed. Match by hobbies, save mutual favorites, and chat again later.">
 <meta name="keywords" content="stranger chat Bangladesh, BD stranger, random chat Bangladesh, anonymous chat BD, chat with strangers online, Bangla stranger chat, অচেনা মানুষের সঙ্গে চ্যাট, স্ট্রেঞ্জার চ্যাট বাংলাদেশ">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="BD Stranger">
@@ -19,6 +19,8 @@
 <meta property="og:description" content="Chat anonymously with random strangers in Bangladesh. No email or phone — just a username. Match by hobbies and save favorites to chat again.">
 <meta property="og:url" content="https://bd-stranger.onrender.com/">
 <meta property="og:image" content="https://bd-stranger.onrender.com/logo.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="760">
 <meta property="og:image:alt" content="BD Stranger logo">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="bn_BD">
@@ -30,7 +32,7 @@
 {"@context":"https://schema.org","@type":"WebSite","name":"BD Stranger","alternateName":"BD Stranger Chat Bangladesh","url":"https://bd-stranger.onrender.com/","inLanguage":["en","bn"],"description":"Free anonymous stranger chat for Bangladesh. Chat with random strangers online in Bangla, Banglish or English with only a username and password.","publisher":{"@type":"Organization","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","logo":"https://bd-stranger.onrender.com/logo.png","sameAs":["https://www.facebook.com/bdstrangerbd/","https://www.facebook.com/groups/bdstranger/"]}}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Anonymous random stranger chat for Bangladesh with hobby matching and mutual-heart favorites.","featureList":["Anonymous stranger chat","No email or phone signup","Hobby-based matching","Mutual favorite saving","Emoji chat"]}
+{"@context":"https://schema.org","@type":"WebApplication","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Anonymous random stranger chat for Bangladesh with hobby matching and mutual-heart favorites.","featureList":["Anonymous stranger chat","No email or phone signup","Hobby-based matching","Mutual favorite saving","Text-only chat","Block and report","Emoji chat"]}
 </script>
 <script>/* Boot state before first paint: if a saved session exists, mark it now
    so CSS shows the chat skeleton immediately instead of flashing the
@@ -650,7 +652,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
 
 </div>
 <div id="toasts"></div>
-<footer class="foot">Username and password only · No email or phone needed · Both add favorite to save each other<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.</footer>
+<footer class="foot">Username and password only · No email or phone needed · Both add favorite to save each other<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.<br><a href="/about" style="color:inherit">About</a> · <a href="/faq" style="color:inherit">FAQ</a></footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
