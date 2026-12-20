@@ -683,8 +683,9 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  if (p === '/' || p === '/index.html' || p === '/admin-boss' || p === '/about' || p === '/about.html' || p === '/faq' || p === '/faq.html') {
-    const file = p === '/admin-boss' ? 'admin.html' : (p.startsWith('/about') ? 'about.html' : (p.startsWith('/faq') ? 'faq.html' : 'index.html'));
+  const guidePages = ['/stranger-chat-bangladesh', '/anonymous-chat-bangladesh', '/chat-with-strangers'];
+  if (p === '/' || p === '/index.html' || p === '/admin-boss' || p === '/about' || p === '/about.html' || p === '/faq' || p === '/faq.html' || guidePages.includes(p) || guidePages.includes(p.replace(/\.html$/, ''))) {
+    const file = p === '/admin-boss' ? 'admin.html' : (p.startsWith('/about') ? 'about.html' : (p.startsWith('/faq') ? 'faq.html' : (guidePages.includes(p.replace(/\.html$/, '')) ? p.replace(/^\//, '').replace(/\.html$/, '') + '.html' : 'index.html')));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(path.join(__dirname, 'public', file)));
   }
