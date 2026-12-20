@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD Stranger — অ্যাডমিন</title><style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#e8f5ee;background-image:radial-gradient(#bfe3cf 1.5px,transparent 1.5px);background-size:22px 22px;color:#123}
+.wrap{max-width:720px;margin:0 auto;padding:16px}.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 6px 24px rgba(0,60,30,.12);margin-top:18px}
+h1{color:#065f46;text-align:center}.sub{text-align:center;color:#567}label{display:block;margin:14px 0 6px;font-weight:600}
+input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:16px}
+.row{display:flex;gap:8px}.row>*{flex:1}.choice{padding:12px;border:2px solid #cbd5e1;border-radius:12px;background:#fff;cursor:pointer}
+.choice.on{border-color:#059669;background:#ecfdf5;font-weight:700}
+button.main{width:100%;padding:14px;margin-top:18px;border:0;border-radius:999px;background:#065f46;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+button.ghost{background:#fff;border:1.5px solid #cbd5e1;border-radius:999px;padding:9px 16px;cursor:pointer}
+.err{color:#b91c1c;text-align:center;min-height:20px}table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#ecfdf5;border-radius:14px;padding:14px;text-align:center}.stat b{font-size:26px;color:#065f46;display:block}
+.hidden{display:none}.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}.bar span{width:86px;flex:none;color:#567}
+.bar i{display:block;height:14px;background:#059669;border-radius:6px;min-width:2px}
+.chip{display:inline-block;background:#ecfdf5;border-radius:999px;padding:4px 10px;margin:3px;font-size:14px}
+.head{display:flex;align-items:center;gap:10px}</style></head><body><div class="wrap">
+<div id="loginView" class="card"><h1>👑 অ্যাডমিন</h1><p class="sub">শুধু পাসওয়ার্ড দিলেই ঢুকতে পারবে।</p>
+<label>পাসওয়ার্ড</label><input id="adminPassword" type="password" autocomplete="current-password">
+<p class="err" id="loginErr"></p><button class="main" id="loginBtn">ঢুকো</button></div>
+<div id="adminView" class="card hidden"><div class="head"><h2 style="margin:0;flex:1">অ্যাডমিন ড্যাশবোর্ড</h2>
+<button class="ghost" id="refreshBtn">রিফ্রেশ</button><button class="ghost" id="logoutBtn">লগআউট</button></div>
+<div class="stats" id="adminStats" style="margin:14px 0"></div>
+<div class="row"><button class="choice on" data-tab="chats">চ্যাট</button><button class="choice" data-tab="users">ব্যবহারকারী</button>
+<button class="choice" data-tab="reports">রিপোর্ট</button><button class="choice" data-tab="analytics">📊 অ্যানালিটিক্স</button></div>
+<div id="adminBody" style="margin-top:12px;overflow-x:auto"></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let token=sessionStorage.getItem('bds_admin_token')||'',adminData=null,currentTab='chats';
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined});
+const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'সমস্যা হয়েছে।');return data;}
+async function doLogin(){try{const d=await api('/api/admin/login',{password:$('adminPassword').value});
+token=d.token;sessionStorage.setItem('bds_admin_token',token);$('adminPassword').value='';enterAdmin();}
+catch(e){$('loginErr').textContent=e.message;}}
+$('loginBtn').onclick=doLogin;
+$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+$('logoutBtn').onclick=()=>{token='';sessionStorage.removeItem('bds_admin_token');$('adminView').classList.add('hidden');$('loginView').classList.remove('hidden');};
+$('refreshBtn').onclick=()=>loadAdmin(currentTab);
+function enterAdmin(){$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');loadAdmin('chats');}
+document.querySelectorAll('#adminView [data-tab]').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('#adminView [data-tab]').forEach(x=>x.classList.remove('on'));b.classList.add('on');loadAdmin(b.dataset.tab);});
+async function loadAdmin(tab){currentTab=tab;
+try{adminData=await api('/api/admin/overview');}catch(e){$('logoutBtn').click();return;}
+const s=adminData.stats;
+$('adminStats').innerHTML=[['👥 মোট ব্যবহারকারী',s.users],['🟢 অনলাইন',s.online],['💬 চ্যাট',s.chats],['✉️ মেসেজ',s.messages],
+['🚩 রিপোর্ট',s.reports],['🆕 আজ নতুন',s.newToday],['❤️ ফেভারিট জুটি',s.favoritePairs],['⏳ খুঁজছে',s.waiting],
+['🔁 আজ পুরাতন ফিরেছে',adminData.analytics.returningToday],['📅 আজ সক্রিয়',adminData.analytics.activeToday]]
+.map(([k,v])=>'<div class="stat"><b>'+v+'</b>'+k+'</div>').join('');
+let html='';
+if(tab==='chats'){html='<table><tr><th>কারা চ্যাট করছে</th><th>মেসেজ</th><th>শেষ মেসেজ</th><th>শেষ সময়</th><th></th></tr>'+
+adminData.chats.map(c=>'<tr><td>'+(c.favorite?'❤️ ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+
+esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('bn-BD')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">দেখো</button></td></tr>').join('')+'</table>';}
+else if(tab==='users'){html='<table><tr><th></th><th>নাম</th><th>ছেলে/মেয়ে</th><th>কার সঙ্গে চ্যাটে</th><th>লগইন</th><th>শেষ দেখা</th><th>অনলাইন</th></tr>'+
+adminData.users.map(u=>'<tr><td>'+u.emoji+'</td><td>'+esc(u.username)+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+'</td><td>'+
+(u.gender==='male'?'ছেলে':'মেয়ে')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' বার / '+u.activeDays+' দিন</td><td>'+
+new Date(u.lastSeen).toLocaleString('bn-BD')+'</td><td>'+(u.online?'🟢':'⚪')+'</td></tr>').join('')+'</table>';}
+else if(tab==='analytics'){const a=adminData.analytics;
+const bars=(rows,key)=>{const mx=Math.max(1,...rows.map(r=>r[key]));return rows.map(r=>'<div class="bar"><span>'+r.date.slice(5)+
+'</span><i style="width:'+Math.round(r[key]/mx*55)+'%"></i><b>'+r[key]+'</b></div>').join('');};
+const chips=arr=>arr.length?arr.map(x=>'<span class="chip">'+esc(x.word)+' ×'+x.count+'</span>').join(''):'<p class="sub">এখনো ডেটা নেই</p>';
+const mxH=Math.max(1,...a.peakHours);
+html='<h3>📈 গত ১৪ দিনের গ্রোথ — নতুন ইউজার</h3>'+bars(a.growth,'newUsers')+'<h3>💬 গত ১৪ দিনের মেসেজ</h3>'+bars(a.growth,'messages')+
+'<h3>👥 গত ১৪ দিনের সক্রিয় ইউজার</h3>'+bars(a.growth,'activeUsers')+
+'<p>🆕 আজ নতুন: <b>'+a.newToday+'</b> · 🔁 আজ পুরাতন ফিরেছে: <b>'+a.returningToday+'</b> · আজ চ্যাট: <b>'+a.chatsToday+'</b> · আজ মেসেজ: <b>'+a.messagesToday+'</b></p>'+
+'<p>ছেলে: <b>'+a.gender.male+'</b> · মেয়ে: <b>'+a.gender.female+'</b> · গড় মেসেজ দৈর্ঘ্য: <b>'+a.avgMessageLength+' অক্ষর</b> · ইমোজিওয়ালা মেসেজ: <b>'+a.emojiMessagePct+'%</b></p>'+
+'<h3>🔤 সবচেয়ে বেশি ব্যবহৃত শব্দ / টপিক</h3>'+chips(a.topWords)+'<h3>😀 সবচেয়ে বেশি ব্যবহৃত ইমোজি</h3>'+chips(a.topEmojis)+
+'<h3>🎯 জনপ্রিয় হবি / পছন্দ</h3>'+chips(a.topInterests)+'<h3>⏰ কোন ঘণ্টায় বেশি মেসেজ (সর্বোচ্চ: '+a.peakHour+':00)</h3>'+
+a.peakHours.map((n,h)=>n?'<div class="bar"><span>'+h+':00</span><i style="width:'+Math.round(n/mxH*55)+'%"></i><b>'+n+'</b></div>':'').join('')+
+'<h3>🏆 সবচেয়ে সক্রিয় মেম্বার</h3>'+(a.mostActive.length?'<table><tr><th>মেম্বার</th><th>মেসেজ পাঠিয়েছে</th></tr>'+
+a.mostActive.map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td>'+u.messages+'</td></tr>').join('')+'</table>':'<p class="sub">এখনো ডেটা নেই</p>');}
+else{html=adminData.reports.length?adminData.reports.map(r=>'<div style="border:1px solid #fecaca;border-radius:12px;padding:12px;margin:8px 0"><b>'+
+esc(r.by)+'</b> → <b>'+esc(r.against)+'</b><br>'+esc(r.reason)+'<br><small>'+new Date(r.at).toLocaleString('bn-BD')+'</small></div>').join(''):'<p class="sub">কোনো রিপোর্ট নেই।</p>';}
+$('adminBody').innerHTML=html;}
+window.viewChat=async chatId=>{const d=await api('/api/admin/chat?id='+chatId);
+$('adminBody').innerHTML='<h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+d.messages.map(m=>'<p><b>'+esc(m.from)+':</b> '+esc(m.text)+
+' <small>'+new Date(m.at).toLocaleTimeString('bn-BD')+'</small></p>').join('');};
+if(token)enterAdmin();
+</script></body></html>

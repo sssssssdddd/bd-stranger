@@ -42,6 +42,8 @@
   .bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}
   .bar span{width:86px;flex:none;color:#567}
   .bar i{display:block;height:14px;background:#059669;border-radius:6px;min-width:2px}
+  .hobby{display:inline-block;background:#fff;border:1.5px solid #cbd5e1;border-radius:999px;padding:7px 13px;margin:3px;font-size:15px;cursor:pointer}
+  .hobby.on{background:#065f46;color:#fff;border-color:#065f46;font-weight:700}
   .chip{display:inline-block;background:#ecfdf5;border-radius:999px;padding:4px 10px;margin:3px;font-size:14px}
 </style>
 </head>
@@ -50,8 +52,6 @@
   <div id="authView" class="card">
     <h1>💬 BD Stranger</h1>
     <p class="sub">অপরিচিত কারো সঙ্গে চ্যাট করো। দুজনেই ❤️ দিলে সে হারিয়ে যাবে না — ফেভারিটে সেভ থাকবে।<br>শুধু ১৮+ দের জন্য।</p>
-    <label>ইউজারনেম</label><input id="username" autocomplete="username">
-    <label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password">
     <div id="regFields">
       <label>প্রথমে জানাও — তুমি ছেলে নাকি মেয়ে?</label>
       <div class="row" id="genderRow">
@@ -65,9 +65,15 @@
         <button class="choice" data-v="female">মেয়েদের সঙ্গে</button>
         <button class="choice on" data-v="any">সবার সঙ্গেই</button>
       </div>
-      <label>তোমার হবি / পছন্দ (কমা দিয়ে লেখো)</label>
-      <input id="interests" placeholder="যেমন: গান, ক্রিকেট, সিনেমা, বই">
+      <label>তোমার হবি / পছন্দ বেছে নাও (যতগুলো খুশি ট্যাপ করো)</label>
+      <div id="hobbyChips"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="customHobby" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
+        <button class="ghost" id="addHobby" style="flex:none">যোগ করো</button>
+      </div>
     </div>
+    <label>ইউজারনেম</label><input id="username" autocomplete="username">
+    <label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password">
     <p class="err" id="authErr"></p>
     <button class="main" id="authBtn">অ্যাকাউন্ট খুলে শুরু করো</button>
     <p class="sub"><a href="#" id="toggleAuth">আগেই অ্যাকাউন্ট আছে? লগইন করো</a></p>
@@ -78,28 +84,24 @@
     <div class="head"><span class="avatar" id="myEmoji">🦊</span>
       <div><b id="myName"></b><div class="sub" id="onlineInfo" style="text-align:left"></div></div>
       <span style="flex:1"></span>
-      <button class="ghost hidden" id="adminBtn">অ্যাডমিন</button>
       <button class="ghost" id="logoutBtn">লগআউট</button>
     </div>
     <button class="main" id="startBtn">🎲 নতুন স্ট্রেঞ্জার খুঁজো</button>
     <p class="sub hidden" id="waitingInfo">স্ট্রেঞ্জার খুঁজছি… <button class="ghost" id="cancelWait">বাতিল</button></p>
     <h3>❤️ আমার ফেভারিট</h3>
     <div id="favList"></div>
-    <details style="margin-top:16px"><summary>প্রোফাইল বদলাও / অ্যাডমিন সেটআপ</summary>
+    <details style="margin-top:16px"><summary>প্রোফাইল বদলাও</summary>
       <label>তুমি ছেলে নাকি মেয়ে?</label>
       <div class="row" id="genderRow2"><button class="choice" data-v="male">ছেলে</button><button class="choice" data-v="female">মেয়ে</button></div>
       <label>কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো?</label>
       <div class="row" id="lookRow2"><button class="choice" data-v="male">ছেলেদের সঙ্গে</button><button class="choice" data-v="female">মেয়েদের সঙ্গে</button><button class="choice" data-v="any">সবার সঙ্গেই</button></div>
-      <label>হবি / পছন্দ (কমা দিয়ে)</label><input id="interests2">
+      <label>হবি / পছন্দ বেছে নাও</label>
+      <div id="hobbyChips2"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="customHobby2" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
+        <button class="ghost" id="addHobby2" style="flex:none">যোগ করো</button>
+      </div>
       <button class="main" id="saveProfile">সেভ করো</button>
-      <label>পাসওয়ার্ড বদলাও</label>
-      <input id="currentPassword" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">
-      <input id="newPassword" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" style="margin-top:8px">
-      <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড আবার দাও" style="margin-top:8px">
-      <button class="ghost" id="changePassword" style="margin-top:8px">পাসওয়ার্ড বদলাও</button>
-      <p class="sub" id="pwMsg" style="text-align:left"></p>
-      <label>অ্যাডমিন সেটআপ কোড (শুধু মালিকের জন্য)</label>
-      <div class="row"><input id="adminCode" placeholder="কোড"><button class="ghost" id="claimAdmin">অ্যাডমিন হও</button></div>
     </details>
   </div>
 
@@ -130,17 +132,6 @@
     </div>
   </div>
 
-  <div id="adminView" class="card hidden">
-    <div class="head"><button class="ghost" id="adminBack">←</button><h2 style="margin:0">অ্যাডমিন ড্যাশবোর্ড</h2></div>
-    <div class="stats" id="adminStats" style="margin:14px 0"></div>
-    <div class="row">
-      <button class="choice on" data-tab="chats">চ্যাট</button>
-      <button class="choice" data-tab="users">ব্যবহারকারী</button>
-      <button class="choice" data-tab="reports">রিপোর্ট</button>
-      <button class="choice" data-tab="analytics">📊 অ্যানালিটিক্স</button>
-    </div>
-    <div id="adminBody" style="margin-top:12px;overflow-x:auto"></div>
-  </div>
 </div>
 
 <script>
@@ -159,6 +150,38 @@ function pickRow(rowId, cb) {
 pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
 
+
+const HOBBIES = ['🎵 গান','🎬 সিনেমা','🏏 ক্রিকেট','⚽ ফুটবল','📚 বই পড়া','✈️ ভ্রমণ','🍳 রান্না','🎮 গেমিং','📸 ফটোগ্রাফি','✍️ কবিতা','💻 প্রযুক্তি','☕ আড্ডা','💃 নাচ','🎨 আঁকা','🎸 গিটার','🏸 ব্যাডমিন্টন','🚴 সাইক্লিং','🏊 সাঁতার','🌱 বাগান','🐾 পোষা প্রাণী','🍔 খাবার','👗 ফ্যাশন','💄 মেকআপ','🏋️ জিম','🧘 যোগব্যায়াম','🎭 অভিনয়','📺 সিরিজ','🎙️ পডকাস্ট','🕌 ধর্ম','💼 ব্যবসা','🎓 পড়াশোনা','🌙 রাত জাগা'];
+const hobbyName = h => h.replace(/^\S+\s/,'');
+let selectedHobbies = new Set(), customHobbies = [];
+let selectedHobbies2 = new Set(), customHobbies2 = [];
+function renderHobbies(boxId, selected, customs, onChange) {
+  const box = $(boxId); box.innerHTML = '';
+  const all = [...HOBBIES, ...customs.map(c => '⭐ ' + c)];
+  all.forEach(h => {
+    const name = hobbyName(h);
+    const b = document.createElement('button');
+    b.className = 'hobby' + (selected.has(name) ? ' on' : '');
+    b.textContent = h;
+    b.onclick = () => { selected.has(name) ? selected.delete(name) : selected.add(name); onChange(); };
+    box.appendChild(b);
+  });
+}
+function drawHobbies() {
+  renderHobbies('hobbyChips', selectedHobbies, customHobbies, drawHobbies);
+  renderHobbies('hobbyChips2', selectedHobbies2, customHobbies2, drawHobbies);
+}
+function addCustom(inputId, selected, customs) {
+  const v = $(inputId).value.trim().toLowerCase();
+  if (!v) return;
+  if (customs.length >= 2 && !customs.includes(v)) { alert('নিজের হবি সর্বোচ্চ ২টা যোগ করা যাবে।'); return; }
+  if (!customs.includes(v)) customs.push(v);
+  selected.add(v); $(inputId).value = ''; drawHobbies();
+}
+$('addHobby').onclick = () => addCustom('customHobby', selectedHobbies, customHobbies);
+$('addHobby2').onclick = () => addCustom('customHobby2', selectedHobbies2, customHobbies2);
+drawHobbies();
+
 async function api(path, body) {
   const r = await fetch(path, { method: body ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
@@ -168,7 +191,7 @@ async function api(path, body) {
   return data;
 }
 function show(view) {
-  ['authView','homeView','chatView','adminView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+  ['authView','homeView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
 }
 function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
 
@@ -180,7 +203,7 @@ $('authBtn').onclick = async () => {
   try {
     const payload = { username: $('username').value, password: $('password').value };
     if (!isLogin) Object.assign(payload, { gender, lookingFor,
-      interests: $('interests').value.split(',').map(s => s.trim()).filter(Boolean) });
+      interests: [...selectedHobbies] });
     const d = await api(isLogin ? '/api/login' : '/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterHome();
@@ -191,35 +214,18 @@ $('logoutBtn').onclick = () => { token=''; localStorage.removeItem('bds_token');
 function enterHome() {
   show('homeView');
   $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
-  $('adminBtn').classList.toggle('hidden', !me.isAdmin);
   gender2 = me.gender; lookingFor2 = me.lookingFor;
-  $('interests2').value = (me.interests || []).join(', ');
+  selectedHobbies2 = new Set(me.interests || []);
+  customHobbies2 = (me.interests || []).filter(i => !HOBBIES.map(hobbyName).includes(i)).slice(0,2);
+  drawHobbies();
   document.querySelectorAll('#genderRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender2));
   document.querySelectorAll('#lookRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor2));
   clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 2000);
 }
 $('saveProfile').onclick = async () => {
   const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
-    interests: $('interests2').value.split(',').map(s => s.trim()).filter(Boolean) });
+    interests: [...selectedHobbies2] });
   me = d.me; alert('সেভ হয়েছে ✅');
-};
-$('changePassword').onclick = async () => {
-  const currentPassword = $('currentPassword').value;
-  const newPassword = $('newPassword').value;
-  $('pwMsg').textContent = '';
-  if (newPassword.length < 8) { $('pwMsg').textContent = 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে।'; return; }
-  if (newPassword !== $('confirmPassword').value) { $('pwMsg').textContent = 'নতুন পাসওয়ার্ড দুইবার একই হয়নি।'; return; }
-  try {
-    const d = await api('/api/change-password', { currentPassword, newPassword });
-    token = d.token; me = d.me; localStorage.setItem('bds_token', token);
-    $('currentPassword').value = $('newPassword').value = $('confirmPassword').value = '';
-    $('pwMsg').textContent = 'পাসওয়ার্ড বদলে গেছে ✅';
-  } catch (e) { $('pwMsg').textContent = e.message; }
-};
-$('claimAdmin').onclick = async () => {
-  try { const d = await api('/api/admin/claim', { code: $('adminCode').value.trim() });
-    me = d.me; enterHome(); alert('তুমি এখন অ্যাডমিন ✅'); }
-  catch (e) { alert(e.message); }
 };
 $('startBtn').onclick = async () => {
   const d = await api('/api/queue', {});
@@ -396,76 +402,6 @@ $('imgFile').onchange = async () => {
   };
   setTimeout(() => { if (!dc || dc.readyState !== 'open')
     alert('ছবি পাঠানো যায়নি — দুজনকেই অনলাইনে থাকতে হবে, কিছু নেটওয়ার্কে সরাসরি কানেকশন আটকে যায়।'); }, 12000);
-};
-
-// admin
-let adminData = null;
-$('adminBtn').onclick = async () => { show('adminView'); await loadAdmin('chats'); };
-$('adminBack').onclick = enterHome;
-document.querySelectorAll('#adminView [data-tab]').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#adminView [data-tab]').forEach(x => x.classList.remove('on'));
-  b.classList.add('on'); loadAdmin(b.dataset.tab);
-});
-async function loadAdmin(tab) {
-  adminData = await api('/api/admin/overview');
-  const s = adminData.stats;
-  $('adminStats').innerHTML =
-    [['👥 মোট ব্যবহারকারী', s.users], ['🟢 অনলাইন', s.online], ['💬 চ্যাট', s.chats],
-     ['✉️ মেসেজ', s.messages], ['🚩 রিপোর্ট', s.reports], ['🆕 আজ নতুন', s.newToday],
-     ['❤️ ফেভারিট জুটি', s.favoritePairs], ['⏳ খুঁজছে', s.waiting],
-     ['🔁 আজ পুরাতন ফিরেছে', adminData.analytics.returningToday], ['📅 আজ সক্রিয়', adminData.analytics.activeToday]]
-    .map(([k, v]) => '<div class="stat"><b>' + v + '</b>' + k + '</div>').join('');
-  let html = '';
-  if (tab === 'chats') {
-    html = '<table><tr><th>কারা চ্যাট করছে</th><th>মেসেজ</th><th>শেষ মেসেজ</th><th>শেষ সময়</th><th></th></tr>' +
-      adminData.chats.map(c => '<tr><td>' + (c.favorite ? '❤️ ' : '') +
-        c.users.map(esc).join(' ↔ ') + '</td><td>' + c.messageCount + '</td><td>' +
-        esc(c.lastMessage) + '</td><td>' + new Date(c.lastAt).toLocaleString('bn-BD') + '</td><td><button class="ghost" onclick="viewChat(\'' +
-        c.chatId + '\')">দেখো</button></td></tr>').join('') + '</table>';
-  } else if (tab === 'users') {
-    html = '<table><tr><th></th><th>নাম</th><th>ছেলে/মেয়ে</th><th>কার সঙ্গে চ্যাটে</th><th>লগইন</th><th>শেষ দেখা</th><th>অনলাইন</th></tr>' +
-      adminData.users.map(u => '<tr><td>' + u.emoji + '</td><td>' + esc(u.username) +
-        (u.isAdmin ? ' 👑' : '') + (u.isNewToday ? ' 🆕' : '') + '</td><td>' + (u.gender === 'male' ? 'ছেলে' : 'মেয়ে') +
-        '</td><td>' + esc((u.chattingWith || []).join(', ') || '—') + '</td><td>' + u.loginCount + ' বার / ' + u.activeDays + ' দিন</td><td>' + new Date(u.lastSeen).toLocaleString('bn-BD') + '</td><td>' +
-        (u.online ? '🟢' : '⚪') + '</td></tr>').join('') + '</table>';
-  } else if (tab === 'analytics') {
-    const a = adminData.analytics;
-    const bars = (rows, key) => { const mx = Math.max(1, ...rows.map(r => r[key]));
-      return rows.map(r => '<div class="bar"><span>' + r.date.slice(5) + '</span><i style="width:' +
-        Math.round(r[key] / mx * 55) + '%"></i><b>' + r[key] + '</b></div>').join(''); };
-    const chips = arr => arr.length ? arr.map(x => '<span class="chip">' + esc(x.word) + ' ×' + x.count + '</span>').join('') : '<p class="sub">এখনো ডেটা নেই</p>';
-    const mxH = Math.max(1, ...a.peakHours);
-    html = '<h3>📈 গত ১৪ দিনের গ্রোথ — নতুন ইউজার</h3>' + bars(a.growth, 'newUsers') +
-      '<h3>💬 গত ১৪ দিনের মেসেজ</h3>' + bars(a.growth, 'messages') +
-      '<h3>👥 গত ১৪ দিনের সক্রিয় ইউজার</h3>' + bars(a.growth, 'activeUsers') +
-      '<p>🆕 আজ নতুন: <b>' + a.newToday + '</b> · 🔁 আজ পুরাতন ফিরেছে: <b>' + a.returningToday +
-      '</b> · আজ চ্যাট: <b>' + a.chatsToday + '</b> · আজ মেসেজ: <b>' + a.messagesToday + '</b></p>' +
-      '<p>ছেলে: <b>' + a.gender.male + '</b> · মেয়ে: <b>' + a.gender.female + '</b> · গড় মেসেজ দৈর্ঘ্য: <b>' +
-      a.avgMessageLength + ' অক্ষর</b> · ইমোজিওয়ালা মেসেজ: <b>' + a.emojiMessagePct + '%</b></p>' +
-      '<h3>🔤 সবচেয়ে বেশি ব্যবহৃত শব্দ / টপিক</h3>' + chips(a.topWords) +
-      '<h3>😀 সবচেয়ে বেশি ব্যবহৃত ইমোজি</h3>' + chips(a.topEmojis) +
-      '<h3>🎯 জনপ্রিয় হবি / পছন্দ</h3>' + chips(a.topInterests) +
-      '<h3>⏰ কোন ঘণ্টায় বেশি মেসেজ (সবচেয়ে ব্যস্ত: ' + a.peakHour + ':00)</h3>' +
-      a.peakHours.map((n, h) => n ? '<div class="bar"><span>' + h + ':00</span><i style="width:' +
-        Math.round(n / mxH * 55) + '%"></i><b>' + n + '</b></div>' : '').join('') +
-      '<h3>🏆 সবচেয়ে সক্রিয় মেম্বার</h3>' +
-      (a.mostActive.length ? '<table><tr><th>মেম্বার</th><th>মেসেজ পাঠিয়েছে</th></tr>' +
-        a.mostActive.map(u => '<tr><td>' + u.emoji + ' ' + esc(u.username) + '</td><td>' + u.messages + '</td></tr>').join('') + '</table>'
-        : '<p class="sub">এখনো ডেটা নেই</p>');
-  } else {
-    html = adminData.reports.length ? adminData.reports.map(r =>
-      '<div style="border:1px solid #fecaca;border-radius:12px;padding:12px;margin:8px 0"><b>' +
-      esc(r.by) + '</b> → <b>' + esc(r.against) + '</b><br>' + esc(r.reason) +
-      '<br><small>' + new Date(r.at).toLocaleString('bn-BD') + '</small></div>').join('')
-      : '<p class="sub">কোনো রিপোর্ট নেই।</p>';
-  }
-  $('adminBody').innerHTML = html;
-}
-window.viewChat = async chatId => {
-  const d = await api('/api/admin/chat?id=' + chatId);
-  $('adminBody').innerHTML = '<h3>' + d.users.map(esc).join(' ↔ ') + '</h3>' +
-    d.messages.map(m => '<p><b>' + esc(m.from) + ':</b> ' + esc(m.text) +
-      ' <small>' + new Date(m.at).toLocaleTimeString('bn-BD') + '</small></p>').join('');
 };
 
 if (token) {
