@@ -65,7 +65,27 @@ const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dh
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
 function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); db.signals=db.signals||[]; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
-function onlineCount() { return Object.values(db.users).filter(u => !u.isHost && !u.banned && now() - u.lastSeen < 20000).length; }
+function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
+function onlineCount() { return Object.values(db.users).filter(isOnlineUser).length; }
+// Admin gender breakdown: total male/female + who is online right now.
+// Online uses the exact same definition as onlineCount() (host and banned
+// excluded, seen in the last 20s) so the numbers always add up.
+function genderBreakdown() {
+  const users = Object.values(db.users).filter(u => !u.isHost);
+  const male = users.filter(u => u.gender === 'male');
+  const female = users.filter(u => u.gender === 'female');
+  const onlineMale = male.filter(isOnlineUser).length;
+  const onlineFemale = female.filter(isOnlineUser).length;
+  const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+  return { male: male.length, female: female.length,
+    totalMale: male.length, totalFemale: female.length,
+    onlineMale, onlineFemale,
+    offlineMale: male.length - onlineMale, offlineFemale: female.length - onlineFemale,
+    online: onlineMale + onlineFemale,
+    maleShare: pct(male.length, users.length), femaleShare: pct(female.length, users.length),
+    onlineMaleShare: pct(onlineMale, onlineMale + onlineFemale),
+    onlineFemaleShare: pct(onlineFemale, onlineMale + onlineFemale) };
+}
 // Public header count: real active strangers only, and only once strictly
 // above 1000. At 1000 or below the public API returns null so the header
 // shows nothing (no fake/rounded-up number, exact low count not exposed).
@@ -564,7 +584,7 @@ function analytics(){
     avgMessageLength:msgs.length?Math.round(totalLen/msgs.length*10)/10:0,
     emojiMessagePct:msgs.length?Math.round(emojiMsgs/msgs.length*100):0,
     peakHours:hours, peakHour:hours.indexOf(Math.max(...hours)),
-    gender:{male:users.filter(u=>u.gender==='male').length,female:users.filter(u=>u.gender==='female').length},
+    gender:genderBreakdown(),
     mostActive:Object.entries(sentBy).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([uid,count])=>({username:db.users[uid]?.username||'?',emoji:db.users[uid]?.emoji||'',messages:count})) };
 }
 // ---------- http ----------
@@ -809,11 +829,12 @@ const server = http.createServer(async (req, res) => {
       const chats = Object.values(db.chats);
       return send(res, 200, {
         stats: { users: Object.values(db.users).filter(u=>!u.isHost).length, online: onlineCount(),
+          gender: genderBreakdown(),
           chats: chats.length, messages: chats.reduce((n, c) => n + c.messages.length, 0),
           reports: db.reports.length,
           newToday: Object.values(db.users).filter(u => u.createdAt >= today.getTime()).length,
           favoritePairs: chats.filter(c => c.favorite).length,
-          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(u=>!u.isHost&&now()-u.lastSeen<20000).map(u=>({username:u.username,emoji:u.emoji,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
+          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
         messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
@@ -858,7 +879,7 @@ const server = http.createServer(async (req, res) => {
       else if(type==='traffic')rows=[['source','visits','users','conversionPct','sharePct','visitsToday','usersToday'],...analytics().sources.map(x=>[x.source,x.visits,x.users,x.conversion,x.share,x.visitsToday,x.usersToday])];
       else if(type==='chats')rows=[['chatId','users','isHost','favorite','active','createdAt','messageCount','lastMessage'],...Object.values(db.chats).map(c=>[c.id,c.users.map(x=>db.users[x]?.username||'').join(' / '),c.isHost?'yes':'no',c.favorite?'yes':'no',c.active?'yes':'no',new Date(c.createdAt).toISOString(),c.messages.length,c.messages.length?c.messages[c.messages.length-1].text:''])];
       else if(type==='reports')rows=[['id','by','against','reason','status','at'],...db.reports.map(r=>[r.id,r.by,r.against,r.reason,r.status||'open',new Date(r.at).toISOString()])];
-      else if(type==='analytics'){const a=analytics();rows=[['metric','value'],...Object.entries(a).filter(([,v])=>typeof v!=='object').map(([k,v])=>[k,v]),['retentionD1',a.retention.d1],['retentionD7',a.retention.d7]];}
+      else if(type==='analytics'){const a=analytics();rows=[['metric','value'],...Object.entries(a).filter(([,v])=>typeof v!=='object').map(([k,v])=>[k,v]),['retentionD1',a.retention.d1],['retentionD7',a.retention.d7],['totalMale',a.gender.totalMale],['totalFemale',a.gender.totalFemale],['onlineMale',a.gender.onlineMale],['onlineFemale',a.gender.onlineFemale]];}
       else return send(res,400,{error:'Unknown export type.'});
       const bodyCsv=rows.map(r=>r.map(csv).join(',')).join('\n');
       res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="bd-stranger-'+type+'.csv"'});
