@@ -73,8 +73,10 @@ a.mostActive.map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td>'+u.message
 else{html=adminData.reports.length?adminData.reports.map(r=>'<div style="border:1px solid #fecaca;border-radius:12px;padding:12px;margin:8px 0"><b>'+
 esc(r.by)+'</b> → <b>'+esc(r.against)+'</b><br>'+esc(r.reason)+'<br><small>'+new Date(r.at).toLocaleString('en-GB')+'</small></div>').join(''):'<p class="sub">No reports.</p>';}
 $('adminBody').innerHTML=html;}
-window.viewChat=async chatId=>{const d=await api('/api/admin/chat?id='+chatId);
-$('adminBody').innerHTML='<h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+d.messages.map(m=>'<p><b>'+esc(m.from)+':</b> '+esc(m.text)+
-' <small>'+new Date(m.at).toLocaleTimeString('en-GB')+'</small></p>').join('');};
+window.viewChat=async chatId=>{try{const d=await api('/api/admin/chat?id='+encodeURIComponent(chatId));
+$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(\'chats\')">← Back</button><h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+
+(d.messages.length?d.messages.map(m=>'<p><b>'+esc(m.from)+':</b> '+esc(m.text)+
+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></p>').join(''):'<p class="sub">No messages in this chat yet.</p>');
+}catch(e){$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(\'chats\')">← Back</button><p class="err">'+esc(e.message)+'</p>';}};
 if(token)enterAdmin();
 </script></body></html>
