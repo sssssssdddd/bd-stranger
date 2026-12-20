@@ -120,6 +120,70 @@ function chatView(chat, me) {
 }
 
 
+// ---------- link / social-ID sharing block ----------
+// Chat stays on BD Stranger: no URLs, social handles/IDs, emails or phone
+// numbers may be sent, including spaced/obfuscated spellings
+// ("facebook . com", "example dot com", "fb id: rahim123", "০১৭...").
+function blockedShare(text){
+  let s = String(text || '').toLowerCase()
+    .replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/[。．․·•]/g, '.')
+    .replace(/[\[({]\s*(?:dot|ডট|\.)\s*[\])}]/g, '.')
+    .replace(/([a-z0-9])\s+(?:dot|ডট)\s+([a-z0-9])/g, '$1.$2')
+    .replace(/\bh\s*t\s*t\s*p\s*s?\s*:\s*\/\s*\//g, 'http://')
+    .replace(/\bw\s*w\s*w\s*\./g, 'www.')
+    .replace(/\bface[\s._-]*book\b/g, 'facebook')
+    .replace(/\binsta[\s._-]*gram\b/g, 'instagram')
+    .replace(/\btele[\s._-]*gram\b/g, 'telegram')
+    .replace(/\bwhats[\s._-]*app\b/g, 'whatsapp')
+    .replace(/\btik[\s._-]*tok\b/g, 'tiktok')
+    .replace(/\bsnap[\s._-]*chat\b/g, 'snapchat')
+    .replace(/\byou[\s._-]*tube\b/g, 'youtube')
+    .replace(/\bf\s*b\b/g, 'fb')
+    .replace(/([a-z])\s*,\s*(com|net|org|bd)\b/g, '$1.$2');
+  // Version with spaces around dots collapsed, for "facebook . com" tricks.
+  let c = s;
+  for (let i = 0; i < 3; i++) c = c.replace(/([a-z0-9])\s*\.\s*([a-z0-9])/g, '$1.$2');
+
+  // Schemes, www, emails, @handles.
+  if (/\b(?:https?|ftp):\/\//.test(c)) return true;
+  if (/\bwww\.[a-z0-9]/.test(c)) return true;
+  if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/.test(c)) return true;
+  if (/(?:^|\s)@[a-z0-9._]{3,}/.test(s)) return true;
+
+  // Known social / shortener domains, however spaced.
+  if (/\b(?:facebook|fb|instagram|instagr|telegram|whatsapp|tiktok|snapchat|twitter|youtube|youtu|discord|linkedin|messenger|bit|tinyurl|t|wa|m|x)\.(?:com|me|am|be|gg|ly|co|net|org)\b/.test(c)) return true;
+  // Social name + slash handle, e.g. "facebook/rahim.uddin", "fb/rahim".
+  if (/\b(?:facebook|fb|instagram|insta|telegram|whatsapp|tiktok|snapchat|messenger)\s*\/\s*[a-z0-9._]{2,}/.test(s)) return true;
+
+  // Generic domains. Strong TLDs count even with spaced dots
+  // ("example . com"); weak ones (me/co/in/...) only when written compact,
+  // so normal sentences like "hello. Me too" still go through.
+  const strong = 'com|net|org|bd|io|xyz|site|online|info|biz|app|dev|link|live|top|edu|gov|club|shop|store|tech|pro|ai|tv|cc';
+  if (new RegExp('\\b[a-z0-9][a-z0-9-]*\\.(?:' + strong + ')\\b').test(c)) return true;
+  if (/\b[a-z0-9][a-z0-9-]*\.(?:me|co|in|us|uk|gg|ly|be|am)\b/.test(s)) return true;
+
+  // Social ID / handle sharing without a link:
+  // "fb id rahim123", "amar instagram holo rahim", "ফেসবুক আইডি: rahim",
+  // "facebook e add dao", "insta te follow koro", "my username is rahim".
+  const social = '(?:facebook|fb|instagram|insta|telegram|whatsapp|snapchat|tiktok|messenger|discord|imo|viber|signal|ফেসবুক|ইনস্টাগ্রাম|টেলিগ্রাম|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ)';
+  if (new RegExp(social + '[^\\n]{0,40}(?:^|\\s)(?:id|username|user name|handle|profile|account|number|আইডি|নম্বর|নাম্বার|add|follow|inbox|knock|যোগাযোগ)(?=\\s|:|=|$)').test(s)) return true;
+  if (/\b(?:id|username|user name|handle)\s*(?:is|holo|:|=|-|—)?\s*(?!card\b|number\b|ta\b)[a-z0-9._]{3,}/.test(s)) return true;
+  if (/(?:আইডি)\s*(?:হলো|:|=|-|—)?\s*[a-z0-9._]{3,}/.test(s)) return true;
+  if (new RegExp(social + '\\s*(?:holo|হলো|is|:|=|-|—|@)\\s*[a-z0-9._]{3,}').test(s)) return true;
+  if (new RegExp(social + '\\s+[a-z0-9]*[._][a-z0-9._]*\\b').test(s)) return true;
+  if (new RegExp(social + '\\s+[a-z]+[0-9]{2,}\\b').test(s)) return true;
+
+  // Phone numbers (BD mobile, spaced/dashed, Bangla digits already folded),
+  // plus generic international numbers.
+  if (/(?:\+?880|0)1[3-9](?:[\s.-]?\d){8}\b/.test(s)) return true;
+  const intl = s.match(/\+\d[\d\s.-]{8,}\d/g) || [];
+  if (intl.some(m => m.replace(/\D/g, '').length >= 10)) return true;
+
+  return false;
+}
+
 // ---------- AI host (rule-based, no external API) ----------
 // Natural short chat: matches the user's language (Bangla / Banglish /
 // English), remembers the current topic in chat.hostState, never repeats
@@ -239,14 +303,29 @@ function hostReply(me, chat, text){
     { intent='greet'; r=F({bn:['হাই! কেমন আছো?','হ্যালো 😊 আজ দিন কেমন যাচ্ছে?','হাই হাই! কী খবর?'],
       bl:['Hi! Kemon acho?','Hello 😊 Ajke din kemon jacche?','Hi hi! Ki khobor?'],
       en:['Hi! How are you?','Hello 😊 How is your day going?',"Hey! What's up?"]}[lang]); }
-  else if(has('ভালো আছি','ভাল আছি','ভালোই আছি','valo achi','bhalo achi','valoi achi',"i'm fine",'i am fine',"i'm good",'i am good','fine achi') && raw.length<40 && !has('ভালো লাগে না','valo lage na','not good','ভালো না'))
-    { intent='fine'; r=F({bn:['শুনে ভালো লাগলো 😊 আজ কী করলে সারাদিন?','বাহ! তাহলে বলো, আজকের প্ল্যান কী?','ভালো থাকলেই ভালো। খাওয়া-দাওয়া হয়েছে তো?'],
-      bl:['Shune valo laglo 😊 Ajke ki korle sharadin?','Bah! Tahole bolo, ajker plan ki?','Valo thaklei valo. Khawa-dawa hoyeche to?'],
-      en:['Glad to hear that 😊 What did you do today?','Nice! So, what are your plans today?','Good to hear. Have you eaten yet?']}[lang]); }
-  else if(has('ভালো না','ভালো নেই','মন খারাপ','mon kharap','ভালো লাগছে না','valo lagche na','sad','খারাপ আছি','kharap achi','not good','feeling down','কষ্ট','একা লাগ','eka lage','lonely'))
+  else if((/^(আমি\s+)?(ভালো|ভালোই|ভাল)(\s+আছি)?[.!।\s]*$/.test(raw) ||
+           /^(ami\s+)?(valo|bhalo|valoi)(\s+achi)?[.!।\s]*$/i.test(raw) ||
+           /^(good|fine|great|awesome)[.!।\s]*$/i.test(raw) ||
+           (has('ভালো আছি','ভাল আছি','ভালোই আছি','valo achi','bhalo achi','valoi achi',"i'm fine",'i am fine',"i'm good",'i am good','fine achi') && raw.length<40))
+          && !has('ভালো লাগে না','valo lage na','not good','ভালো না'))
+    { intent='fine';
+      if(st.last==='ate') r=F({bn:['বাহ! কী খেলে আজকে?','ভালো তো! খাবারটা কেমন ছিলো?'],
+        bl:['Bah! Ki khele ajke?','Valo to! Khabar ta kemon chilo?'],
+        en:['Nice! What did you eat today?','Good! How was the food?']}[lang]);
+      else if(st.topic && HOST_TOPICS[st.topic] && String(st.last||'').startsWith('topic:'))
+        r=F({bn:['বাহ ভালো! ','শুনে ভালো লাগলো 😊 '],bl:['Bah valo! ','Shune valo laglo 😊 '],en:['Nice! ','Glad to hear that 😊 ']}[lang])
+          + F(HOST_TOPICS[st.topic].ask[lang]);
+      else r=F({bn:['বাহ ভালো! আজকে কী করছো?','শুনে ভালো লাগলো 😊 এখন কী করছো?','ভালো তো! আজকের দিনটা কেমন যাচ্ছে?','বাহ! তাহলে বলো, আজকের প্ল্যান কী?'],
+        bl:['Bah valo! Ajke ki korcho?','Shune valo laglo 😊 Ekhon ki korcho?','Valo to! Ajker din ta kemon jacche?','Bah! Tahole bolo, ajker plan ki?'],
+        en:['Nice, good to hear! What are you doing today?','Glad to hear that 😊 What are you up to now?','Good! How is your day going?','Nice! So, what are your plans today?']}[lang]); }
+  else if(has('ভালো না','ভালো নেই','মন খারাপ','mon kharap','ভালো লাগছে না','valo lagche na','sad','খারাপ আছি','kharap achi','খারাপ লাগছে','kharap lagche','not good','feeling down','কষ্ট','কান্না','টেনশন','tension','চিন্তা','অসুস্থ','জ্বর','ব্যথা','একা লাগ','eka lage','lonely'))
     { intent='sad'; r=F({bn:['আরে, কী হলো? মন খারাপ কেন?','শুনে খারাপ লাগলো। কী হয়েছে, বলবে?','মন খারাপ থাকলে কথা বললে হালকা লাগে। আমি শুনছি, বলো।'],
       bl:['Are, ki holo? Mon kharap keno?','Shune kharap laglo. Ki hoyeche, bolbe?','Mon kharap thakle kotha bolle halka lage. Ami shunchi, bolo.'],
       en:['Oh no, what happened? Why the bad mood?',"Sorry to hear that. Want to tell me what's wrong?",'Talking helps when you feel down. I\'m listening — go on.']}[lang]); }
+  else if(has('খুশি','আনন্দ','মজা লাগছে','ভালো লাগছে','khushi','moja lagche','valo lagche','happy','feeling great','দারুণ লাগছে'))
+    { intent='happy'; r=F({bn:['বাহ! খুশি থাকলেই আড্ডা জমে 😄 কী নিয়ে এত খুশি?','শুনে আমারও ভালো লাগলো! আজকের দিনটা তাহলে ভালোই যাচ্ছে?'],
+      bl:['Bah! Khushi thaklei adda jome 😄 Ki niye eto khushi?','Shune amaro valo laglo! Ajker din ta tahole valoi jacche?'],
+      en:['Nice! A happy mood makes a great chat 😄 What made you happy?','Glad to hear it! Sounds like a good day, right?']}[lang]); }
   else if(has('কী করো','কি করো','কী করছো','কি করছো','ki koro','ki korcho','what are you doing','what do you do','কী করছিস'))
     { intent='doing'; r=F({bn:['তোমার সঙ্গেই আড্ডা দিচ্ছি 😄 তুমি কী করছো এখন?','এই তো, বসে বসে তোমার মেসেজের অপেক্ষা করছিলাম। তুমি কী করছো?'],
       bl:['Tomar sathei adda dicchi 😄 Tumi ki korcho ekhon?','Ei to, boshe boshe tomar message er opekkha korchilam. Tumi ki korcho?'],
@@ -260,9 +339,9 @@ function hostReply(me, chat, text){
       bl:['Boring lagle addai oshudh 😄 Bolo to, tomar priyo shokh ki?','Tahole ekta khela kheli? Ami shobdo bolbo, tumi shesh okkhor diye arekta bolbe. Shuru: adda!'],
       en:["A good chat is the cure for boredom 😄 Tell me, what's your favorite hobby?",'Let\'s play a word game then — I say a word, you continue from its last letter. Start: adda!']}[lang]); }
   else if(has('জোক','হাসাও','মজার কথা বলো','joke','funny bolo','hasao','make me laugh'))
-    { intent='joke'; r=F({bn:['শোনো 😂 ছাত্র: স্যার, আমি হোমওয়ার্ক করিনি কারণ বাসায় বিদ্যুৎ ছিলো না। স্যার: তাহলে মোমবাতি জ্বালালে না কেন? ছাত্র: স্যার, ম্যাচ ছিলো না!','একটা বলি 😄 মোবাইল কেন কাঁদছিলো? কারণ তার চার্জ শেষ, আর কেউ পাত্তা দিচ্ছিলো না!','হাসো তো 😂 ডাক্তার: আপনার চোখে সমস্যা। রোগী: কীভাবে বুঝলেন? ডাক্তার: আপনি দরজা দিয়ে না ঢুকে জানালা দিয়ে ঢুকলেন!'],
-      bl:['Shuno 😂 Chhatro: Sir, homework korini karon bashay current chilo na. Sir: Mombati jalale na keno? Chhatro: Sir, match chilo na!','Ekta boli 😄 Mobile keno kadchilo? Karon tar charge shesh, keu patta dicchilo na!','Hasho to 😂 Doctor: Apnar chokhe somossa. Rogi: Kibhabe bujhlen? Doctor: Apni dorja diye na dhuke janala diye dhuklen!'],
-      en:['Here you go 😂 Student: Sir, I couldn\'t do homework, there was no electricity. Teacher: Why not light a candle? Student: Sir, there were no matches!','One more 😄 Why was the phone crying? Its charge was over and nobody cared!','Try this 😂 Doctor: You have an eye problem. Patient: How do you know? Doctor: You came in through the window!']}[lang]); }
+    { intent='joke'; r=F({bn:['শোনো 😂 ছাত্র: স্যার, আমি হোমওয়ার্ক করিনি কারণ বাসায় বিদ্যুৎ ছিলো না। স্যার: তাহলে মোমবাতি জ্বালালে না কেন? ছাত্র: স্যার, ম্যাচ ছিলো না!','একটা বলি 😄 রিকশাওয়ালা: ভাই, কোথায় যাবেন? যাত্রী: যেখানে ভাড়া কম লাগে, সেখানেই নামিয়ে দেন!','হাসো তো 😂 ডাক্তার: আপনার চোখে সমস্যা। রোগী: কীভাবে বুঝলেন? ডাক্তার: আপনি দরজা দিয়ে না ঢুকে জানালা দিয়ে ঢুকলেন!'],
+      bl:['Shuno 😂 Chhatro: Sir, homework korini karon bashay current chilo na. Sir: Mombati jalale na keno? Chhatro: Sir, match chilo na!','Ekta boli 😄 Rickshawala: Vai, kothay jaben? Jatri: Jekhane vara kom lage, sekhanei namiye den!','Hasho to 😂 Doctor: Apnar chokhe somossa. Rogi: Kibhabe bujhlen? Doctor: Apni dorja diye na dhuke janala diye dhuklen!'],
+      en:['Here you go 😂 Student: Sir, I couldn\'t do homework, there was no electricity. Teacher: Why not light a candle? Student: Sir, there were no matches!','One more 😄 Rickshaw driver: Where to, brother? Passenger: Wherever the fare is cheapest, drop me there!','Try this 😂 Doctor: You have an eye problem. Patient: How do you know? Doctor: You came in through the window!']}[lang]); }
   else if(has('ধন্যবাদ','dhonnobad','thank','থ্যাংক'))
     { intent='thanks'; r=F({bn:['আরে, ধন্যবাদ কিসের 😊 আরেকটা কথা বলো তো।','স্বাগতম! আড্ডা জমছে কিন্তু।'],
       bl:['Are, dhonnobad kisher 😊 Arekta kotha bolo to.','Shagotom! Adda jomche kintu.'],
@@ -281,13 +360,29 @@ function hostReply(me, chat, text){
     intent='short';
     const topic=st.topic;
     const yes=has('হ্যাঁ','হ্যা','হুম','ha ','yes','yeah','yep','ঠিক আছে','thik ache','ok','okay','আচ্ছা','accha','acha');
-    if(topic && HOST_TOPICS[topic]){
-      r=F({bn:[yes?'তাহলে তো জমবে! আরেকটু বলো ওটা নিয়ে।':'আচ্ছা, তাহলে অন্য কিছু নিয়ে কথা বলি। তোমার প্রিয় শখ কী?',
-               yes?'বাহ! ওটা নিয়ে তোমার সবচেয়ে মজার স্মৃতি কোনটা?':'ঠিক আছে। তাহলে বলো, অবসরে কী করতে ভালো লাগে?'],
-           bl:[yes?'Tahole to jombe! Arektu bolo ota niye.':'Accha, tahole onno kichu niye kotha boli. Tomar priyo shokh ki?',
-               yes?'Bah! Ota niye tomar sobcheye mojar sriti konta?':'Thik ache. Tahole bolo, obosore ki korte valo lage?'],
-           en:[yes?'Nice, tell me more about it.':"Okay, let's talk about something else. What's your favorite hobby?",
-               yes?'What is your funniest memory about it?':'Fair enough. What do you like doing in your free time?']}[lang]);
+    // Answer in context of the host's last question first.
+    if(st.last==='ate'){
+      r=F({bn:[yes?'বাহ! কী খেলে আজকে?':'আরে, আগে খেয়ে নাও! কী খাবে ভাবছো?'],
+           bl:[yes?'Bah! Ki khele ajke?':'Are, age kheye nao! Ki khabe bhabcho?'],
+           en:[yes?'Nice! What did you eat today?':'Go eat first! What are you planning to have?']}[lang]);
+    } else if(st.last==='sad'){
+      r=F({bn:['আমি আছি, ধীরে ধীরে বলো। কী নিয়ে মন খারাপ?','ঠিক আছে, তাড়াহুড়া নেই। চাইলে আমাকে বলতে পারো।'],
+           bl:['Ami achi, dhire dhire bolo. Ki niye mon kharap?','Thik ache, tarahura nei. Chaile amake bolte paro.'],
+           en:["I'm here, take your time. What's making you sad?",'No rush. You can tell me if you want.']}[lang]);
+    } else if(st.last==='bored'){
+      r=F({bn:[yes?'তাহলে শুরু করি! তোমার প্রিয় গান কোনটা?':'আচ্ছা, তাহলে শুধু আড্ডাই দিই। আজকে কী করলে?'],
+           bl:[yes?'Tahole shuru kori! Tomar priyo gaan konta?':'Accha, tahole shudhu addai di. Ajke ki korle?'],
+           en:[yes?"Let's start then! What's your favorite song?":"Okay, just chatting then. What did you do today?"]}[lang]);
+    } else if(st.last==='howare' || st.last==='greet' || st.last==='fine'){
+      r=F({bn:[yes?'বাহ ভালো! আজকে কী করছো?':'আচ্ছা, তাহলে বলো তো — এখন কী করছো?'],
+           bl:[yes?'Bah valo! Ajke ki korcho?':'Accha, tahole bolo to — ekhon ki korcho?'],
+           en:[yes?'Nice! What are you doing today?':'Okay, so tell me — what are you doing now?']}[lang]);
+    } else if(topic && HOST_TOPICS[topic] && String(st.last||'').startsWith('topic:')){
+      if(yes) r=F({bn:['বাহ! ','আচ্ছা! ','তাহলে তো ভালোই! '],bl:['Bah! ','Accha! ','Tahole to valoi! '],en:['Nice! ','Oh! ','Good! ']}[lang])
+                + F(HOST_TOPICS[topic].ask[lang]);
+      else r=F({bn:['আচ্ছা ঠিক আছে 😊 তাহলে বলো, তোমার প্রিয় শখ কী?','বাদ দাও ওটা। অবসরে কী করতে ভালো লাগে তোমার?'],
+                bl:['Accha thik ache 😊 Tahole bolo, tomar priyo shokh ki?','Bad dao ota. Obosore ki korte valo lage tomar?'],
+                en:["Okay, fair enough 😊 So what's your favorite hobby?",'Never mind that. What do you like doing in your free time?']}[lang]);
     } else {
       r=F({bn:[yes?'আচ্ছা 😊 তাহলে বলো, আজ দিনটা কেমন গেলো?':'ঠিক আছে। তাহলে অন্য কথা বলি — তোমার প্রিয় শখ কী?',
                yes?'হুম, বুঝলাম। আর কী খবর তোমার?':'আচ্ছা আচ্ছা। বলো তো, এখন কী করছো?'],
@@ -304,9 +399,8 @@ function hostReply(me, chat, text){
     if(topic){
       intent='topic:'+topic; const prevTopic=st.topic; st.topic=topic;
       if(prevTopic===topic && st.last==='topic:'+topic){
-        r=F({bn:['আচ্ছা! আর বলো তো ওটা নিয়ে।','হুম, শুনছি। আর কী?','বাহ! তারপর?'],
-             bl:['Accha! Ar bolo to ota niye.','Hmm, shunchi. Ar ki?','Bah! Tarpor?'],
-             en:['Nice! Tell me more about it.','Hmm, listening. What else?','Oh! Then what?']}[lang]);
+        r=F({bn:['বাহ! ','আচ্ছা! ','ভালো তো! '],bl:['Bah! ','Accha! ','Valo to! '],en:['Nice! ','Oh! ','Good! ']}[lang])
+          + F(HOST_TOPICS[topic].ask[lang]);
       } else {
         const lead={bn:['ওহ, এটা তো আমারও প্রিয় বিষয়!','এই বিষয়ে কথা বলতে আমার খুব ভালো লাগে।','বাহ, ভালো টপিক তুললে!'],
                     bl:['Oh, eta to amaro priyo bishoy!','Ei bishoye kotha bolte amar khub valo lage.','Bah, valo topic tulle!'],
@@ -327,9 +421,9 @@ function hostReply(me, chat, text){
   // --- natural fallback: react + follow-up, rotating, topic-aware ---
   if(!r){
     intent='fallback';
-    const pool={bn:['তাই নাকি? আরেকটু বলো তো শুনি।','হুম, বুঝলাম। তারপর?','আচ্ছা! এটা তো জানতাম না। আর কী হলো?','মজার তো! তুমি সাধারণত এমনই মজা করো?','শুনছি শুনছি 👀 এরপর কী?'],
-                bl:['Tai naki? Arektu bolo to shuni.','Hmm, bujhlam. Tarpor?','Accha! Eta to jantam na. Ar ki holo?','Mojar to! Tumi sadharonoto emoni moja koro?','Shunchi shunchi 👀 Erpor ki?'],
-                en:['Really? Tell me more.','Hmm, I see. Then what?',"Oh! I didn't know that. What else happened?",'That is fun! Are you always this fun?','Listening 👀 What next?']}[lang];
+    const pool={bn:['হুম, বুঝলাম 😊 আজকে কী করলে সারাদিন?','আচ্ছা! তোমার সঙ্গে কথা বলতে ভালো লাগছে। অবসরে কী করতে পছন্দ করো?','বাহ, মজার মানুষ তুমি 😄 তোমার প্রিয় খাবার কী?','ঠিক বলছো। আজকের দিনটা কেমন যাচ্ছে তোমার?','হা হা, ভালো বললে 😄 গান শুনতে ভালো লাগে তোমার?','আচ্ছা আচ্ছা। খাওয়া-দাওয়া হয়েছে তো আজকে?'],
+                bl:['Hmm, bujhlam 😊 Ajke ki korle sharadin?','Accha! Tomar sathe kotha bolte valo lagche. Obosore ki korte pochondo koro?','Bah, mojar manush tumi 😄 Tomar priyo khabar ki?','Thik bolcho. Ajker din ta kemon jacche tomar?','Ha ha, valo bolle 😄 Gaan shunte valo lage tomar?','Accha accha. Khawa-dawa hoyeche to ajke?'],
+                en:['Hmm, I see 😊 What did you do today?',"Nice talking with you. What do you like doing in your free time?",'You seem fun 😄 What is your favorite food?','True. How is your day going?','Ha ha, well said 😄 Do you like listening to music?','Okay okay. Have you eaten today?']}[lang];
     if(hobby && st.turns>2) pool.push({bn:'আচ্ছা, তোমার হবি তো '+hobby+' — ওটা নিয়ে কিছু বলো তো।',
       bl:'Accha, tomar hobby to '+hobby+' — ota niye kichu bolo to.',
       en:'By the way, your hobby is '+hobby+' — tell me something about it.'}[lang]);
@@ -550,6 +644,8 @@ const server = http.createServer(async (req, res) => {
     if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     const text = String(body.text || '').trim().slice(0, 2000);
     if (!text) return send(res, 400, { error: 'Message cannot be empty.' });
+    if (blockedShare(text))
+      return send(res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️", code: 'blocked_share' });
     chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id] });
     chat.active = true;
     if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; }
