@@ -127,6 +127,9 @@ td b{color:#fff}
 .srcbadge{background:rgba(14,165,233,.15);color:#7dd3fc;border:1px solid rgba(125,211,252,.3);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
 .msg{padding:10px 12px;margin:6px 0;border:1px solid rgba(110,231,183,.1);border-radius:14px;background:rgba(255,255,255,.03);line-height:1.45}
 .msg b{color:#6ee7b7}.msg small{color:var(--dim);margin-left:6px}
+.userLink{background:none;border:0;padding:2px 0;font:inherit;font-weight:800;color:#6ee7b7;cursor:pointer;text-align:left}
+.userLink:hover{text-decoration:underline}
+html[data-theme="light"] .userLink{color:#047857}
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .ghost{flex:none}
 .panel[style]{border-color:rgba(248,113,113,.45)!important;background:linear-gradient(160deg,rgba(239,68,68,.1),rgba(255,255,255,.02))}
 
@@ -406,10 +409,10 @@ if(viewFilter==='online-male')rows=rows.filter(u=>u.gender==='male'&&u.online&&!
 if(viewFilter==='online-female')rows=rows.filter(u=>u.gender==='female'&&u.online&&!u.banned);
 if(viewFilter==='new')rows=rows.filter(u=>u.isNewToday);
 if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')rows=rows.filter(u=>u.activeToday!=null?u.activeToday:(u.online||u.isNewToday));
-html=genderPanel()+'<h3 id="listTitle">👥 Users ('+rows.length+')</h3>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
-rows.map(u=>'<tr><td>'+u.emoji+'</td><td>'+esc(u.username)+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
+html=genderPanel()+'<h3 id="listTitle">👥 Users ('+rows.length+')</h3><p class="sub">Tap a user name (or 💬 Chats) to see every chat of that user.</p>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
+rows.map(u=>'<tr><td>'+u.emoji+'</td><td><button class="userLink" title="See chats of '+esc(u.username)+'" onclick="viewUserChats(\''+u.id+'\')">'+esc(u.username)+'</button>'+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
 genderBadge(u.gender)+(u.online&&!u.banned?' 🟢':'')+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
-new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td>'+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>')+'</td></tr>').join('')+'</table>':'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
+new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td><button class="ghost ok" onclick="viewUserChats(\''+u.id+'\')">💬 Chats</button> '+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>')+'</td></tr>').join('')+'</table>':'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
 else if(tab==='sources'){
 html='<div class="grid"><div class="panel"><h3>👥 Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
 '<div class="panel"><h3>👀 Visits by source</h3>'+donut(a.sources,'visits','Visits')+'</div></div>'+
@@ -456,10 +459,38 @@ esc(r.by)+'</b> → <b>'+esc(r.against)+'</b> · <b>'+esc(r.status||'open')+'</b
 const keep={};['announceInput','adminCurPw','adminNewPw','adminNewPw2'].forEach(i=>{const el=$(i);if(el)keep[i]=el.value;});
 $('adminBody').innerHTML=html;
 Object.keys(keep).forEach(i=>{const el=$(i);if(el&&keep[i])el.value=keep[i];});}
-window.viewChat=async chatId=>{clearInterval(liveTimer);try{const d=await api('/api/admin/chat?id='+encodeURIComponent(chatId));
-$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(currentTab)">← Back</button><h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+
+/* Click a user in the Users list -> every chat of that user.
+   Uses /api/admin/user-chats (all chats, not just the overview's
+   latest 100); if the live server does not have that endpoint yet,
+   falls back to filtering the overview chats already loaded. */
+window.viewUserChats=async userId=>{clearInterval(liveTimer);
+const known=((adminData&&adminData.users)||[]).find(u=>u.id===userId);
+let user=known,chats=null,total=null;
+try{const d=await api('/api/admin/user-chats?id='+encodeURIComponent(userId));
+user=Object.assign({},known||{},d.user||{});chats=d.chats||[];
+total=d.totalChats!=null?d.totalChats:chats.length;}
+catch(e){if(!known){$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(\'users\')">← Back to users</button><p class="err">'+esc(e.message)+'</p>';return;}
+chats=(adminData.chats||[]).filter(c=>(c.users||[]).includes(known.username));total=chats.length;}
+chats=chats.slice().sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
+const msgTotal=chats.reduce((n,c)=>n+(c.messageCount||0),0);
+const hostN=chats.filter(c=>c.isHost).length;
+$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(\'users\')">← Back to users</button>'+
+'<h3>'+(user.emoji||'')+' '+esc(user.username||'')+(user.isAdmin?' 👑':'')+(user.banned?' ⛔ BANNED':'')+(user.online?' 🟢 online':' ⚪ offline')+'</h3>'+
+'<p class="sub">💬 Chats: <b>'+total+'</b> · ✉️ Messages in these chats: <b>'+msgTotal+'</b> · 👤 With people: <b>'+(chats.length-hostN)+'</b> · 🤖 With host: <b>'+hostN+'</b>'+
+(user.lastSeen?'<br>Last seen: '+new Date(user.lastSeen).toLocaleString('en-GB'):'')+'</p>'+
+(chats.length?'<table><tr><th>Chatting with</th><th>Type</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
+chats.map(c=>{const partner=c.partner||(c.users||[]).filter(x=>x!==user.username).join(', ')||'—';
+return '<tr><td>'+(c.favorite?'❤️ ':'')+esc(partner)+(c.active?' 🟢':'')+'</td><td>'+(c.isHost?'🤖 Host':'👤 Person')+(c.favorite?' · ❤️ Favorite':'')+'</td><td>'+c.messageCount+'</td><td>'+
+esc(c.lastMessage||'')+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\',\''+userId+'\')">View</button></td></tr>';}).join('')+'</table>'
+:'<p class="sub">This user has no chats yet.</p>');
+$('adminBody').scrollIntoView({behavior:'smooth',block:'start'});};
+window.viewChat=async(chatId,backUserId)=>{clearInterval(liveTimer);
+const back=backUserId?'<button class="ghost" onclick="viewUserChats(\''+backUserId+'\')">← Back to user chats</button>'
+:'<button class="ghost" onclick="loadAdmin(currentTab)">← Back</button>';
+try{const d=await api('/api/admin/chat?id='+encodeURIComponent(chatId));
+$('adminBody').innerHTML=back+'<h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+
 (d.messages.length?d.messages.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join(''):'<p class="sub">No messages in this chat yet.</p>');
-}catch(e){$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(currentTab)">← Back</button><p class="err">'+esc(e.message)+'</p>';}};
+}catch(e){$('adminBody').innerHTML=back+'<p class="err">'+esc(e.message)+'</p>';}};
 if(token)enterAdmin();
 
 // Theme: dark by default, toggle to light, choice saved (shared with main site)
