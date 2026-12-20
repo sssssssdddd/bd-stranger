@@ -208,6 +208,21 @@ const server = http.createServer(async (req, res) => {
     save(); return send(res, 200, { me: publicUser(me) });
   }
 
+  if (p === '/api/change-password' && req.method === 'POST') {
+    const currentPassword = String(body.currentPassword || '');
+    const newPassword = String(body.newPassword || '');
+    if (hashPw(currentPassword, me.salt) !== me.pw)
+      return send(res, 401, { error: 'বর্তমান পাসওয়ার্ড ভুল হয়েছে।' });
+    if (newPassword.length < 8)
+      return send(res, 400, { error: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে।' });
+    if (newPassword === currentPassword)
+      return send(res, 400, { error: 'নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা দাও।' });
+    me.salt = crypto.randomBytes(8).toString('hex');
+    me.pw = hashPw(newPassword, me.salt);
+    me.token = crypto.randomBytes(24).toString('hex');
+    save(); return send(res, 200, { ok: true, token: me.token, me: publicUser(me) });
+  }
+
   if (p === '/api/queue' && req.method === 'POST') {
     let chat = chatOf(me.id);
     if (!chat) {
