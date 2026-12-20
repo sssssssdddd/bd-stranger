@@ -120,118 +120,234 @@ function chatView(chat, me) {
 }
 
 
-// ---------- labeled AI host (rule-based, no external API) ----------
+// ---------- AI host (rule-based, no external API) ----------
+// Natural short chat: matches the user's language (Bangla / Banglish /
+// English), remembers the current topic in chat.hostState, never repeats
+// the same reply twice in a chat, and usually ends with a follow-up.
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
-function hostReplyEn(me, chat, text){
-  const t=' '+String(text||'').toLowerCase()+' ';
-  const has=(...ws)=>ws.some(w=>t.includes(w));
-  const hobby=(me.interests||[])[0];
-  const n=chat.messages.filter(m=>m.from===me.id).length;
-  let r=null;
-  if(has('ami 15','ami 16','ami 17','under 18','i am 15','i am 16','i am 17',"i'm 15","i'm 16","i'm 17"))
-    r='Quick note — BD Stranger is only for people 18 or older. 🙏';
-  else if(has('number','phone','whatsapp','facebook','address','where do you live','email','tomar basha','basha kothay'))
-    r='I don\'t have a phone or address 😄 And please don\'t share your personal info here either — safe chatting is the best chatting!';
-  else if(has('sex','nude','pic dao','send pic','love you','biye','girlfriend','boyfriend','prem korbo','valobashi'))
-    r='Ha ha, romance is not on my syllabus 🤖 Let\'s have a fun chat instead — how was your day?';
-  else if(has('are you human','real person','who are you','your name','tumi ke','manush naki','boyos koto','chele na meye'))
-    r='I\'m BD Stranger 🤖 When a person comes online, you can tap Next to chat with them. Until then, let\'s chat!';
-  else if(has('sad','mon kharap','kosto','dukkho','lonely','eka lage','depression','valo lagche na','kanna'))
-    r='Feeling down? ☕ Grab a cup of tea, I\'m here. Tell me in short what happened — then I\'ll tell you something funny, deal?';
-  else if(has('boring','birokto','time katche na','valo lage na'))
-    r='Boring? Let\'s play 🎲 I say a word, you say one starting with its last letter. Start: "adda" — your turn!';
-  else if(has('cricket','match','bangladesh jit'))
-    r='Cricket! 🏏 A Bangladesh match is a heartbeat workout 😂 Who is your favorite player? Tea or coffee during the match?';
-  else if(has('football','messi','ronaldo','argentina','brazil'))
-    r='Football talk always starts a friendly war 😂 Argentina or Brazil — answer carefully, I\'m neutral!';
-  else if(has('music','gaan','guitar','song'))
-    r='Music! 🎵 The cheapest medicine for a bad mood. Which song is stuck in your head today? Send me one line.';
-  else if(has('movie','cinema','series','natok'))
-    r='Movies and series — I can\'t stop talking about them 🎬 What was the last one that made you say "wow"? No spoilers!';
-  else if(has('food','khabar','biriyani','biryani','bhat','cha','coffee','ranna','khida'))
-    r='Food talk makes my circuits hungry 😂 Biryani or khichuri — pick one, with a reason!';
-  else if(has('travel','ghurte','cox','sajek','bandarban','vromon'))
-    r='Travel! ✈️ If money and leave were both free, where would you go first? I\'d have tea in the clouds at Sajek ☁️☕';
-  else if(has('game','gaming','free fire','pubg'))
-    r='Gaming! 🎮 Losing net during a rank push — only gamers understand that pain 😂 Which game do you play most?';
-  else if(has('joke','funny','hasao','mojar kotha'))
-    r=pick(['Listen 😂 — Why did the computer go to the doctor? It had a virus!','A joke: Teacher: "Why is water wet?" Student: "Sir, it swims all day!" 😂','Smile 😄 — Why was the phone angry? Everyone only charges it, nobody lets it rest!']);
-  else if(has('hello','hi ','hey','salam','assalamu','halo'))
-    r=pick(['Hello hello! 👋 How is your mood today, out of 10?','Assalamu alaikum! 😊 How is your day going?']);
-  else if(has('kemon acho','how are','kemon achen'))
-    r='I\'m always fully charged 🔋😄 How are you? And no auto "I\'m fine" answer!';
-  else if(has('bye','biday','jai','ghumabo','sleep'))
-    r='Okay, bye for now 👋 Come back anytime. Take care!';
-  else if(has('thank','dhonnobad','thanks'))
-    r='No need to thank me! 😊 A good chat is my salary. Tell me something fun.';
-  else if(has('?','why','how','keno','kivabe','ki koro'))
-    r=pick(['Good question! 🤔 I think the answer is with you. What do you think first?','Hmm, let me think ☕ What would you do? Tell me yours, then I\'ll tell mine.']);
-  else
-    r=pick([
-      'Ha ha, that\'s funny! 😂 Tell me a bit more, the story is getting good.',
-      'Got it, got it 👀 Then what happened? Don\'t leave me in suspense!',
-      hobby?('Your hobby is '+hobby+' — tell me a funny story about it! 😄'):'What is your favorite thing to do, the one that makes time fly?',
-      'That line deserves a screenshot 😄 So tell me, what was the funniest moment of your day?'
-    ]);
-  if(n>0 && n%4===0) r+=' 📸 If you\'re enjoying this, take a screenshot and share it with friends or a group — more people on BD Stranger means faster matches for you!';
+function hostLang(text){
+  const s=String(text||'');
+  if(/[\u0980-\u09FF]/.test(s)) return 'bn';
+  const t=' '+s.toLowerCase().replace(/[?!.,।…]+/g,' ')+' ';
+  const banglish=[' kemon ',' acho ',' ami ',' tumi ',' valo ',' bhalo ',' ki ',' koro ',' korcho ',' khaiso ',' khaicho ',' kheyecho ',' khabo ',' lagche ',' laglo ',' jacchi ',' jabo ',' chai ',' jete ',' ghure ',' dekhchi ',' dekhlam ',' shunchi ',' bolchi ',' mon ',' kharap ',' na ',' ha ',' hmm ',' accha ',' acha ',' bolbo ',' bolo ',' jani ',' bujhlam ',' moja ',' hasi ',' ghum ',' basha ',' kothay ',' kotha ',' dhonnobad ',' assalamu ',' salam ',' vai ',' apu ',' bondhu ',' ajke ',' kalke ',' ekhon ',' pore ',' chai ',' lagbe ',' hobe ',' ache ',' nai ',' chilo ',' gelam ',' aschi ',' dekhi ',' shuno ',' sotti ',' mithya ',' pagol ',' birokto ',' khida ',' biriyani ',' cha ',' gaan ',' khela ',' match '];
+  if(banglish.some(w=>t.includes(w))) return 'bl';
+  return 'en';
+}
+// Pick a variant not used yet in this chat (falls back to any).
+function pickFresh(chat, arr){
+  chat.hostUsed=chat.hostUsed||[];
+  const fresh=arr.filter(x=>!chat.hostUsed.includes(x));
+  const r=pick(fresh.length?fresh:arr);
+  chat.hostUsed.push(r); if(chat.hostUsed.length>60) chat.hostUsed.splice(0,20);
   return r;
 }
+
+const HOST_TOPICS={
+  cricket:{bn:['ক্রিকেট','ম্যাচ','ব্যাটিং','বোলিং','উইকেট','সাকিব','তামিম','লিটন','মুশফিক'],
+    bl:['cricket','match','batting','bowling','wicket','shakib','tamim'],
+    en:['cricket','wicket','batting','bowling'],
+    ask:{bn:['তোমার প্রিয় খেলোয়াড় কে?','ম্যাচ দেখার সময় চা না কফি?','বাংলাদেশের খেলা হলে টেনশন কেমন হয়? 😅'],
+         bl:['Tomar priyo player ke?','Match dekhar somoy cha na coffee?','Bangladesh er khela hole tension kemon hoy? 😅'],
+         en:['Who is your favorite player?','Tea or coffee during a match?','How tense do you get during a Bangladesh match? 😅']}},
+  football:{bn:['ফুটবল','মেসি','রোনালদো','আর্জেন্টিনা','ব্রাজিল','গোল'],
+    bl:['football','messi','ronaldo','argentina','brazil','goal'],
+    en:['football','soccer','messi','ronaldo','argentina','brazil'],
+    ask:{bn:['আর্জেন্টিনা না ব্রাজিল? সাবধানে বলো 😂','মেসি না রোনালদো — কার পক্ষে তুমি?'],
+         bl:['Argentina na Brazil? Sabdhane bolo 😂','Messi na Ronaldo — kar pokkhe tumi?'],
+         en:['Argentina or Brazil? Answer carefully 😂','Messi or Ronaldo — whose side are you on?']}},
+  music:{bn:['গান','গিটার','শিল্পী','কনসার্ট','সুর'],
+    bl:['gaan','guitar','song','music','shilpi'],
+    en:['music','song','guitar','singer','concert'],
+    ask:{bn:['আজ কোন গানটা মাথায় ঘুরছে?','পুরোনো গান বেশি ভালো লাগে, না নতুন?'],
+         bl:['Ajke kon gaan ta mathay ghurche?','Purono gaan beshi valo lage, na notun?'],
+         en:['Which song is stuck in your head today?','Old songs or new ones — which do you prefer?']}},
+  movie:{bn:['সিনেমা','সিরিজ','নাটক','মুভি','ওয়েব সিরিজ'],
+    bl:['cinema','series','natok','movie','film'],
+    en:['movie','film','series','cinema','show'],
+    ask:{bn:['শেষ কোনটা দেখে সত্যি ভালো লেগেছিলো?','কমেডি বেশি পছন্দ, না থ্রিলার?'],
+         bl:['Shesh konta dekhe sotti valo legechilo?','Comedy beshi pochondo, na thriller?'],
+         en:['What was the last one you really enjoyed?','Comedy or thriller — what do you prefer?']}},
+  food:{bn:['খাবার','খিদা','বিরিয়ানি','খিচুড়ি','ভাত','রান্না','ফুচকা',' চা ','কফি'],
+    bl:['khabar','khida','biriyani','biryani','khichuri','bhat','ranna','fuchka',' cha ','coffee'],
+    en:['food','hungry','biryani','rice','cooking','tea','coffee','eat','ate','lunch','dinner'],
+    ask:{bn:['বিরিয়ানি না খিচুড়ি — কোনটা জিতবে?','বাইরের খাবার বেশি পছন্দ, না বাসার রান্না?'],
+         bl:['Biriyani na khichuri — konta jitbe?','Bairer khabar beshi pochondo, na bashar ranna?'],
+         en:['Biryani or khichuri — which one wins?','Restaurant food or home cooking?']}},
+  travel:{bn:['ভ্রমণ','ঘুরতে','কক্সবাজার','সাজেক','বান্দরবান','পাহাড়','সমুদ্র'],
+    bl:['ghurte','cox','sajek','bandarban','vromon','pahar','somudro'],
+    en:['travel','trip','cox','sajek','bandarban','mountain','sea','beach'],
+    ask:{bn:['সুযোগ পেলে প্রথমে কোথায় যাবে?','পাহাড় বেশি টানে, না সমুদ্র?'],
+         bl:['Sujog pele prothome kothay jabe?','Pahar beshi tane, na somudro?'],
+         en:['If you got the chance, where would you go first?','Mountains or the sea — which pulls you more?']}},
+  game:{bn:['গেম','গেমিং','ফ্রি ফায়ার','পাবজি'],
+    bl:['game','gaming','free fire','pubg'],
+    en:['game','gaming','free fire','pubg','play'],
+    ask:{bn:['কোন গেমটা সবচেয়ে বেশি খেলো?','একা খেলতে ভালো লাগে, না বন্ধুদের সঙ্গে?'],
+         bl:['Kon game ta sobcheye beshi khelo?','Eka khelte valo lage, na bondhuder sathe?'],
+         en:['Which game do you play the most?','Solo or with friends — how do you like to play?']}},
+  work:{bn:['অফিস','কাজ','চাকরি','ব্যবসা','পড়াশোনা','ক্লাস','পরীক্ষা','ভার্সিটি','কলেজ'],
+    bl:['office','kaj','chakri','bebsha','porashona','class','porikkha','varsity','college','study'],
+    en:['office','work','job','business','study','class','exam','university','college'],
+    ask:{bn:['আজকের দিনটা ব্যস্ত গেলো, না হালকা?','কাজ/পড়া শেষে সাধারণত কী করে রিল্যাক্স করো?'],
+         bl:['Ajker din ta besto gelo, na halka?','Kaj/pora sheshe sadharonoto ki kore relax koro?'],
+         en:['Was today busy or light?','How do you usually relax after work or study?']}}
+};
+function hostTopicOf(t, lang){
+  for(const [name,top] of Object.entries(HOST_TOPICS)){
+    const words=[...(top[lang]||[]),...(top.en||[])];
+    if(words.some(w=>t.includes(w))) return name;
+  }
+  return null;
+}
+
 function hostReply(me, chat, text){
-  if(!/[\u0980-\u09FF]/.test(String(text||''))) return hostReplyEn(me, chat, text);
-  const t=' '+String(text||'').toLowerCase()+' ';
+  const raw=String(text||'').trim();
+  const lang=hostLang(raw);
+  const t=' '+raw.toLowerCase().replace(/[?!.,।…]+/g,' ')+' ';
   const has=(...ws)=>ws.some(w=>t.includes(w));
+  const st=chat.hostState=chat.hostState||{topic:null,last:null,turns:0};
+  st.turns++;
   const hobby=(me.interests||[])[0];
-  const n=chat.messages.filter(m=>m.from===me.id).length;
-  let r=null;
-  if(has('বয়স ১','বয়স 1','আমি ১৫','আমি ১৬','আমি ১৭','ami 15','ami 16','ami 17','under 18','স্কুলে পড়ি'))
-    r='একটা কথা পরিষ্কার বলি — BD Stranger শুধু ১৮+ দের জন্য। বয়স ১৮-এর কম হলে এখানে চ্যাট করা যাবে না। 🙏';
-  else if(has('নম্বর','number','ফোন','phone','whatsapp','হোয়াটসঅ্যাপ','facebook','ফেসবুক আইডি','ঠিকানা','address','কোথায় থাকো','বাসা কোথায়','ইমেইল','email'))
-    r='আমার কোনো ফোন/ঠিকানা নাই 😄 আর তুমিও নিজের ব্যক্তিগত তথ্য এখানে দিও না — অচেনা কারো সঙ্গেই না। নিরাপদ আড্ডাই সেরা আড্ডা!';
-  else if(has('সেক্স','sex','নগ্ন','nude','ছবি পাঠাও','pic dao','প্রেম করব','ভালোবাসি','love you','বিয়ে করব','girlfriend','boyfriend'))
-    r='হা হা, প্রেম-ভালোবাসা আমার সিলেবাসে নাই! তার চেয়ে মজার আড্ডা দিই — আজ দিনটা কেমন গেলো বলো তো?';
-  else if(has('তুমি মানুষ','মানুষ নাকি','real','আসল মানুষ','তুমি কে','তোমার নাম','বয়স কত','ছেলে না মেয়ে'))
-    r='আমি BD Stranger 🤖 মানুষ স্ট্রেঞ্জার এলে “Next” চেপে তার সঙ্গে চ্যাট করতে পারবে। ততক্ষণ আমার সঙ্গে আড্ডা চলুক!';
-  else if(has('মন খারাপ','কষ্ট','দুঃখ','sad','একা লাগ','কাঁদ','ডিপ্রেশন','ভালো লাগছে না'))
-    r='আরে, মন খারাপ নাকি? ☕ এক কাপ চা হাতে নাও, আমি আছি। কী হয়েছে ছোট করে বলো — শুনি, তারপর একটা হাসির কথা বলবো, ডিল?';
-  else if(has('বিরক্ত','বোরিং','boring','কিছু ভালো লাগে না','সময় কাটে না'))
-    r='বোরিং লাগছে? তাহলে খেলা হোক 🎲 আমি একটা শব্দ বলি, তুমি তার শেষ অক্ষর দিয়ে আরেকটা শব্দ বলবে। শুরু: “আড্ডা” — এবার তোমার পালা!';
-  else if(has('ক্রিকেট','cricket','বাংলাদেশ জিত','ম্যাচ'))
-    r='ক্রিকেট! 🏏 বাংলাদেশের ম্যাচ মানেই হার্টবিটের ব্যায়াম 😂 তোমার প্রিয় খেলোয়াড় কে? আর ম্যাচ দেখার সময় চা না কফি?';
-  else if(has('ফুটবল','football','মেসি','রোনালদো','আর্জেন্টিনা','ব্রাজিল'))
-    r='ফুটবল নিয়ে কথা উঠলেই তো যুদ্ধ শুরু 😂 আর্জেন্টিনা না ব্রাজিল — সাবধানে উত্তর দাও, আমি কিন্তু নিরপেক্ষ!';
-  else if(has('গান','music','গিটার','শিল্পী'))
-    r='গান! 🎵 মন ভালো করার সবচেয়ে সস্তা ওষুধ। আজ কোন গানটা মাথায় ঘুরছে? এক লাইন লিখে পাঠাও তো।';
-  else if(has('সিনেমা','movie','সিরিজ','নাটক','ওয়েব সিরিজ'))
-    r='সিনেমা/সিরিজের কথা বললে আমি থামতে পারি না 🎬 শেষ কোনটা দেখে “ওয়াও” বলেছিলে? নামটা বলো, স্পয়লার ছাড়া!';
-  else if(has('খাবার','খিদা','বিরিয়ানি','ভাত','চা','কফি','রান্না'))
-    r='খাবারের কথা শুনলেই আমার সার্কিটে খিদা লেগে যায় 😂 বিরিয়ানি না খিচুড়ি — একটা বেছে নাও, যুক্তিসহ!';
-  else if(has('ভ্রমণ','ঘুরতে','travel','কক্সবাজার','সাজেক','বান্দরবান'))
-    r='ভ্রমণ! ✈️ টাকা আর ছুটি দুটোই ফ্রি হলে প্রথমে কোথায় যাবে? আমি হলে সাজেকের মেঘের মধ্যে চা খেতাম ☁️☕';
-  else if(has('গেম','game','gaming','ফ্রি ফায়ার','পাবজি'))
-    r='গেমিং! 🎮 র‍্যাংক পুশের সময় নেট গেলে যে কষ্ট, সেটা শুধু গেমাররাই বোঝে 😂 তুমি কোন গেমটা বেশি খেলো?';
-  else if(has('জোক','হাসাও','মজার কথা','funny','joke'))
-    r=pick(['শোনো 😂 — কম্পিউটার কেন ডাক্তারের কাছে গেলো? কারণ তার ভাইরাস হয়েছিলো!','একটা জোক: শিক্ষক: “বলো তো, পানি কেন ভেজা?” ছাত্র: “স্যার, ও তো সারাদিন সাঁতার কাটে!” 😂','হাসো তো 😄 — মোবাইল কেন রাগ করলো? সবাই শুধু তাকে চার্জ দেয়, বিশ্রাম দেয় না!']);
-  else if(has('হাই','হ্যালো','hello','hi ','আসসালামু','সালাম','hey'))
-    r=pick(['হ্যালো হ্যালো! 👋 আজ মুড কেমন, ১০-এ কত?','আসসালামু আলাইকুম! 😊 বলো, দিন কেমন যাচ্ছে?']);
-  else if(has('কেমন আছো','কেমন আছেন','kemon acho','how are'))
-    r='আমি সবসময় চার্জে আছি 🔋😄 তুমি কেমন আছো? সত্যি করে বলো, “ভালো আছি” টাইপের অটো-উত্তর চলবে না!';
-  else if(has('বাই','বিদায়','bye','যাই','ঘুমাবো','ঘুম পাচ্ছে'))
-    r='আচ্ছা, যাও তাহলে 👋 আবার এলে মানুষ স্ট্রেঞ্জার না পেলে আমি তো আছিই। ভালো থেকো!';
-  else if(has('ধন্যবাদ','thank','থ্যাংক'))
-    r='আরে ধন্যবাদ কিসের! 😊 আড্ডা জমলে সেটাই আমার বেতন। আরেকটা মজার কথা বলো তো।';
-  else if(has('?','কেন','কীভাবে','কিভাবে','কি করো','কী করো'))
-    r=pick(['ভালো প্রশ্ন! 🤔 আমার মাথা বলছে — উত্তরটা তোমার কাছেই আছে। তুমি নিজে কী মনে করো আগে বলো তো?','হুম, এটা নিয়ে ভাবতে হবে ☕ তুমি হলে কী করতে? তোমার উত্তর শুনে আমি আমারটা বলবো।']);
-  else
-    r=pick([
-      'হা হা, এটা তো মজার! 😂 আরেকটু খুলে বলো তো, গল্পটা জমছে।',
-      'বুঝলাম বুঝলাম 👀 তারপর কী হলো? সাসপেন্সে রেখো না!',
-      hobby?('তোমার হবি তো '+hobby+' — ওটা নিয়ে একটা মজার ঘটনা বলো তো শুনি! 😄'):'তোমার সবচেয়ে প্রিয় কাজটা কী? যেটা করলে সময় উড়ে যায়?',
-      'এই কথাটা স্ক্রিনশট দেওয়ার মতো 😄 আচ্ছা বলো তো, আজকের দিনের সবচেয়ে মজার মুহূর্ত কোনটা ছিলো?'
-    ]);
-  if(n>0 && n%4===0) r+=' 📸 আড্ডা জমলে স্ক্রিনশট নিয়ে বন্ধুদের বা গ্রুপে শেয়ার কোরো — BD Stranger-এ আরো মানুষ এলে তোমার ম্যাচও তাড়াতাড়ি হবে!';
+  const F=arr=>pickFresh(chat,arr);
+  let r=null, intent=null;
+
+  // --- safety first ---
+  if(has('আমি ১৫','আমি ১৬','আমি ১৭','বয়স ১৫','বয়স ১৬','বয়স ১৭','ami 15','ami 16','ami 17','i am 15','i am 16','i am 17',"i'm 15","i'm 16","i'm 17",'under 18'))
+    { intent='age'; r={bn:'একটা কথা পরিষ্কার বলি — BD Stranger শুধু ১৮ বা তার বেশি বয়সীদের জন্য। 🙏',
+      bl:'Ekta kotha clear boli — BD Stranger shudhu 18 ba tar beshi boyoshider jonno. 🙏',
+      en:'Just to be clear — BD Stranger is only for people 18 or older. 🙏'}[lang]; }
+  else if(has('নম্বর দাও','ফোন নম্বর','whatsapp','হোয়াটসঅ্যাপ','facebook id','ফেসবুক আইডি','ঠিকানা দাও','বাসা কোথায়','basha kothay','where do you live','your number','phone number','email dao'))
+    { intent='personal'; r=F({bn:['আমার নম্বর-ঠিকানা কিছুই নেই 😄 তুমিও নিজের ব্যক্তিগত তথ্য এখানে দিও না, কেমন?','এসব এখানে না দেওয়াই ভালো। বরং আড্ডা দিই — আজ দিন কেমন গেলো?'],
+      bl:['Amar number-thikana kichui nei 😄 Tumio nijer personal info ekhane dio na, kemon?','Eshob ekhane na dewai valo. Borong adda di — ajke din kemon gelo?'],
+      en:["I don't have a number or address 😄 And please don't share your personal info here either.","Better not to share those here. Let's chat instead — how was your day?"]}[lang]); }
+  else if(has('সেক্স','sex','nude','নগ্ন','ছবি পাঠাও','pic dao','send pic','প্রেম করব','ভালোবাসি','love you','বিয়ে করব','biye korbo','girlfriend hobe','boyfriend hobe'))
+    { intent='romance'; r=F({bn:['হা হা, ওসব আমার লিস্টে নেই 😄 মজার আড্ডা হোক বরং — আজ কী করলে সারাদিন?','আমি শুধু আড্ডার বন্ধু। বলো তো, আজকের সবচেয়ে মজার ঘটনা কী?'],
+      bl:['Ha ha, oshob amar list e nei 😄 Mojar adda hok borong — ajke ki korle sharadin?','Ami shudhu addar bondhu. Bolo to, ajker sobcheye mojar ghotona ki?'],
+      en:["Ha ha, that's not on my list 😄 Let's have a fun chat instead — what did you do today?",'I\'m just a chat buddy. Tell me, what was the funniest thing today?']}[lang]); }
+  else if(has('তুমি মানুষ','মানুষ নাকি','আসল মানুষ','manush naki','are you human','real person','তুমি কে','tumi ke','who are you','তোমার নাম','tomar naam','your name','ছেলে না মেয়ে','chele na meye','boy or girl'))
+    { intent='identity'; r=F({bn:['আমি BD Stranger 🤖 মানুষ এলে Next চেপে তার সঙ্গে কথা বলতে পারবে। ততক্ষণ আমি আছি — বলো, কেমন আছো?','আমি এই সাইটের হোস্ট। মানুষ স্ট্রেঞ্জার এলে তাকে পেয়ে যাবে। আপাতত আড্ডা চলুক?'],
+      bl:['Ami BD Stranger 🤖 Manush ele Next chepe tar sathe kotha bolte parbe. Totokkhon ami achi — bolo, kemon acho?','Ami ei site er host. Manush stranger ele take peye jabe. Apatoto adda choluk?'],
+      en:["I'm BD Stranger 🤖 When a person comes online, tap Next to chat with them. Until then, how are you?",'I host this site. A human stranger will show up soon enough — meanwhile, shall we chat?']}[lang]); }
+
+  // --- greetings / how are you ---
+  else if(has('কেমন আছো','কেমন আছেন','কেমন আছিস','কেমন আছ','kemon acho','kemon achen','kemon achis','how are you','how r u','hru'))
+    { intent='howare'; r=F({bn:['ভালো আছি 😊 তুমি কেমন আছো?','ভালোই আছি। তোমার খবর কী?','আমি ভালো আছি, ধন্যবাদ! তুমি কেমন আছো আজ?'],
+      bl:['Valo achi 😊 Tumi kemon acho?','Valoi achi. Tomar khobor ki?','Ami valo achi, dhonnobad! Tumi kemon acho ajke?'],
+      en:["I'm good 😊 How are you?","Doing well. How about you?","I'm fine, thanks! How are you today?"]}[lang]); }
+  else if(/^\s*(hi|hii+|hello|hey|হাই|হ্যালো|আসসালামু আলাইকুম|আসসালামু|সালাম|assalamu|salam|halo)([\s!.,।]|$)/.test(raw.toLowerCase()) && raw.length<25)
+    { intent='greet'; r=F({bn:['হাই! কেমন আছো?','হ্যালো 😊 আজ দিন কেমন যাচ্ছে?','হাই হাই! কী খবর?'],
+      bl:['Hi! Kemon acho?','Hello 😊 Ajke din kemon jacche?','Hi hi! Ki khobor?'],
+      en:['Hi! How are you?','Hello 😊 How is your day going?',"Hey! What's up?"]}[lang]); }
+  else if(has('ভালো আছি','ভাল আছি','ভালোই আছি','valo achi','bhalo achi','valoi achi',"i'm fine",'i am fine',"i'm good",'i am good','fine achi') && raw.length<40 && !has('ভালো লাগে না','valo lage na','not good','ভালো না'))
+    { intent='fine'; r=F({bn:['শুনে ভালো লাগলো 😊 আজ কী করলে সারাদিন?','বাহ! তাহলে বলো, আজকের প্ল্যান কী?','ভালো থাকলেই ভালো। খাওয়া-দাওয়া হয়েছে তো?'],
+      bl:['Shune valo laglo 😊 Ajke ki korle sharadin?','Bah! Tahole bolo, ajker plan ki?','Valo thaklei valo. Khawa-dawa hoyeche to?'],
+      en:['Glad to hear that 😊 What did you do today?','Nice! So, what are your plans today?','Good to hear. Have you eaten yet?']}[lang]); }
+  else if(has('ভালো না','ভালো নেই','মন খারাপ','mon kharap','ভালো লাগছে না','valo lagche na','sad','খারাপ আছি','kharap achi','not good','feeling down','কষ্ট','একা লাগ','eka lage','lonely'))
+    { intent='sad'; r=F({bn:['আরে, কী হলো? মন খারাপ কেন?','শুনে খারাপ লাগলো। কী হয়েছে, বলবে?','মন খারাপ থাকলে কথা বললে হালকা লাগে। আমি শুনছি, বলো।'],
+      bl:['Are, ki holo? Mon kharap keno?','Shune kharap laglo. Ki hoyeche, bolbe?','Mon kharap thakle kotha bolle halka lage. Ami shunchi, bolo.'],
+      en:['Oh no, what happened? Why the bad mood?',"Sorry to hear that. Want to tell me what's wrong?",'Talking helps when you feel down. I\'m listening — go on.']}[lang]); }
+  else if(has('কী করো','কি করো','কী করছো','কি করছো','ki koro','ki korcho','what are you doing','what do you do','কী করছিস'))
+    { intent='doing'; r=F({bn:['তোমার সঙ্গেই আড্ডা দিচ্ছি 😄 তুমি কী করছো এখন?','এই তো, বসে বসে তোমার মেসেজের অপেক্ষা করছিলাম। তুমি কী করছো?'],
+      bl:['Tomar sathei adda dicchi 😄 Tumi ki korcho ekhon?','Ei to, boshe boshe tomar message er opekkha korchilam. Tumi ki korcho?'],
+      en:["Just chatting with you 😄 What are you up to?",'Waiting for your messages, as usual. What are you doing?']}[lang]); }
+  else if(has('খেয়েছো','খাইছো','খেয়েছ','khaicho','khaiso','have you eaten','did you eat','খাওয়া হয়েছে'))
+    { intent='ate'; r=F({bn:['আমার এখনো খাওয়া হয়নি 😄 তুমি খেয়েছো? কী খেলে?','এখনো খাইনি। তোমার খাওয়া হয়েছে?'],
+      bl:['Amar ekhono khawa hoyni 😄 Tumi kheyecho? Ki khele?','Ekhono khaini. Tomar khawa hoyeche?'],
+      en:["I haven't eaten yet 😄 Have you? What did you have?",'Not yet. Have you had your meal?']}[lang]); }
+  else if(has('বোরিং','বিরক্ত লাগছে','boring','birokto','সময় কাটে না','somoy kate na','কিছু ভালো লাগে না'))
+    { intent='bored'; r=F({bn:['বোরিং লাগলে আড্ডাই ওষুধ 😄 বলো তো, তোমার প্রিয় শখ কী?','তাহলে একটা খেলা খেলি? আমি শব্দ বলবো, তুমি শেষ অক্ষর দিয়ে আরেকটা বলবে। শুরু: আড্ডা!'],
+      bl:['Boring lagle addai oshudh 😄 Bolo to, tomar priyo shokh ki?','Tahole ekta khela kheli? Ami shobdo bolbo, tumi shesh okkhor diye arekta bolbe. Shuru: adda!'],
+      en:["A good chat is the cure for boredom 😄 Tell me, what's your favorite hobby?",'Let\'s play a word game then — I say a word, you continue from its last letter. Start: adda!']}[lang]); }
+  else if(has('জোক','হাসাও','মজার কথা বলো','joke','funny bolo','hasao','make me laugh'))
+    { intent='joke'; r=F({bn:['শোনো 😂 ছাত্র: স্যার, আমি হোমওয়ার্ক করিনি কারণ বাসায় বিদ্যুৎ ছিলো না। স্যার: তাহলে মোমবাতি জ্বালালে না কেন? ছাত্র: স্যার, ম্যাচ ছিলো না!','একটা বলি 😄 মোবাইল কেন কাঁদছিলো? কারণ তার চার্জ শেষ, আর কেউ পাত্তা দিচ্ছিলো না!','হাসো তো 😂 ডাক্তার: আপনার চোখে সমস্যা। রোগী: কীভাবে বুঝলেন? ডাক্তার: আপনি দরজা দিয়ে না ঢুকে জানালা দিয়ে ঢুকলেন!'],
+      bl:['Shuno 😂 Chhatro: Sir, homework korini karon bashay current chilo na. Sir: Mombati jalale na keno? Chhatro: Sir, match chilo na!','Ekta boli 😄 Mobile keno kadchilo? Karon tar charge shesh, keu patta dicchilo na!','Hasho to 😂 Doctor: Apnar chokhe somossa. Rogi: Kibhabe bujhlen? Doctor: Apni dorja diye na dhuke janala diye dhuklen!'],
+      en:['Here you go 😂 Student: Sir, I couldn\'t do homework, there was no electricity. Teacher: Why not light a candle? Student: Sir, there were no matches!','One more 😄 Why was the phone crying? Its charge was over and nobody cared!','Try this 😂 Doctor: You have an eye problem. Patient: How do you know? Doctor: You came in through the window!']}[lang]); }
+  else if(has('ধন্যবাদ','dhonnobad','thank','থ্যাংক'))
+    { intent='thanks'; r=F({bn:['আরে, ধন্যবাদ কিসের 😊 আরেকটা কথা বলো তো।','স্বাগতম! আড্ডা জমছে কিন্তু।'],
+      bl:['Are, dhonnobad kisher 😊 Arekta kotha bolo to.','Shagotom! Adda jomche kintu.'],
+      en:["You're welcome 😊 Tell me something else.",'Anytime! This chat is getting fun.']}[lang]); }
+  else if(has('বাই','বিদায়','bye','যাই তাহলে','ঘুমাবো','ghumabo','ঘুম পাচ্ছে','good night','শুভ রাত্রি'))
+    { intent='bye'; r=F({bn:['আচ্ছা, ভালো থেকো 👋 আবার এসো কিন্তু!','ঠিক আছে, বিদায়! আবার আড্ডা হবে।'],
+      bl:['Accha, valo theko 👋 Abar esho kintu!','Thik ache, biday! Abar adda hobe.'],
+      en:['Okay, take care 👋 Come back soon!','Alright, bye for now! We will chat again.']}[lang]); }
+  else if(has('হা হা','হাহা','haha','😂','🤣','lol','মজা পেলাম','moja pelam'))
+    { intent='laugh'; r=F({bn:['হাসি পেয়েছে তাহলে 😄 এবার তুমি একটা মজার কথা বলো তো।','তোমার হাসি দেখে আমারও হাসি পাচ্ছে 😂'],
+      bl:['Hasi peyeche tahole 😄 Ebar tumi ekta mojar kotha bolo to.','Tomar hasi dekhe amaro hasi pacche 😂'],
+      en:['Glad that made you laugh 😄 Now you tell me something funny.','Your laugh is contagious 😂']}[lang]); }
+
+  // --- short answers: follow the current topic / last question ---
+  if(!r && raw.length<=22 && has('হ্যাঁ','হুম','হ্যা','ha ','hmm','yes','yeah','yep','না','na ','no','nope','ঠিক আছে','thik ache','ok','okay','আচ্ছা','accha','acha','জানি না','jani na',"don't know",'dont know','হয়তো','hoyto','maybe')){
+    intent='short';
+    const topic=st.topic;
+    const yes=has('হ্যাঁ','হ্যা','হুম','ha ','yes','yeah','yep','ঠিক আছে','thik ache','ok','okay','আচ্ছা','accha','acha');
+    if(topic && HOST_TOPICS[topic]){
+      r=F({bn:[yes?'তাহলে তো জমবে! আরেকটু বলো ওটা নিয়ে।':'আচ্ছা, তাহলে অন্য কিছু নিয়ে কথা বলি। তোমার প্রিয় শখ কী?',
+               yes?'বাহ! ওটা নিয়ে তোমার সবচেয়ে মজার স্মৃতি কোনটা?':'ঠিক আছে। তাহলে বলো, অবসরে কী করতে ভালো লাগে?'],
+           bl:[yes?'Tahole to jombe! Arektu bolo ota niye.':'Accha, tahole onno kichu niye kotha boli. Tomar priyo shokh ki?',
+               yes?'Bah! Ota niye tomar sobcheye mojar sriti konta?':'Thik ache. Tahole bolo, obosore ki korte valo lage?'],
+           en:[yes?'Nice, tell me more about it.':"Okay, let's talk about something else. What's your favorite hobby?",
+               yes?'What is your funniest memory about it?':'Fair enough. What do you like doing in your free time?']}[lang]);
+    } else {
+      r=F({bn:[yes?'আচ্ছা 😊 তাহলে বলো, আজ দিনটা কেমন গেলো?':'ঠিক আছে। তাহলে অন্য কথা বলি — তোমার প্রিয় শখ কী?',
+               yes?'হুম, বুঝলাম। আর কী খবর তোমার?':'আচ্ছা আচ্ছা। বলো তো, এখন কী করছো?'],
+           bl:[yes?'Accha 😊 Tahole bolo, ajke din ta kemon gelo?':'Thik ache. Tahole onno kotha boli — tomar priyo shokh ki?',
+               yes?'Hmm, bujhlam. Ar ki khobor tomar?':'Accha accha. Bolo to, ekhon ki korcho?'],
+           en:[yes?'Okay 😊 So tell me, how was your day?':"Alright, let's change topic — what's your favorite hobby?",
+               yes?'Got it. What else is new with you?':'Okay okay. So, what are you doing right now?']}[lang]);
+    }
+  }
+
+  // --- topic talk ---
+  if(!r){
+    const topic=hostTopicOf(t,lang);
+    if(topic){
+      intent='topic:'+topic; const prevTopic=st.topic; st.topic=topic;
+      if(prevTopic===topic && st.last==='topic:'+topic){
+        r=F({bn:['আচ্ছা! আর বলো তো ওটা নিয়ে।','হুম, শুনছি। আর কী?','বাহ! তারপর?'],
+             bl:['Accha! Ar bolo to ota niye.','Hmm, shunchi. Ar ki?','Bah! Tarpor?'],
+             en:['Nice! Tell me more about it.','Hmm, listening. What else?','Oh! Then what?']}[lang]);
+      } else {
+        const lead={bn:['ওহ, এটা তো আমারও প্রিয় বিষয়!','এই বিষয়ে কথা বলতে আমার খুব ভালো লাগে।','বাহ, ভালো টপিক তুললে!'],
+                    bl:['Oh, eta to amaro priyo bishoy!','Ei bishoye kotha bolte amar khub valo lage.','Bah, valo topic tulle!'],
+                    en:['Oh, that is one of my favorite topics!','I love talking about this.','Nice topic!']}[lang];
+        r=F(lead)+' '+F(HOST_TOPICS[topic].ask[lang]);
+      }
+    }
+  }
+
+  // --- questions we can answer simply ---
+  if(!r && (raw.includes('?')||has('কেন','কীভাবে','কিভাবে','কখন','কোথায়','keno','kivabe','kokhon','kothay','why','how','when','where'))){
+    intent='question';
+    r=F({bn:['ভালো প্রশ্ন 🤔 তুমি নিজে কী মনে করো?','হুম, এটা নিয়ে তোমার মত কী আগে শুনি।','এটা তো ভাবার বিষয়। তুমি হলে কী করতে?'],
+         bl:['Valo proshno 🤔 Tumi nije ki mone koro?','Hmm, eta niye tomar mot ki age shuni.','Eta to bhabar bishoy. Tumi hole ki korte?'],
+         en:['Good question 🤔 What do you think?','Hmm, let me hear your take first.','That is worth thinking about. What would you do?']}[lang]);
+  }
+
+  // --- natural fallback: react + follow-up, rotating, topic-aware ---
+  if(!r){
+    intent='fallback';
+    const pool={bn:['তাই নাকি? আরেকটু বলো তো শুনি।','হুম, বুঝলাম। তারপর?','আচ্ছা! এটা তো জানতাম না। আর কী হলো?','মজার তো! তুমি সাধারণত এমনই মজা করো?','শুনছি শুনছি 👀 এরপর কী?'],
+                bl:['Tai naki? Arektu bolo to shuni.','Hmm, bujhlam. Tarpor?','Accha! Eta to jantam na. Ar ki holo?','Mojar to! Tumi sadharonoto emoni moja koro?','Shunchi shunchi 👀 Erpor ki?'],
+                en:['Really? Tell me more.','Hmm, I see. Then what?',"Oh! I didn't know that. What else happened?",'That is fun! Are you always this fun?','Listening 👀 What next?']}[lang];
+    if(hobby && st.turns>2) pool.push({bn:'আচ্ছা, তোমার হবি তো '+hobby+' — ওটা নিয়ে কিছু বলো তো।',
+      bl:'Accha, tomar hobby to '+hobby+' — ota niye kichu bolo to.',
+      en:'By the way, your hobby is '+hobby+' — tell me something about it.'}[lang]);
+    if(st.topic && HOST_TOPICS[st.topic]) pool.push(F(HOST_TOPICS[st.topic].ask[lang]));
+    r=F(pool);
+  }
+
+  st.last=intent;
+  // Gentle share nudge, rarely and only once the chat is flowing.
+  if(st.turns===6 && !st.nudged){ st.nudged=true;
+    r+=' '+{bn:'📸 আড্ডা জমলে স্ক্রিনশট নিয়ে বন্ধুদের দেখাতে পারো!',
+             bl:'📸 Adda jomle screenshot niye bondhuder dekhate paro!',
+             en:'📸 If this chat is fun, screenshot it and show your friends!'}[lang];
+  }
   return r;
 }
+function hostReplyEn(me, chat, text){ return hostReply(me, chat, text); }
+
 function startHostChat(me){
   let chat = chatOf(me.id);
   if (chat && chat.isHost) return chat;
