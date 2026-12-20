@@ -358,20 +358,73 @@
   html[data-theme="dark"] button.ghost,html[data-theme="dark"] #chatView>.row .ghost,html[data-theme="dark"] #chatView .head .ghost{background:#3a3b3c;color:#e4e6eb}
   html[data-theme="dark"] #emojiPanel{background:#242526;border-color:#3e4042}
   html[data-theme="dark"] .fav:hover{background:#3a3b3c}
-  @media (max-width:600px){.wrap{padding:12px 8px 16px}#authView{padding:24px 18px 20px;border-radius:12px}#chatView{border-radius:12px}#msgs{padding:14px 12px}.topbar{padding:8px 12px}}
+  #menuBtn{margin-left:auto}
+  #favNotice{background:#fff1f2;border:1px solid #fecdd3;border-radius:999px;padding:8px 12px;margin:8px 12px 0}
+  html[data-theme="dark"] #favNotice{background:#3b1220;border-color:#881337}
+
+  /* ===== Screenshot layout: narrow centered column, dark dotted ===== */
+  body{background-color:#04120d;background-image:radial-gradient(rgba(110,231,183,.14) 1px,transparent 1.4px);background-size:22px 22px}
+  .topbar{max-width:680px;margin:12px auto 0;border-radius:18px}
+  .wrap{max-width:680px}
+  body.in-chat .topbar,body.in-chat .foot{display:none}
+  body.in-chat .wrap{padding:12px 12px 14px;min-height:100dvh;display:flex;flex-direction:column}
+  #chatView{background:transparent!important;box-shadow:none;border:0;border-radius:0;overflow:visible;flex:1;display:flex;flex-direction:column;min-height:calc(100dvh - 26px)}
+  #chatView.hidden{display:none}
+  #chatView .head{position:relative;top:auto;background:#0a1f17;color:#fff;border:0;border-radius:18px;padding:14px 16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  #chatView .head #profileBtn,#chatView .head #logoutBtn{display:none}
+  #partnerEmoji{position:relative;width:48px;height:34px;background:transparent!important;font-size:0;flex:none}
+  #partnerEmoji::before,#partnerEmoji::after{content:"";position:absolute;top:3px;width:28px;height:28px;border-radius:50%}
+  #partnerEmoji::before{left:0;background:#10b981}
+  #partnerEmoji::after{left:18px;background:#fb7185}
+  #partnerName{color:#fff;font-size:17px}
+  #partnerInfo{display:none}
+  #activeCount{display:block;background:none;color:#a7b8b0;font-size:12.5px;font-weight:500;padding:0;margin-top:1px}
+  #activeCount.hidden{display:none}
+  #activeCount b{color:#fff}
+  #favBtn{background:transparent!important;color:#a7f3d0!important;border:1px solid rgba(167,243,208,.35)!important;border-radius:999px;padding:7px 12px;font-size:13px}
+  #chatView .head #menuBtn{margin-left:2px;background:transparent;color:#cbd5e1;width:36px;height:40px;font-size:24px}
+  #chatView .head #dotMenu{top:64px;right:8px}
+  #commonInfo,#waitingInfo,#favNotice{text-align:center!important;color:#9db8ab;font-size:14px;margin:18px 16px 0}
+  #favNotice{background:transparent;border:0;color:#fb7185!important}
+  #msgs{flex:1;height:auto;min-height:0;background:transparent!important;padding:18px 8px;align-items:stretch}
+  #msgs .sys{align-self:center;text-align:center;color:#9db8ab;font-size:14.5px;margin:8px 0}
+  #msgs .sys.red{color:#fb7185;font-weight:600}
+  .msg{background:#122a20;color:#e6f2ec}
+  .msg.mine{background:#0d9668;color:#fff}
+  #typingInfo{text-align:center;color:#9db8ab}
+  .composer{position:sticky;bottom:0;margin-top:auto;background:#0a1f17;border:0;border-radius:999px;padding:7px;box-shadow:0 12px 32px rgba(0,0,0,.4);gap:6px}
+  #nextBtn{background:#e8f5ee;color:#0a1f17;height:44px;padding:0 20px;border-radius:999px}
+  #nextBtn:hover{background:#fff}
+  .composer input{background:transparent;color:#e6f2ec;height:44px}
+  .composer input::placeholder{color:#7e9a8c}
+  .composer input:focus{background:transparent}
+  #emojiBtn{color:#e6f2ec}
+  #sendBtn{background:#0d7a5c;width:46px;height:46px;border-radius:50%}
+  #chatView>.row{display:none}
+  #msgWarn{text-align:center!important}
+  #favPanel,#profilePanel{background:#0a1f17;border-radius:18px;margin-top:12px;border:0;color:#e6f2ec}
+  html[data-theme="light"] body{background-color:#eef6f1;background-image:radial-gradient(rgba(6,95,70,.16) 1px,transparent 1.4px)}
+  html[data-theme="light"] #chatView .head,html[data-theme="light"] .composer{background:#fff;color:#050505}
+  html[data-theme="light"] #partnerName{color:#050505}
+  html[data-theme="light"] .composer input{color:#050505}
+  html[data-theme="light"] #nextBtn{background:#065f46;color:#fff}
+  html[data-theme="light"] .msg{background:#fff;color:#050505}
+  html[data-theme="light"] .msg.mine{background:#065f46;color:#fff}
+  html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel{background:#fff;color:#050505}
+  @media (max-width:600px){.wrap{max-width:100%}#favBtn{padding:6px 9px;font-size:12px}#nextBtn{padding:0 15px}}
 </style>
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
 <header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span><span class="tag hidden" id="activeCount"></span><button id="menuBtn" title="Menu" aria-haspopup="menu" aria-expanded="false">⋮</button>
   <div id="dotMenu" class="hidden" role="menu">
-    <button id="menuFav">❤️ My favorites</button>
+    <button id="menuFav">Favorite list</button>
     <button id="menuProfile">🎯 Change hobbies / profile</button>
     <div class="sep" id="menuSep1"></div>
     <button id="menuTheme">☀️ Light mode</button>
     <button id="menuSound">🔊 Sound: On</button>
     <div class="sep" id="menuSep2"></div>
-    <button id="menuUnpair">💔 Unpair</button>
+    <button id="menuUnpair">Unpair</button>
     <button id="menuBlock">🚫 Block</button>
     <button id="menuReport">🚩 Report</button>
     <div class="sep" id="menuSep3"></div>
@@ -381,7 +434,7 @@
 <div class="wrap">
   <div id="authView" class="card">
     <h1>Talk to someone</h1>
-    <p class="sub">Chat with a stranger. If you both tap ❤️, they stay saved in your favorites.</p>
+    <p class="sub">Chat with a stranger. If you both add each other as favorites, they stay saved in your favorite list.</p>
     <label>Username</label><input id="username" autocomplete="username">
     <div id="regFields">
       <label>Are you male or female?</label>
@@ -412,13 +465,12 @@
 
   <div id="chatView" class="card hidden">
     <div class="head">
-      <button class="ghost" id="favListBtn" title="My favorites">❤️</button>
       <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
       <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
       <span class="avatar" id="partnerEmoji">🐼</span>
       <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div></div>
       <span style="flex:1"></span>
-      <button class="heart" id="favBtn" title="Favorite">🤍</button>
+      <button class="ghost" id="favBtn" title="Add favorite">Add favorite</button>
     </div>
     <p class="sub" id="commonInfo"></p>
     <p class="sub hidden" id="favNotice" style="text-align:center;font-weight:700;color:#e11d48"></p>
@@ -428,7 +480,8 @@
       <button class="main" id="hostBtn" style="margin-top:8px">Start chatting</button>
     </div>
     <div id="favPanel" class="hidden">
-      <h3>❤️ My favorites</h3>
+      <h3>Favorite list</h3>
+      <p class="sub" style="text-align:left">People you both added as favorites are saved here. Tap a name to chat again.</p>
       <div id="favList"></div>
     </div>
     <div id="profilePanel" class="hidden">
@@ -463,7 +516,7 @@
   </div>
 
 </div>
-<footer class="foot">Username and password only · No email or phone needed · Both tap ❤️ to save each other<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.</footer>
+<footer class="foot">Username and password only · No email or phone needed · Both add favorite to save each other<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.</footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
@@ -524,6 +577,15 @@ async function api(path, body) {
 }
 function show(view) {
   ['authView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+  document.body.classList.toggle('in-chat', view === 'chatView');
+  const head = document.querySelector('#chatView .head');
+  if (view === 'chatView') {
+    $('partnerName').parentElement.appendChild($('activeCount'));
+    head.appendChild($('menuBtn')); head.appendChild($('dotMenu'));
+  } else {
+    const bar = document.querySelector('.topbar');
+    bar.appendChild($('activeCount')); bar.appendChild($('menuBtn')); bar.appendChild($('dotMenu'));
+  }
 }
 function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
 // Header active count: shown only when the server reports >1000 real
@@ -532,7 +594,7 @@ function renderAnnouncement(t){const el=$('announceBar');if(t){el.textContent='�
 function renderActiveCount(n) {
   const el = $('activeCount');
   if (Number(n) > 1000) {
-    el.textContent = '🟢 ' + Number(n).toLocaleString('en-US') + ' active strangers';
+    el.innerHTML = '<span style="color:#10b981">●</span> <b>' + Number(n).toLocaleString('en-US') + '</b> online';
     el.classList.remove('hidden');
   } else {
     el.textContent = '';
@@ -630,7 +692,13 @@ $('menuSound').onclick = () => {
   applySoundLabel(); closeMenu();
   if (soundOn) playMsgSound();
 };
-$('menuFav').onclick = () => { closeMenu(); $('favPanel').classList.remove('hidden'); $('profilePanel').classList.add('hidden'); };
+function openFavs(toggle){
+  const panel=$('favPanel');
+  if(toggle) panel.classList.toggle('hidden'); else panel.classList.remove('hidden');
+  $('profilePanel').classList.add('hidden');
+  if(!panel.classList.contains('hidden')) panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('menuFav').onclick = () => { closeMenu(); openFavs(false); };
 $('menuProfile').onclick = () => { closeMenu(); $('profilePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').scrollIntoView({behavior:'smooth',block:'start'}); };
 $('menuUnpair').onclick = () => { closeMenu(); $('unpairBtn').click(); };
 $('menuBlock').onclick = () => { closeMenu(); $('blockBtn').click(); };
@@ -639,7 +707,7 @@ $('menuLogout').onclick = () => { closeMenu(); $('logoutBtn').click(); };
 
 
 async function startChat(){
-  show('chatView'); $('partnerName').textContent='BD Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML='<div class="msg">Looking for a stranger…</div>'; $('waitingInfo').classList.remove('hidden');
+  show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML='<div class="sys">Looking for a stranger…</div>'; $('waitingInfo').classList.remove('hidden');
   try{ const d=await api('/api/queue',{}); if(d.chat){$('waitingInfo').classList.add('hidden');openChat(d.chat);} }catch(e){}
 }
 function enterChat() {
@@ -659,7 +727,6 @@ $('saveProfile').onclick = async () => {
     interests: [...selectedHobbies2] });
   me = d.me; alert('Saved ✅');
 };
-$('favListBtn').onclick = () => { $('favPanel').classList.toggle('hidden'); $('profilePanel').classList.add('hidden'); };
 $('profileBtn').onclick = () => { $('profilePanel').classList.toggle('hidden'); $('favPanel').classList.add('hidden'); };
 $('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); openChat(d.chat); };
 
@@ -681,7 +748,7 @@ async function poll() {
 }
 function renderFavs(favs) {
   $('favList').innerHTML = favs.length ? '' :
-    '<p class="sub">No one yet. If you both tap ❤️ in a chat, they will be saved here.</p>';
+    '<p class="sub">No one yet. If you both add each other as favorites in a chat, they will be saved here.</p>';
   favs.forEach(f => {
     const b = document.createElement('button'); b.className = 'fav';
     b.innerHTML = '<span class="avatar">' + f.emoji + '</span><span style="flex:1"><b>' +
@@ -717,14 +784,17 @@ function renderChat(chat) {
   $('blockBtn').style.display = chat.isHost ? 'none' : '';
   $('reportBtn').style.display = chat.isHost ? 'none' : '';
   $('nextBtn').textContent = 'Next →'; $('nextBtn').disabled = false;
-  $('favBtn').textContent = chat.favorite ? '❤️' : (chat.favByPartner ? '💓' : (chat.favByMe ? '💗' : '🤍'));
-  $('favBtn').title = chat.favorite ? 'Saved in favorites ❤️' : (chat.favByPartner ? 'They tapped the heart — tap to favorite back' : 'Favorite');
+  $('favBtn').textContent = chat.favorite ? 'Favorited' : (chat.favByMe && !chat.favByPartner ? 'Favorite sent' : 'Add favorite');
+  $('favBtn').title = chat.favorite ? 'Saved in favorite list' : (chat.favByPartner ? 'They added you as favorite — tap Add favorite to save each other' : 'Add favorite');
   const fn = $('favNotice');
   if (!chat.isHost && chat.favByPartner && !chat.favorite) {
-    fn.textContent = '💓 They tapped the heart — they want to favorite you! Tap 🤍 to save each other.';
+    fn.textContent = 'They added you as favorite! Tap Add favorite to save each other.';
     fn.classList.remove('hidden');
   } else if (!chat.isHost && chat.favorite) {
-    fn.textContent = '❤️ You both favorited each other — saved in favorites.';
+    fn.textContent = 'You both favorited each other — saved in favorite list.';
+    fn.classList.remove('hidden');
+  } else if (!chat.isHost && chat.favByMe) {
+    fn.textContent = 'Favorite request sent. If they add you too, you will be saved in favorite list.';
     fn.classList.remove('hidden');
   } else fn.classList.add('hidden');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
@@ -763,8 +833,8 @@ $('msgInput').addEventListener('input', () => {
 $('favBtn').onclick = async () => {
   const d = await api('/api/favorite', { chatId: currentChat.chatId });
   renderChat(d.chat);
-  alert(d.mutual ? '❤️ You both favorited each other! Saved in your favorites.'
-                 : '💗 You tapped the heart. If they tap it too, you will be saved in favorites.');
+  alert(d.mutual ? 'You both favorited each other! Saved in your favorite list.'
+                 : 'Favorite request sent. If they add you too, you will be saved in favorite list.');
 };
 let nextBusy = false;
 $('nextBtn').onclick = async () => {
@@ -778,7 +848,7 @@ $('nextBtn').onclick = async () => {
   $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
   $('partnerInfo').textContent = ''; $('commonInfo').textContent = ''; $('favNotice').classList.add('hidden');
   $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
-  $('msgs').innerHTML = '<div class="msg">Looking for a stranger…</div>';
+  $('msgs').innerHTML = '<div class="sys">Looking for a stranger…</div>';
   $('emojiPanel').style.display = 'none';
   try {
     const d = await api('/api/next', { chatId: oldChatId });
