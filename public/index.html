@@ -92,6 +92,12 @@
       <div class="row" id="lookRow2"><button class="choice" data-v="male">ছেলেদের সঙ্গে</button><button class="choice" data-v="female">মেয়েদের সঙ্গে</button><button class="choice" data-v="any">সবার সঙ্গেই</button></div>
       <label>হবি / পছন্দ (কমা দিয়ে)</label><input id="interests2">
       <button class="main" id="saveProfile">সেভ করো</button>
+      <label>পাসওয়ার্ড বদলাও</label>
+      <input id="currentPassword" type="password" autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">
+      <input id="newPassword" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" style="margin-top:8px">
+      <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড আবার দাও" style="margin-top:8px">
+      <button class="ghost" id="changePassword" style="margin-top:8px">পাসওয়ার্ড বদলাও</button>
+      <p class="sub" id="pwMsg" style="text-align:left"></p>
       <label>অ্যাডমিন সেটআপ কোড (শুধু মালিকের জন্য)</label>
       <div class="row"><input id="adminCode" placeholder="কোড"><button class="ghost" id="claimAdmin">অ্যাডমিন হও</button></div>
     </details>
@@ -196,6 +202,19 @@ $('saveProfile').onclick = async () => {
   const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
     interests: $('interests2').value.split(',').map(s => s.trim()).filter(Boolean) });
   me = d.me; alert('সেভ হয়েছে ✅');
+};
+$('changePassword').onclick = async () => {
+  const currentPassword = $('currentPassword').value;
+  const newPassword = $('newPassword').value;
+  $('pwMsg').textContent = '';
+  if (newPassword.length < 8) { $('pwMsg').textContent = 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে।'; return; }
+  if (newPassword !== $('confirmPassword').value) { $('pwMsg').textContent = 'নতুন পাসওয়ার্ড দুইবার একই হয়নি।'; return; }
+  try {
+    const d = await api('/api/change-password', { currentPassword, newPassword });
+    token = d.token; me = d.me; localStorage.setItem('bds_token', token);
+    $('currentPassword').value = $('newPassword').value = $('confirmPassword').value = '';
+    $('pwMsg').textContent = 'পাসওয়ার্ড বদলে গেছে ✅';
+  } catch (e) { $('pwMsg').textContent = e.message; }
 };
 $('claimAdmin').onclick = async () => {
   try { const d = await api('/api/admin/claim', { code: $('adminCode').value.trim() });
