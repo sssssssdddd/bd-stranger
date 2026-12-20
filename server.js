@@ -3,12 +3,50 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const HOST_ID='bd-stranger-host';
 const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// --- Apinator realtime push (optional, env-gated) ---
+// Server stays source of truth: messages persist here first (admin sees
+// all, link block enforced), Apinator only carries a tiny "update" hint
+// {type,chatId,rev} on each user's private channel; client then does one
+// delta poll. No message text travels via Apinator, no client events
+// (disable client events in Apinator console so nobody can bypass the
+// link block phone-to-phone). Missing env/SDK => pure polling, unchanged.
+const RT={appId:process.env.APINATOR_APP_ID||'',key:process.env.APINATOR_KEY||'',
+  secret:process.env.APINATOR_SECRET||'',cluster:process.env.APINATOR_CLUSTER||'us'};
+let rtClient=null, rtTried=false;
+function realtime(){
+  if(rtTried) return rtClient; rtTried=true;
+  if(!(RT.appId&&RT.key&&RT.secret)) return null;
+  try{ const {Apinator}=require('@apinator/server');
+    rtClient=new Apinator({appId:RT.appId,key:RT.key,secret:RT.secret,cluster:RT.cluster});
+    console.log('Apinator realtime enabled, cluster',RT.cluster);
+  }catch(e){ console.error('Apinator SDK unavailable, polling only:',e.message); rtClient=null; }
+  return rtClient;
+}
+const rtChannel=userId=>'private-user-'+userId;
+function notifyUser(userId,type,chat){
+  const c=realtime(); if(!c||!userId||userId===HOST_ID) return;
+  // Fire-and-forget: a realtime failure must never break chat/polling.
+  Promise.resolve(c.trigger({name:'update',channel:rtChannel(userId),
+    data:JSON.stringify({type,chatId:chat?chat.id:null,rev:chat?(chat.rev||0):null,at:now()})}))
+    .catch(e=>console.error('realtime publish failed:',e.message));
+}
+function notifyChat(chat,type,exceptId){
+  if(!chat) return;
+  for(const u of chat.users) if(u!==exceptId) notifyUser(u,type,chat);
+}
+const typingNotified=new Map();
+function notifyTyping(chat,meId){
+  const k=chat.id+':'+meId, t=now();
+  if(t-(typingNotified.get(k)||0)<3000) return; // quota: max 1/3s
+  typingNotified.set(k,t); notifyChat(chat,'typing',meId);
+}
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
 const REACTIONS = ['❤️','😂','😮','😢','👍','🔥'];
@@ -41,17 +79,29 @@ async function initDb() {
   try { if (fs.existsSync(DATA_FILE)) db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
   console.log('Using local file storage (data.json)');
 }
-function save() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    if (pgPool) {
-      try { await pgPool.query('INSERT INTO bd_stranger_state(id,data) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET data=$1', [JSON.stringify(db)]); }
-      catch (e) { console.error('save failed', e.message); }
-    } else {
-      try { fs.writeFileSync(DATA_FILE, JSON.stringify(db)); } catch {}
-    }
-  }, 300);
+// Save coalescing (scale): the old save() reset a 300ms timer on EVERY
+// call, and /api/poll called save() every 2s per user — with many users
+// the timer was reset constantly (starvation) and then the WHOLE state
+// JSON was written to Supabase. Now: first call schedules one write
+// 1s later, later calls in that window just mark dirty; a write in
+// flight queues at most one follow-up. Worst-case loss on crash ~1s
+// of mutations (same order as before), DB writes capped at ~1/sec.
+let saveDirty = false, saving = false;
+async function flushSave() {
+  if (saving) { saveDirty = true; return; }
+  saving = true; saveDirty = false;
+  try {
+    if (pgPool) await pgPool.query('INSERT INTO bd_stranger_state(id,data) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET data=$1', [JSON.stringify(db)]);
+    else fs.writeFileSync(DATA_FILE, JSON.stringify(db));
+  } catch (e) { console.error('save failed', e.message); }
+  saving = false;
+  if (saveDirty) { saveDirty = false; saveTimer = setTimeout(flushSave, 1000); }
 }
+function save() {
+  if (saveTimer || saving) { saveDirty = true; return; }
+  saveTimer = setTimeout(() => { saveTimer = null; flushSave(); }, 1000);
+}
+for (const sig of ['SIGTERM','SIGINT']) process.on(sig, async () => { try { await flushSave(); } catch {} process.exit(0); });
 
 // ---------- helpers ----------
 const id = () => (db.seq++).toString(36) + crypto.randomBytes(4).toString('hex');
@@ -65,17 +115,41 @@ function emojiFor(username) {
 function publicUser(u) {
   return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'' };
 }
+// Lookup indexes (scale): auth/username/chat lookups were linear scans
+// over every user/chat on every request. Maps are validated on hit and
+// rebuilt on miss, so token rotation / new users stay correct.
+const tokenIndex = new Map(), usernameIndex = new Map(), chatIndex = new Map();
+function rebuildUserIndexes() {
+  tokenIndex.clear(); usernameIndex.clear();
+  for (const u of Object.values(db.users)) {
+    if (u.token) tokenIndex.set(u.token, u.id);
+    usernameIndex.set(u.username.toLowerCase(), u.id);
+  }
+}
 function auth(req) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
   if (!t) return null;
-  return Object.values(db.users).find(u => u.token === t) || null;
+  let u = db.users[tokenIndex.get(t)];
+  if (!u || u.token !== t) { rebuildUserIndexes(); u = db.users[tokenIndex.get(t)]; }
+  return (u && u.token === t) ? u : null;
+}
+function userByUsername(name) {
+  const key = String(name || '').trim().toLowerCase();
+  let u = db.users[usernameIndex.get(key)];
+  if (!u || u.username.toLowerCase() !== key) { rebuildUserIndexes(); u = db.users[usernameIndex.get(key)]; }
+  return (u && u.username.toLowerCase() === key) ? u : null;
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
 function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.favOnlineSeen=u.favOnlineSeen||null; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
-function onlineCount() { return Object.values(db.users).filter(isOnlineUser).length; }
+let onlineCache = { at: 0, n: 0 };
+function onlineCount() { // cached 2s: called by every poll + /api/active
+  if (now() - onlineCache.at < 2000) return onlineCache.n;
+  onlineCache = { at: now(), n: Object.values(db.users).filter(isOnlineUser).length };
+  return onlineCache.n;
+}
 // Admin gender breakdown: total male/female + who is online right now.
 // Online uses the exact same definition as onlineCount() (host and banned
 // excluded, seen in the last 20s) so the numbers always add up.
@@ -104,7 +178,11 @@ function chatOf(userId) {
   // Per-user leave: Next marks leftBy for the leaver only, so a favorite
   // chat stays saved (and open for the other party) without pulling the
   // leaver back in via queue/poll. /api/open clears leftBy to return.
-  return Object.values(db.chats).find(c => c.active && c.users.includes(userId) && !(c.leftBy||[]).includes(userId)) || null;
+  const cached = db.chats[chatIndex.get(userId)];
+  if (cached && cached.active && cached.users.includes(userId) && !(cached.leftBy||[]).includes(userId)) return cached;
+  const found = Object.values(db.chats).find(c => c.active && c.users.includes(userId) && !(c.leftBy||[]).includes(userId)) || null;
+  if (found) chatIndex.set(userId, found.id); else chatIndex.delete(userId);
+  return found;
 }
 function leaveChat(chat, userId){
   if(!chat) return;
@@ -156,10 +234,11 @@ function tryMatch(me, allowMismatch = false) {
     active: true, createdAt: now(), commonInterests: common, typing: {} };
   db.chats[chat.id] = chat;
   me.waiting = other.waiting = false; db.stats.matchCount=(db.stats.matchCount||0)+1;
-  save();
+  save(); notifyChat(chat,'match');
   return chat;
 }
-function chatView(chat, me) {
+function bumpRev(chat, msg) { chat.rev = (chat.rev || 0) + 1; if (msg) msg.rev = chat.rev; return msg; }
+function chatView(chat, me, sinceRev) {
   const other = db.users[chat.users.find(x => x !== me.id)];
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
   return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id), favByPartner: !chat.isHost && chat.favBy.includes(other.id),
@@ -167,7 +246,8 @@ function chatView(chat, me) {
     partner: chat.isHost ? { username: 'BD Stranger', emoji: '🤖', mood:'', bio:'' } : (chat.favorite ? { username: other.username, emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' }),
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
-    messages: chat.messages.map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'',
+    rev: chat.rev || 0, delta: sinceRev != null,
+    messages: (sinceRev != null ? chat.messages.filter(m => (m.rev || 0) > sinceRev) : chat.messages).map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'',
       replyTo: m.replyTo ? { id: m.replyTo.id, text: m.replyTo.text, mine: m.replyTo.from === me.id } : null,
       reactions: REACTIONS.map(e => { const who=(m.reactions&&m.reactions[e])||[]; return who.length?{emoji:e,count:who.length,mine:who.includes(me.id)}:null; }).filter(Boolean) })) };
 }
@@ -558,8 +638,8 @@ function startHostChat(me){
 }
 function materializeHost(chat){
   if(chat && chat.isHost && chat.pendingHost && now()>=chat.pendingHost.at){
-    chat.messages.push({id:id(),from:HOST_ID,text:chat.pendingHost.text,at:now(),readBy:[]});
-    chat.pendingHost=null; save();
+    chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text:chat.pendingHost.text,at:now(),readBy:[]}));
+    chat.pendingHost=null; save(); notifyChat(chat,'message',HOST_ID);
   }
 }
 // Clicking "find stranger": search for a human for ~HOST_WAIT_MS (2s).
@@ -667,9 +747,20 @@ function analytics(){
     mostActive:Object.entries(sentBy).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([uid,count])=>({username:db.users[uid]?.username||'?',emoji:db.users[uid]?.emoji||'',messages:count})) };
 }
 // ---------- http ----------
-function send(res, code, obj) {
+function send(req, res, code, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  // Gzip larger JSON (poll/admin) when the client accepts it. Async zlib
+  // keeps compression off the event loop's critical path.
+  if (body.length > 1024 && /gzip/.test((req && req.headers['accept-encoding']) || '')) {
+    return zlib.gzip(body, (err, gz) => {
+      if (err) { res.writeHead(code, headers); return res.end(body); }
+      headers['Content-Encoding'] = 'gzip'; headers['Content-Length'] = gz.length; headers['Vary'] = 'Accept-Encoding';
+      res.writeHead(code, headers); res.end(gz);
+    });
+  }
+  headers['Content-Length'] = Buffer.byteLength(body);
+  res.writeHead(code, headers);
   res.end(body);
 }
 function readBody(req) {
@@ -679,37 +770,54 @@ function readBody(req) {
   });
 }
 
+// Static files (scale): read once, pre-gzipped, served from memory with
+// ETag/304. HTML revalidates (no-cache) so deploys show immediately;
+// images/text cache 7 days but still revalidate via ETag after that.
+const staticCache = new Map();
+function serveStatic(req, res, file, type, cacheControl) {
+  let entry = staticCache.get(file);
+  if (!entry) {
+    const full = path.join(__dirname, 'public', file);
+    if (!fs.existsSync(full)) { res.writeHead(404); return res.end('Not found'); }
+    const data = fs.readFileSync(full);
+    entry = { data, gz: zlib.gzipSync(data, { level: 9 }),
+      etag: '"' + crypto.createHash('sha1').update(data).digest('hex').slice(0, 16) + '"' };
+    staticCache.set(file, entry);
+  }
+  const headers = { 'Content-Type': type, 'Cache-Control': cacheControl, 'ETag': entry.etag, 'Vary': 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === entry.etag) { res.writeHead(304, headers); return res.end(); }
+  const useGz = /gzip/.test(req.headers['accept-encoding'] || '') && entry.gz.length < entry.data.length;
+  const body = useGz ? entry.gz : entry.data;
+  if (useGz) headers['Content-Encoding'] = 'gzip';
+  headers['Content-Length'] = body.length;
+  res.writeHead(200, headers);
+  return res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 const server = http.createServer(async (req, res) => {
+  // CORS: static frontend may live on Cloudflare Pages (bd-stranger.pages.dev)
+  // while API stays on Render. Allow only our own origins.
+  const origin=req.headers.origin||'';
+  if(/^https:\/\/(bd-stranger\.(pages\.dev|onrender\.com)|[a-z0-9-]+\.bd-stranger\.pages\.dev)$/.test(origin)){
+    res.setHeader('Access-Control-Allow-Origin',origin);
+    res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+    res.setHeader('Vary','Origin');
+  }
+  if(req.method==='OPTIONS'){ res.writeHead(204); return res.end(); }
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
   const guidePages = ['/stranger-chat-bangladesh', '/anonymous-chat-bangladesh', '/chat-with-strangers'];
   if (p === '/' || p === '/index.html' || p === '/admin-boss' || p === '/about' || p === '/about.html' || p === '/faq' || p === '/faq.html' || guidePages.includes(p) || guidePages.includes(p.replace(/\.html$/, ''))) {
     const file = p === '/admin-boss' ? 'admin.html' : (p.startsWith('/about') ? 'about.html' : (p.startsWith('/faq') ? 'faq.html' : (guidePages.includes(p.replace(/\.html$/, '')) ? p.replace(/^\//, '').replace(/\.html$/, '') + '.html' : 'index.html')));
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(fs.readFileSync(path.join(__dirname, 'public', file)));
+    return serveStatic(req, res, file, 'text/html; charset=utf-8', 'no-cache');
   }
   if (p === '/logo.png' || p === '/favicon.png' || p === '/bg.jpg') {
-    const file = path.join(__dirname, 'public', path.basename(p));
-    if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Not found'); }
-    const data = fs.readFileSync(file);
-    res.writeHead(200, {
-      'Content-Type': p.endsWith('.jpg') ? 'image/jpeg' : 'image/png',
-      'Content-Length': data.length,
-      'Cache-Control': 'public, max-age=86400',
-    });
-    return res.end(req.method === 'HEAD' ? undefined : data);
+    return serveStatic(req, res, path.basename(p), p.endsWith('.jpg') ? 'image/jpeg' : 'image/png', 'public, max-age=604800');
   }
   if (p === '/robots.txt' || p === '/sitemap.xml' || p === '/llms.txt') {
-    const file = path.join(__dirname, 'public', path.basename(p));
-    if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Not found'); }
-    const data = fs.readFileSync(file);
-    res.writeHead(200, {
-      'Content-Type': p.endsWith('.xml') ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8',
-      'Content-Length': data.length,
-      'Cache-Control': 'public, max-age=86400',
-    });
-    return res.end(req.method === 'HEAD' ? undefined : data);
+    return serveStatic(req, res, path.basename(p), p.endsWith('.xml') ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8', 'public, max-age=86400');
   }
   if (!p.startsWith('/api/')) { res.writeHead(404); return res.end('Not found'); }
 
@@ -717,10 +825,10 @@ const server = http.createServer(async (req, res) => {
 
   // Public: header active-strangers count (null unless >1000 real active).
   if (p === '/api/active' && req.method === 'GET') {
-    return send(res, 200, { active: displayActiveCount(), announcement:(db.settings&&db.settings.announcement)||'' });
+    return send(req, res, 200, { active: displayActiveCount(), announcement:(db.settings&&db.settings.announcement)||'' });
   }
   if (p === '/api/announcement' && req.method === 'GET') {
-    return send(res, 200, { announcement:(db.settings&&db.settings.announcement)||'' });
+    return send(req, res, 200, { announcement:(db.settings&&db.settings.announcement)||'' });
   }
 
   if (p === '/api/visit' && req.method === 'POST') {
@@ -734,15 +842,15 @@ const server = http.createServer(async (req, res) => {
     const username = String(body.username || '').trim();
     const password = String(body.password || '');
     if (username.length < 3 || password.length < 4)
-      return send(res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
-    const existing = Object.values(db.users).find(u => !u.isHost && u.username.toLowerCase() === username.toLowerCase());
+      return send(req, res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
+    const foundUser = userByUsername(username); const existing = (foundUser && !foundUser.isHost) ? foundUser : null;
     if (existing) {
       // Single-form auth: same username + correct password rejoins the
       // previous account (profile fields update); wrong password is a
       // clear error, never a silent new account.
       if (hashPw(password, existing.salt) !== existing.pw)
-        return send(res, 401, { error: 'Wrong password for this username. Enter the correct password, or choose a new username.' });
-      if (existing.banned && !existing.isAdmin) return send(res, 403, { error: 'This account has been banned.' });
+        return send(req, res, 401, { error: 'Wrong password for this username. Enter the correct password, or choose a new username.' });
+      if (existing.banned && !existing.isAdmin) return send(req, res, 403, { error: 'This account has been banned.' });
       if (['male','female'].includes(body.gender)) existing.gender = body.gender;
       if (['male','female','any'].includes(body.lookingFor)) existing.lookingFor = body.lookingFor;
       if (Array.isArray(body.interests) && body.interests.length)
@@ -753,7 +861,7 @@ const server = http.createServer(async (req, res) => {
       existing.lastSeen = now(); existing.lastSource = sourceInfo(body).source;
       existing.loginCount = (existing.loginCount || 0) + 1; existing.lastLoginAt = now();
       migrate(); touchDay(existing); save();
-      return send(res, 200, { token: existing.token, me: publicUser(existing), returning: true });
+      return send(req, res, 200, { token: existing.token, me: publicUser(existing), returning: true });
     }
     const salt = crypto.randomBytes(8).toString('hex');
     const u = { id: id(), username, salt, pw: hashPw(password, salt),
@@ -764,15 +872,15 @@ const server = http.createServer(async (req, res) => {
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
-    return send(res, 200, { token: u.token, me: publicUser(u) });
+    return send(req, res, 200, { token: u.token, me: publicUser(u) });
   }
   if (p === '/api/login' && req.method === 'POST') {
-    const u = Object.values(db.users).find(x => x.username.toLowerCase() === String(body.username || '').trim().toLowerCase());
+    const u = userByUsername(body.username);
     if (!u || hashPw(String(body.password || ''), u.salt) !== u.pw)
-      return send(res, 401, { error: 'Incorrect username or password.' });
-    if (u.banned && !u.isAdmin) return send(res, 403, { error: 'This account has been banned.' });
+      return send(req, res, 401, { error: 'Incorrect username or password.' });
+    if (u.banned && !u.isAdmin) return send(req, res, 403, { error: 'This account has been banned.' });
     u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); u.lastSource=sourceInfo(body).source; u.loginCount=(u.loginCount||0)+1; u.lastLoginAt=now(); migrate(); touchDay(u); save();
-    return send(res, 200, { token: u.token, me: publicUser(u) });
+    return send(req, res, 200, { token: u.token, me: publicUser(u) });
   }
 
   if (p === '/api/admin/login' && req.method === 'POST') {
@@ -781,7 +889,7 @@ const server = http.createServer(async (req, res) => {
     const envOk = ADMIN_PASSWORD && !(db.settings && db.settings.adminPasswordChanged) && pw.length === ADMIN_PASSWORD.length &&
       crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD));
     const hashOk = admin && hashPw(pw, admin.salt) === admin.pw;
-    if (!envOk && !hashOk) return send(res, 401, { error: 'Incorrect password.' });
+    if (!envOk && !hashOk) return send(req, res, 401, { error: 'Incorrect password.' });
     if (!admin) { // env password set but no admin user yet: create owner account
       const salt = crypto.randomBytes(8).toString('hex');
       admin = { id: id(), username: 'boss', salt, pw: hashPw(pw, salt), gender: 'male', lookingFor: 'any',
@@ -791,13 +899,29 @@ const server = http.createServer(async (req, res) => {
     }
     admin.token = crypto.randomBytes(24).toString('hex');
     admin.lastSeen = now(); admin.loginCount = (admin.loginCount||0)+1; admin.lastLoginAt = now(); migrate(); touchDay(admin); save();
-    return send(res, 200, { token: admin.token, me: { username: admin.username, emoji: admin.emoji } });
+    return send(req, res, 200, { token: admin.token, me: { username: admin.username, emoji: admin.emoji } });
   }
 
   const me = auth(req);
-  if (!me) return send(res, 401, { error: 'Please log in first.' });
-  if (me.banned && !me.isAdmin) return send(res, 403, { error: 'This account has been banned.' });
+  if (!me) return send(req, res, 401, { error: 'Please log in first.' });
+  if (me.banned && !me.isAdmin) return send(req, res, 403, { error: 'This account has been banned.' });
   me.lastSeen = now(); touchDay(me);
+
+  if (p === '/api/realtime/config' && req.method === 'GET') {
+    const on = !!realtime();
+    return send(req, res, 200, on
+      ? { enabled:true, appKey:RT.key, cluster:RT.cluster, channel:rtChannel(me.id) }
+      : { enabled:false });
+  }
+  if (p === '/api/realtime/auth' && req.method === 'POST') {
+    const c = realtime();
+    if (!c) return send(req, res, 503, { error: 'Realtime is not enabled.' });
+    // A user may subscribe ONLY to their own private channel.
+    if (String(body.channel_name||'') !== rtChannel(me.id))
+      return send(req, res, 403, { error: 'Channel not allowed.' });
+    if (!body.socket_id) return send(req, res, 400, { error: 'socket_id required.' });
+    return send(req, res, 200, c.authenticateChannel(String(body.socket_id), rtChannel(me.id)));
+  }
 
   if (p === '/api/profile' && req.method === 'POST') {
     if (['male','female'].includes(body.gender)) me.gender = body.gender;
@@ -807,10 +931,10 @@ const server = http.createServer(async (req, res) => {
     if (body.mood !== undefined) me.mood = cleanMood(body.mood);
     if (body.bio !== undefined) {
       if (String(body.bio||'').trim() && blockedShare(String(body.bio)))
-        return send(res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️" });
+        return send(req, res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️" });
       me.bio = cleanBio(body.bio);
     }
-    save(); return send(res, 200, { me: publicUser(me) });
+    save(); return send(req, res, 200, { me: publicUser(me) });
   }
 
 
@@ -818,14 +942,14 @@ const server = http.createServer(async (req, res) => {
     const current = String(body.currentPassword || '');
     const next = String(body.newPassword || '');
     if (hashPw(current, me.salt) !== me.pw)
-      return send(res, 401, { error: 'Current password is wrong.' });
+      return send(req, res, 401, { error: 'Current password is wrong.' });
     if (next.length < 6)
-      return send(res, 400, { error: 'New password must be at least 6 characters.' });
+      return send(req, res, 400, { error: 'New password must be at least 6 characters.' });
     me.salt = crypto.randomBytes(8).toString('hex');
     me.pw = hashPw(next, me.salt);
     me.token = crypto.randomBytes(24).toString('hex'); // other sessions invalidated
     save();
-    return send(res, 200, { ok: true, token: me.token });
+    return send(req, res, 200, { ok: true, token: me.token });
   }
 
   if (p === '/api/queue' && req.method === 'POST') { db.stats.queueCount=(db.stats.queueCount||0)+1;
@@ -835,10 +959,10 @@ const server = http.createServer(async (req, res) => {
       chat = await queueWithHost(me); // ~2s human search, then labeled AI host
     }
     save();
-    return send(res, 200, { matched: !!chat && !chat.isHost, isHost: !!(chat && chat.isHost), chat: chat ? chatView(chat, me) : null, online: displayActiveCount() });
+    return send(req, res, 200, { matched: !!chat && !chat.isHost, isHost: !!(chat && chat.isHost), chat: chat ? chatView(chat, me) : null, online: displayActiveCount() });
   }
   if (p === '/api/queue/cancel' && req.method === 'POST') {
-    me.waiting = false; save(); return send(res, 200, { ok: true });
+    me.waiting = false; save(); return send(req, res, 200, { ok: true });
   }
 
   if (p === '/api/poll') {
@@ -865,21 +989,24 @@ const server = http.createServer(async (req, res) => {
         notifications.push({ type:'fav_online', chatId:f.chatId, username:f.username, emoji:f.emoji });
     }
     me.favOnlineSeen = nextSeen;
-    save();
-    return send(res, 200, { online: displayActiveCount(), hostOffer, me: publicUser(me),
-      chat: chat ? chatView(chat, me) : null, waiting: !!me.waiting,
+    // Plain polls only mutate lastSeen/favOnlineSeen (ephemeral) — no DB
+    // write. Match/host changes above already called save() themselves.
+    const sinceRev = (url.searchParams.get('chatId') === (chat && chat.id) && url.searchParams.get('rev') != null)
+      ? Number(url.searchParams.get('rev')) : null;
+    return send(req, res, 200, { online: displayActiveCount(), hostOffer, me: publicUser(me),
+      chat: chat ? chatView(chat, me, sinceRev) : null, waiting: !!me.waiting,
       favorites: favs, notifications, announcement:(db.settings&&db.settings.announcement)||'' });
   }
 
   if (p === '/api/host/start' && req.method === 'POST') {
     const chat = startHostChat(me);
-    if (!chat) return send(res, 400, { error: (db.settings&&db.settings.hostEnabled===false)?'Host is turned off.':'You are already in a chat.' });
+    if (!chat) return send(req, res, 400, { error: (db.settings&&db.settings.hostEnabled===false)?'Host is turned off.':'You are already in a chat.' });
     me.waiting = true; save();
-    return send(res, 200, { chat: chatView(chat, me) });
+    return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/open' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || chat.archived || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || chat.archived || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
     // Returning to a favorite: leave whatever chat is current first so
     // chatOf/poll point at this one, then clear my leave mark.
     for (const c of Object.values(db.chats))
@@ -887,106 +1014,108 @@ const server = http.createServer(async (req, res) => {
         { if (c.isHost) archiveChat(c); else leaveChat(c, me.id); }
     chat.leftBy = (chat.leftBy||[]).filter(u => u !== me.id);
     chat.active = true; me.waiting = false; save();
-    return send(res, 200, { chat: chatView(chat, me) });
+    return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/message' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
     const text = String(body.text || '').trim().slice(0, 2000);
-    if (!text) return send(res, 400, { error: 'Message cannot be empty.' });
+    if (!text) return send(req, res, 400, { error: 'Message cannot be empty.' });
     if (blockedShare(text))
-      return send(res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️", code: 'blocked_share' });
+      return send(req, res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️", code: 'blocked_share' });
     const replySrc = body.replyToId ? chat.messages.find(m => m.id === body.replyToId) : null;
-    chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
-      replyTo: replySrc ? { id: replySrc.id, text: replySrc.text.slice(0,200), from: replySrc.from } : null });
+    chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
+      replyTo: replySrc ? { id: replySrc.id, text: replySrc.text.slice(0,200), from: replySrc.from } : null }));
     chat.active = true;
-    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; }
-    save();
-    return send(res, 200, { chat: chatView(chat, me) });
+    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; setTimeout(()=>materializeHost(chat),1250); }
+    save(); notifyChat(chat,'message',me.id);
+    return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/react' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
     const msg = chat.messages.find(m => m.id === body.messageId);
-    if (!msg) return send(res, 404, { error: 'Message not found.' });
+    if (!msg) return send(req, res, 404, { error: 'Message not found.' });
     const emoji = String(body.emoji || '');
-    if (!REACTIONS.includes(emoji)) return send(res, 400, { error: 'Unknown reaction.' });
+    if (!REACTIONS.includes(emoji)) return send(req, res, 400, { error: 'Unknown reaction.' });
     msg.reactions = msg.reactions || {};
     const who = msg.reactions[emoji] = msg.reactions[emoji] || [];
     const i = who.indexOf(me.id);
     if (i >= 0) who.splice(i, 1); else who.push(me.id);
     if (!who.length) delete msg.reactions[emoji];
-    save();
-    return send(res, 200, { chat: chatView(chat, me) });
+    bumpRev(chat, msg);
+    save(); notifyChat(chat,'reaction',me.id);
+    return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/icebreaker' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
     const kind = ['fun','truth','dare'].includes(body.kind) ? body.kind : 'fun';
     const label = kind === 'truth' ? '🎲 Truth: ' : kind === 'dare' ? '🎲 ' : '🎲 Fun question: ';
     const text = label + pick(ICEBREAKERS[kind]);
-    chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {}, kind: 'icebreaker' });
-    chat.active = true;
-    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; }
+    chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {}, kind: 'icebreaker' }));
+    chat.active = true; notifyChat(chat,'message',me.id);
+    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; setTimeout(()=>materializeHost(chat),1250); }
     save();
-    return send(res, 200, { chat: chatView(chat, me) });
+    return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/typing' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (chat && chat.users.includes(me.id)) { chat.typing[me.id] = now(); }
-    return send(res, 200, { ok: true });
+    if (chat && chat.users.includes(me.id)) { chat.typing[me.id] = now(); notifyTyping(chat,me.id); }
+    return send(req, res, 200, { ok: true });
   }
   if (p === '/api/favorite' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
-    if (chat.isHost) return send(res, 400, { error: 'Favorites are for people you chat with ❤️' });
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
+    if (chat.isHost) return send(req, res, 400, { error: 'Favorites are for people you chat with ❤️' });
     if (!chat.favBy.includes(me.id)) { chat.favBy.push(me.id); db.stats.favoriteTaps=(db.stats.favoriteTaps||0)+1; }
     if (chat.users.every(u => chat.favBy.includes(u))) chat.favorite = true;
-    save();
-    return send(res, 200, { mutual: chat.favorite, chat: chatView(chat, me) });
+    bumpRev(chat);
+    save(); notifyChat(chat,'favorite',me.id);
+    return send(req, res, 200, { mutual: chat.favorite, chat: chatView(chat, me) });
   }
   if (p === '/api/unpair' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
     const otherId = chat.users.find(x => x !== me.id);
     const other = db.users[otherId];
     if (!me.unpaired.includes(otherId)) me.unpaired.push(otherId);
     if (other && !other.unpaired.includes(me.id)) other.unpaired.push(me.id);
-    archiveChat(chat); chat.favorite=false; save();
-    return send(res, 200, { ok: true });
+    archiveChat(chat); chat.favorite=false; save(); notifyChat(chat,'ended',me.id);
+    return send(req, res, 200, { ok: true });
   }
   if (p === '/api/next' && req.method === 'POST') { db.stats.nextCount=(db.stats.nextCount||0)+1;
     const chat = db.chats[body.chatId];
     if (chat && chat.users.includes(me.id) && chat.isHost) { archiveChat(chat); }
-    else if (chat && chat.users.includes(me.id)) { leaveChat(chat, me.id); } // favorite stays saved in list
+    else if (chat && chat.users.includes(me.id)) { leaveChat(chat, me.id); notifyChat(chat,'left',me.id); } // favorite stays saved in list
     const next = await queueWithHost(me); save(); // ~2s human search, then labeled AI host
-    return send(res, 200, { matched: !!next && !next.isHost, isHost: !!(next && next.isHost), chat: next ? chatView(next, me) : null });
+    return send(req, res, 200, { matched: !!next && !next.isHost, isHost: !!(next && next.isHost), chat: next ? chatView(next, me) : null });
   }
   if (p === '/api/block' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
     const otherId = chat.users.find(x => x !== me.id);
     if (!me.blocked.includes(otherId)) me.blocked.push(otherId);
-    archiveChat(chat); chat.favorite=false; save();
-    return send(res, 200, { ok: true });
+    archiveChat(chat); chat.favorite=false; save(); notifyChat(chat,'ended',me.id);
+    return send(req, res, 200, { ok: true });
   }
   if (p === '/api/report' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
     db.reports.push({ id: id(), chatId: chat.id, by: me.username,
       against: db.users[chat.users.find(x => x !== me.id)].username,
       reason: String(body.reason || '').slice(0, 500), at: now(), status:'open',
       snapshot: chat.messages.slice(-50).map(m => ({ from: db.users[m.from].username, text: m.text, at: m.at })) });
-    save(); return send(res, 200, { ok: true });
+    save(); return send(req, res, 200, { ok: true });
   }
   // --- admin ---
   if (p.startsWith('/api/admin/')) {
-    if (!me.isAdmin) return send(res, 403, { error: 'Admin only.' });
+    if (!me.isAdmin) return send(req, res, 403, { error: 'Admin only.' });
     if (p === '/api/admin/overview') {
       Object.values(db.chats).forEach(c=>materializeHost(c));
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const chats = Object.values(db.chats);
-      return send(res, 200, {
+      return send(req, res, 200, {
         stats: { users: Object.values(db.users).filter(u=>!u.isHost).length, online: onlineCount(),
           gender: genderBreakdown(),
           chats: chats.length, messages: chats.reduce((n, c) => n + c.messages.length, 0),
@@ -1005,9 +1134,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/admin/chat') {
       const chat = db.chats[url.searchParams.get('id')];
-      if (!chat) return send(res, 404, { error: 'Chat not found.' });
+      if (!chat) return send(req, res, 404, { error: 'Chat not found.' });
       materializeHost(chat);
-      return send(res, 200, { users: chat.users.map(x => db.users[x]?.username || 'BD Stranger'),
+      return send(req, res, 200, { users: chat.users.map(x => db.users[x]?.username || 'BD Stranger'),
         messages: chat.messages.map(m => ({ from: db.users[m.from]?.username || 'BD Stranger', text: m.text, at: m.at })) });
     }
     if (p === '/api/admin/ban' && req.method === 'POST') {
@@ -1032,28 +1161,28 @@ const server = http.createServer(async (req, res) => {
         current.length === ADMIN_PASSWORD.length &&
         crypto.timingSafeEqual(Buffer.from(current), Buffer.from(ADMIN_PASSWORD));
       if (!envOk && hashPw(current, me.salt) !== me.pw)
-        return send(res, 401, { error: 'Current password is wrong.' });
+        return send(req, res, 401, { error: 'Current password is wrong.' });
       if (next.length < 6)
-        return send(res, 400, { error: 'New password must be at least 6 characters.' });
+        return send(req, res, 400, { error: 'New password must be at least 6 characters.' });
       me.salt = crypto.randomBytes(8).toString('hex');
       me.pw = hashPw(next, me.salt);
       me.token = crypto.randomBytes(24).toString('hex'); // other admin sessions invalidated
       db.settings = db.settings || {}; db.settings.adminPasswordChanged = true;
       save();
-      return send(res, 200, { ok: true, token: me.token });
+      return send(req, res, 200, { ok: true, token: me.token });
     }
     if (p === '/api/admin/reset-user-password' && req.method === 'POST') {
       const target = db.users[body.userId];
-      if (!target || target.isHost) return send(res, 404, { error: 'User not found.' });
-      if (target.isAdmin) return send(res, 400, { error: 'Use Controls → Change admin password for the admin account.' });
+      if (!target || target.isHost) return send(req, res, 404, { error: 'User not found.' });
+      if (target.isAdmin) return send(req, res, 400, { error: 'Use Controls → Change admin password for the admin account.' });
       const next = String(body.newPassword || '');
       if (next.length < 6)
-        return send(res, 400, { error: 'New password must be at least 6 characters.' });
+        return send(req, res, 400, { error: 'New password must be at least 6 characters.' });
       target.salt = crypto.randomBytes(8).toString('hex');
       target.pw = hashPw(next, target.salt);
       target.token = crypto.randomBytes(24).toString('hex'); // user sessions invalidated
       save();
-      return send(res, 200, { ok: true, username: target.username });
+      return send(req, res, 200, { ok: true, username: target.username });
     }
     if (p === '/api/admin/settings' && req.method === 'POST') {
       if(body.hostEnabled!==undefined)db.settings.hostEnabled=!!body.hostEnabled;
@@ -1076,7 +1205,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  return send(res, 404, { error: 'Not found' });
+  return send(req, res, 404, { error: 'Not found' });
 });
 
 initDb().then(() => server.listen(PORT, () => console.log('BD Stranger running on port', PORT)));
