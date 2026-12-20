@@ -12,7 +12,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 
 // ---------- state ----------
-let db = { users: {}, chats: {}, reports: [], signals: [], seq: 1 };
+let db = { users: {}, chats: {}, reports: [], signals: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
 const DATA_FILE = path.join(__dirname, 'data.json');
 let pgPool = null, saveTimer = null;
 
@@ -63,9 +63,14 @@ function auth(req) {
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
-function migrate(){ ensureHost(); for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.signals=db.signals||[]; }
+function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.reports.forEach(r=>r.status=r.status||'open'); db.signals=db.signals||[]; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
-function onlineCount() { return Object.values(db.users).filter(u => !u.isHost && now() - u.lastSeen < 20000).length; }
+function onlineCount() { return Object.values(db.users).filter(u => !u.isHost && !u.banned && now() - u.lastSeen < 20000).length; }
+// Public header count: real active strangers only, and only once strictly
+// above 1000. At 1000 or below the public API returns null so the header
+// shows nothing (no fake/rounded-up number, exact low count not exposed).
+const ACTIVE_DISPLAY_THRESHOLD = 1000;
+function displayActiveCount() { const n = onlineCount(); return n > ACTIVE_DISPLAY_THRESHOLD ? n : null; }
 function chatOf(userId) {
   return Object.values(db.chats).find(c => c.active && c.users.includes(userId)) || null;
 }
@@ -92,7 +97,7 @@ function bannedPair(a, b) {
 }
 function tryMatch(me) {
   const waiting = Object.values(db.users).filter(u =>
-    u.id !== me.id && u.waiting && now() - u.lastSeen < 20000 &&
+    u.id !== me.id && !u.banned && u.waiting && now() - u.lastSeen < 20000 &&
     compatible(me, u) && !bannedPair(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
   if (!waiting.length) return null;
   waiting.sort((x, y) => {
@@ -105,7 +110,7 @@ function tryMatch(me) {
   const chat = { id: id(), users: [me.id, other.id], messages: [], favBy: [], favorite: false,
     active: true, createdAt: now(), commonInterests: common, typing: {} };
   db.chats[chat.id] = chat;
-  me.waiting = other.waiting = false;
+  me.waiting = other.waiting = false; db.stats.matchCount=(db.stats.matchCount||0)+1;
   save();
   return chat;
 }
@@ -444,6 +449,7 @@ function hostReply(me, chat, text){
 function hostReplyEn(me, chat, text){ return hostReply(me, chat, text); }
 
 function startHostChat(me){
+  if(db.settings && db.settings.hostEnabled===false) return null;
   let chat = chatOf(me.id);
   if (chat && chat.isHost) return chat;
   if (chat) return null;
@@ -451,7 +457,7 @@ function startHostChat(me){
     text:'Hi' }],
     favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
     commonInterests: me.interests||[], typing: {}, pendingHost: null };
-  db.chats[chat.id]=chat; save();
+  db.chats[chat.id]=chat; db.stats.hostChatCount=(db.stats.hostChatCount||0)+1; save();
   return chat;
 }
 function materializeHost(chat){
@@ -502,7 +508,21 @@ function analytics(){
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([word,count])=>({word,count}));
   const interests={}; users.forEach(u=>(u.interests||[]).forEach(i=>interests[i]=(interests[i]||0)+1));
   const sentBy={}; msgs.forEach(m=>sentBy[m.from]=(sentBy[m.from]||0)+1);
-  return { today, newToday:users.filter(u=>dayKey(u.createdAt)===today).length,
+  const humanChats=chats, hostChats=Object.values(db.chats).filter(c=>c.isHost);
+  const durations=humanChats.filter(c=>c.messages.length>1).map(c=>(c.messages[c.messages.length-1].at-c.messages[0].at)/60000);
+  const cohort1=users.filter(u=>now()-u.createdAt>=86400e3), cohort7=users.filter(u=>now()-u.createdAt>=7*86400e3);
+  const ret=(cohort,d)=>cohort.length?Math.round(cohort.filter(u=>(u.loginDays||[]).includes(dayKey(u.createdAt+d*86400e3))).length/cohort.length*100):0;
+  const pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
+  return { retention:{d1:ret(cohort1,1),d1Cohort:cohort1.length,d7:ret(cohort7,7),d7Cohort:cohort7.length},
+    avgChatMessages:humanChats.length?Math.round(msgs.length/humanChats.length*10)/10:0,
+    avgChatDurationMin:durations.length?Math.round(durations.reduce((a,b)=>a+b,0)/durations.length*10)/10:0,
+    humanChats:humanChats.length, hostChats:hostChats.length,
+    nextCount:db.stats.nextCount||0, nextRate:pct(db.stats.nextCount||0,Math.max(1,(db.stats.queueCount||0)+(db.stats.nextCount||0))),
+    favoritePairs:humanChats.filter(c=>c.favorite).length, favoriteRate:pct(humanChats.filter(c=>c.favorite).length,humanChats.length),
+    matchCount:db.stats.matchCount||0, queueCount:db.stats.queueCount||0,
+    reportsTotal:db.reports.length, reportsOpen:db.reports.filter(r=>(r.status||'open')==='open').length,
+    bannedUsers:users.filter(u=>u.banned).length,
+    today, newToday:users.filter(u=>dayKey(u.createdAt)===today).length,
     returningToday:users.filter(u=>dayKey(u.createdAt)!==today&&(u.loginDays||[]).includes(today)).length,
     activeToday:users.filter(u=>(u.loginDays||[]).includes(today)).length,
     messagesToday:msgs.filter(m=>dayKey(m.at)===today).length,
@@ -551,6 +571,14 @@ const server = http.createServer(async (req, res) => {
 
   const body = req.method === 'POST' ? await readBody(req) : {};
 
+  // Public: header active-strangers count (null unless >1000 real active).
+  if (p === '/api/active' && req.method === 'GET') {
+    return send(res, 200, { active: displayActiveCount(), announcement:(db.settings&&db.settings.announcement)||'' });
+  }
+  if (p === '/api/announcement' && req.method === 'GET') {
+    return send(res, 200, { announcement:(db.settings&&db.settings.announcement)||'' });
+  }
+
   // --- auth ---
   if (p === '/api/register' && req.method === 'POST') {
     const username = String(body.username || '').trim();
@@ -573,6 +601,7 @@ const server = http.createServer(async (req, res) => {
     const u = Object.values(db.users).find(x => x.username.toLowerCase() === String(body.username || '').trim().toLowerCase());
     if (!u || hashPw(String(body.password || ''), u.salt) !== u.pw)
       return send(res, 401, { error: 'Incorrect username or password.' });
+    if (u.banned && !u.isAdmin) return send(res, 403, { error: 'This account has been banned.' });
     u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); u.loginCount=(u.loginCount||0)+1; u.lastLoginAt=now(); migrate(); touchDay(u); save();
     return send(res, 200, { token: u.token, me: publicUser(u) });
   }
@@ -598,6 +627,7 @@ const server = http.createServer(async (req, res) => {
 
   const me = auth(req);
   if (!me) return send(res, 401, { error: 'Please log in first.' });
+  if (me.banned && !me.isAdmin) return send(res, 403, { error: 'This account has been banned.' });
   me.lastSeen = now(); touchDay(me);
 
   if (p === '/api/profile' && req.method === 'POST') {
@@ -609,14 +639,14 @@ const server = http.createServer(async (req, res) => {
   }
 
 
-  if (p === '/api/queue' && req.method === 'POST') {
+  if (p === '/api/queue' && req.method === 'POST') { db.stats.queueCount=(db.stats.queueCount||0)+1;
     let chat = chatOf(me.id);
     if (!chat || chat.isHost) {
       if (chat && chat.isHost) archiveChat(chat); // fresh search; keep history for admin
       chat = await queueWithHost(me); // ~2s human search, then labeled AI host
     }
     save();
-    return send(res, 200, { matched: !!chat && !chat.isHost, isHost: !!(chat && chat.isHost), chat: chat ? chatView(chat, me) : null, online: onlineCount() });
+    return send(res, 200, { matched: !!chat && !chat.isHost, isHost: !!(chat && chat.isHost), chat: chat ? chatView(chat, me) : null, online: displayActiveCount() });
   }
   if (p === '/api/queue/cancel' && req.method === 'POST') {
     me.waiting = false; save(); return send(res, 200, { ok: true });
@@ -634,14 +664,14 @@ const server = http.createServer(async (req, res) => {
     const signals = db.signals.filter(s => s.to === me.id);
     db.signals = db.signals.filter(s => s.to !== me.id && now() - s.at < 60000);
     save();
-    return send(res, 200, { online: onlineCount(), hostOffer, me: publicUser(me),
+    return send(res, 200, { online: displayActiveCount(), hostOffer, me: publicUser(me),
       chat: chat ? chatView(chat, me) : null, waiting: !!me.waiting,
-      favorites: favoritesOf(me.id), signals });
+      favorites: favoritesOf(me.id), signals, announcement:(db.settings&&db.settings.announcement)||'' });
   }
 
   if (p === '/api/host/start' && req.method === 'POST') {
     const chat = startHostChat(me);
-    if (!chat) return send(res, 400, { error: 'You are already in a chat.' });
+    if (!chat) return send(res, 400, { error: (db.settings&&db.settings.hostEnabled===false)?'Host is turned off.':'You are already in a chat.' });
     me.waiting = true; save();
     return send(res, 200, { chat: chatView(chat, me) });
   }
@@ -673,7 +703,7 @@ const server = http.createServer(async (req, res) => {
     const chat = db.chats[body.chatId];
     if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     if (chat.isHost) return send(res, 400, { error: 'Favorites are for people you chat with ❤️' });
-    if (!chat.favBy.includes(me.id)) chat.favBy.push(me.id);
+    if (!chat.favBy.includes(me.id)) { chat.favBy.push(me.id); db.stats.favoriteTaps=(db.stats.favoriteTaps||0)+1; }
     if (chat.users.every(u => chat.favBy.includes(u))) chat.favorite = true;
     save();
     return send(res, 200, { mutual: chat.favorite, chat: chatView(chat, me) });
@@ -688,7 +718,7 @@ const server = http.createServer(async (req, res) => {
     archiveChat(chat); chat.favorite=false; save();
     return send(res, 200, { ok: true });
   }
-  if (p === '/api/next' && req.method === 'POST') {
+  if (p === '/api/next' && req.method === 'POST') { db.stats.nextCount=(db.stats.nextCount||0)+1;
     const chat = db.chats[body.chatId];
     if (chat && chat.users.includes(me.id) && chat.isHost) { archiveChat(chat); }
     else if (chat && chat.users.includes(me.id) && !chat.favorite) { chat.active = false; }
@@ -708,7 +738,7 @@ const server = http.createServer(async (req, res) => {
     if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     db.reports.push({ id: id(), chatId: chat.id, by: me.username,
       against: db.users[chat.users.find(x => x !== me.id)].username,
-      reason: String(body.reason || '').slice(0, 500), at: now(),
+      reason: String(body.reason || '').slice(0, 500), at: now(), status:'open',
       snapshot: chat.messages.slice(-50).map(m => ({ from: db.users[m.from].username, text: m.text, at: m.at })) });
     save(); return send(res, 200, { ok: true });
   }
@@ -733,10 +763,10 @@ const server = http.createServer(async (req, res) => {
           reports: db.reports.length,
           newToday: Object.values(db.users).filter(u => u.createdAt >= today.getTime()).length,
           favoritePairs: chats.filter(c => c.favorite).length,
-          waiting: Object.values(db.users).filter(u => u.waiting).length },
-        users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
+          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(u=>!u.isHost&&now()-u.lastSeen<20000).map(u=>({username:u.username,emoji:u.emoji,banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
+        users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
-          chatId: c.id, favorite: c.favorite, createdAt: c.createdAt,
+          chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
           messageCount: c.messages.length,
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })),
@@ -749,6 +779,39 @@ const server = http.createServer(async (req, res) => {
       materializeHost(chat);
       return send(res, 200, { users: chat.users.map(x => db.users[x]?.username || 'BD Stranger'),
         messages: chat.messages.map(m => ({ from: db.users[m.from]?.username || 'BD Stranger', text: m.text, at: m.at })) });
+    }
+    if (p === '/api/admin/ban' && req.method === 'POST') {
+      const u = db.users[body.userId] || Object.values(db.users).find(x=>x.username.toLowerCase()===String(body.username||'').toLowerCase());
+      if (!u || u.isHost) return send(res,404,{error:'User not found.'});
+      if (u.isAdmin) return send(res,400,{error:'Admin cannot be banned.'});
+      u.banned = body.banned!==false; if(u.banned){u.waiting=false; const c=chatOf(u.id); if(c)archiveChat(c);}
+      save(); return send(res,200,{ok:true,username:u.username,banned:u.banned});
+    }
+    if (p === '/api/admin/report-action' && req.method === 'POST') {
+      const r=db.reports.find(x=>x.id===body.id); if(!r) return send(res,404,{error:'Report not found.'});
+      const act=String(body.action||'');
+      if(act==='resolve')r.status='resolved'; else if(act==='dismiss')r.status='dismissed'; else if(act==='reopen')r.status='open';
+      else if(act==='ban'){ const u=Object.values(db.users).find(x=>x.username===r.against); if(u&&!u.isAdmin&&!u.isHost){u.banned=true;u.waiting=false;const c=chatOf(u.id);if(c)archiveChat(c);} r.status='resolved'; }
+      else return send(res,400,{error:'Unknown action.'});
+      r.actionAt=now(); save(); return send(res,200,{ok:true,status:r.status});
+    }
+    if (p === '/api/admin/settings' && req.method === 'POST') {
+      if(body.hostEnabled!==undefined)db.settings.hostEnabled=!!body.hostEnabled;
+      if(body.announcement!==undefined)db.settings.announcement=String(body.announcement||'').slice(0,300);
+      save(); return send(res,200,{ok:true,settings:db.settings});
+    }
+    if (p === '/api/admin/export' && req.method === 'GET') {
+      const type=url.searchParams.get('type')||'users';
+      const csv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+      let rows=[];
+      if(type==='users')rows=[['username','gender','lookingFor','interests','createdAt','lastSeen','loginCount','activeDays','banned'],...Object.values(db.users).filter(u=>!u.isHost).map(u=>[u.username,u.gender,u.lookingFor,(u.interests||[]).join('|'),new Date(u.createdAt).toISOString(),new Date(u.lastSeen).toISOString(),u.loginCount||0,(u.loginDays||[]).length,u.banned?'yes':'no'])];
+      else if(type==='chats')rows=[['chatId','users','isHost','favorite','active','createdAt','messageCount','lastMessage'],...Object.values(db.chats).map(c=>[c.id,c.users.map(x=>db.users[x]?.username||'').join(' / '),c.isHost?'yes':'no',c.favorite?'yes':'no',c.active?'yes':'no',new Date(c.createdAt).toISOString(),c.messages.length,c.messages.length?c.messages[c.messages.length-1].text:''])];
+      else if(type==='reports')rows=[['id','by','against','reason','status','at'],...db.reports.map(r=>[r.id,r.by,r.against,r.reason,r.status||'open',new Date(r.at).toISOString()])];
+      else if(type==='analytics'){const a=analytics();rows=[['metric','value'],...Object.entries(a).filter(([,v])=>typeof v!=='object').map(([k,v])=>[k,v]),['retentionD1',a.retention.d1],['retentionD7',a.retention.d7]];}
+      else return send(res,400,{error:'Unknown export type.'});
+      const bodyCsv=rows.map(r=>r.map(csv).join(',')).join('\n');
+      res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="bd-stranger-'+type+'.csv"'});
+      return res.end(bodyCsv);
     }
   }
 
