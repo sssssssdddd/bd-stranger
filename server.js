@@ -406,7 +406,9 @@ function hostTopicOf(t, lang){
 
 function hostReply(me, chat, text){
   const raw=String(text||'').trim();
-  const lang=hostLang(raw);
+  let lang=hostLang(raw);
+  const _st0=chat.hostState||{};
+  if(lang==='en' && _st0.lang && /^[?？!\s.।…]+$/.test(raw)) lang=_st0.lang;
   const t=' '+raw.toLowerCase().replace(/[?!.,।…]+/g,' ')+' ';
   const has=(...ws)=>ws.some(w=>t.includes(w));
   const st=chat.hostState=chat.hostState||{topic:null,last:null,turns:0};
@@ -428,7 +430,7 @@ function hostReply(me, chat, text){
     { intent='age'; r={bn:'একটা কথা পরিষ্কার বলি — BD Stranger শুধু ১৮ বা তার বেশি বয়সীদের জন্য। 🙏',
       bl:'Ekta kotha clear boli — BD Stranger shudhu 18 ba tar beshi boyoshider jonno. 🙏',
       en:'Just to be clear — BD Stranger is only for people 18 or older. 🙏'}[lang]; }
-  else if(has('নম্বর দাও','নাম্বার দাও','ফোন নম্বর','ফোন নাম্বার','মোবাইল নাম্বার','মোবাইল নম্বর','number dao','namber dao','whatsapp','হোয়াটসঅ্যাপ','facebook id','ফেসবুক আইডি','ঠিকানা দাও','বাসা কোথায়','basha kothay','where do you live','your number','phone number','email dao'))
+  else if(has('নম্বর দাও','নাম্বার দাও','ফোন নম্বর','ফোন নাম্বার','মোবাইল নাম্বার','মোবাইল নম্বর','number dao','namber dao','whatsapp','হোয়াটসঅ্যাপ','facebook id','ফেসবুক আইডি','ঠিকানা দাও','basha dao','address dao','your number','phone number','email dao'))
     { intent='personal'; r=F({bn:['আমার নম্বর-ঠিকানা কিছুই নেই 😄 তুমিও নিজের ব্যক্তিগত তথ্য এখানে দিও না, কেমন?','এসব এখানে না দেওয়াই ভালো। বরং আড্ডা দিই — আজ দিন কেমন গেলো?'],
       bl:['Amar number-thikana kichui nei 😄 Tumio nijer personal info ekhane dio na, kemon?','Eshob ekhane na dewai valo. Borong adda di — ajke din kemon gelo?'],
       en:["I don't have a number or address 😄 And please don't share your personal info here either.","Better not to share those here. Let's chat instead — how was your day?"]}[lang]); }
@@ -441,6 +443,22 @@ function hostReply(me, chat, text){
       bl:['Soja boli — ami manush noi, ami BD Stranger er host 🤖 Manush ele Next chepe tar sathe kotha bolte parbe. Totokkhon adda choluk?','Ami ei site er host, manush noi. Manush stranger ele take peye jabe. Apatoto bolo, kemon acho?','Manush noi ami — ei site er host. Manush ele Next chepe peye jabe. Totokkhon ami achi 😊'],
       en:["Straight answer — I'm not human, I host BD Stranger 🤖 When a person comes online, tap Next to chat with them. Shall we chat meanwhile?",'I host this site, I am not a person. A human stranger will show up soon — meanwhile, how are you?','Not human — I host this site. Tap Next when a person arrives. Until then, I am here 😊']}[lang]); }
 
+  else if(/^[?？!\s.।…]+$/.test(raw) || has('বুঝলাম না','বুঝি নাই','বুঝিনি','মানে কি','মানে কী','কি বললা','কী বললা','কি বললে','কী বললে','bujhlam na','bujhi nai','mane ki','ki bolla','what do you mean','did not understand',"don't understand",'dont understand'))
+    { intent='confused'; st.confused=(st.confused||0)+1;
+      const prev=st.pendingQ||'';
+      if(prev && /কোথায়|কোথা|বাসা|বাড়ি|kothay|basha|where/.test(prev))
+        r={bn:'সরি সরি, সোজা করে বলি — আমার বাসা-ঠিকানা নেই, আমি অনলাইনেই থাকি, এই সাইটেই 😄 এবার বুঝলে তো?',
+           bl:'Sorry sorry, soja kore boli — amar basha-thikana nei, ami online ei thaki, ei site ei 😄 Ebar bujhle to?',
+           en:'Sorry, let me say it simply — I have no home or address, I live online right here on this site 😄 Clear now?'}[lang];
+      else if(st.confused>=2)
+        r={bn:'আচ্ছা, ওই কথা বাদ 😄 সহজ করে বলি — আমি এই সাইটের হোস্ট, তোমার সঙ্গে আড্ডা দিচ্ছি। আজ দিন কেমন গেলো বলো তো?',
+           bl:'Accha, oi kotha bad 😄 Sohoj kore boli — ami ei site er host, tomar sathe adda dicchi. Ajke din kemon gelo bolo to?',
+           en:'Okay, forget that 😄 Simply put — I host this site and I am chatting with you. How was your day?'}[lang];
+      else
+        r={bn:'সরি, ঘুরিয়ে বলে ফেলেছি 😅 সোজা বলি — আমি এই সাইটের হোস্ট, মানুষ এলে Next চাপলেই তার সঙ্গে কথা হবে। ততক্ষণ আমার সঙ্গে আড্ডা দাও, কেমন?',
+           bl:'Sorry, ghuriye bole felechi 😅 Soja boli — ami ei site er host, manush ele Next chaplei tar sathe kotha hobe. Totokkhon amar sathe adda dao, kemon?',
+           en:'Sorry, that came out confusing 😅 Simply put — I host this site, and when a person arrives, tap Next to chat with them. Chat with me meanwhile, okay?'}[lang];
+      st.pendingQ=null; }
   else if(has('আসসালামু','assalamu','ওয়ালাইকুম'))
     { intent='salam'; r=F({bn:['ওয়ালাইকুম আসসালাম 😊 কেমন আছো?','ওয়ালাইকুম আসসালাম! আজ দিন কেমন যাচ্ছে?'],
       bl:['Walaikum assalam 😊 Kemon acho?','Walaikum assalam! Ajke din kemon jacche?'],
@@ -457,10 +475,10 @@ function hostReply(me, chat, text){
     { intent='hostage'; r=F({bn:['আমার বয়স নেই 😄 আমি এই সাইটের হোস্ট। তুমি বরং বলো, আজ দিন কেমন গেলো?','হোস্টের আবার বয়স কী! আড্ডায় ফিরি — এখন কী করছো?'],
       bl:['Amar boyos nei 😄 Ami ei site er host. Tumi borong bolo, ajke din kemon gelo?','Host er abar boyos ki! Adday firi — ekhon ki korcho?'],
       en:["I don't have an age 😄 I host this site. Tell me instead, how was your day?",'Hosts do not have ages! Back to chatting — what are you doing now?']}[lang]); }
-  else if(has('কোথায় থাকো','কোথাকার','ঢাকায় থাকো','ঢাকার নাকি','kothay thako','kothakar','dhakay thako','where are you from','where do you come from'))
-    { intent='hostplace'; r=F({bn:['আমি অনলাইনেই থাকি, এই সাইটেই 😄 আমার বাসা-ঠিকানা নেই। তুমি কোন এলাকা থেকে আড্ডা দিচ্ছো, সেটা অবশ্য নিজের তথ্য না দিলেই ভালো।','আমার থাকার জায়গা বলতে এই BD Stranger-ই। বরং আড্ডা দিই — আজ কী করলে?'],
-      bl:['Ami online ei thaki, ei site ei 😄 Amar basha-thikana nei. Borong adda di — ajke ki korle?','Amar thakar jayga bolte ei BD Stranger ei. Bolo to, ekhon ki korcho?'],
-      en:["I live online, right here on this site 😄 I have no home or address. Let's chat instead — what did you do today?",'This site is my home. Tell me, what are you doing now?']}[lang]); }
+  else if(has('কোথায় থাকো','কোথাকার','ঢাকায় থাকো','ঢাকার নাকি','কোন এলাকায় থাকো','কোন জায়গায় থাকো','কোন শহরে থাকো','কোথা থেকে','তোমার বাসা কোথায়','তোমার বাড়ি কোথায়','বাসা কোথায় তোমার','kothay thako','kothakar','dhakay thako','koi thako','kon jaygay thako','kon elakay thako','tomar basha kothay','tomar bari kothay','where are you from','where do you come from','where do you live','which city'))
+    { intent='hostplace'; r=F({bn:['সোজা উত্তর — আমার বাসা-ঠিকানা নেই, আমি অনলাইনেই থাকি, এই BD Stranger সাইটেই 😄','আমি কোনো এলাকায় থাকি না, আমি এই সাইটের হোস্ট — আমার জায়গা এই চ্যাটটাই।'],
+      bl:['Soja uttor — amar basha-thikana nei, ami online ei thaki, ei BD Stranger site ei 😄','Ami kono elakay thaki na, ami ei site er host — amar jayga ei chat tai.'],
+      en:["Straight answer — I have no home or address, I live online right here on BD Stranger 😄",'I do not live in any area, I host this site — this chat is my place.']}[lang]); }
   else if(has('দেখা করবে','দেখা করবা','দেখা করা যাবে','দেখা করতে চাই','dekha korbe','dekha korte chai','meet me','meet korbe'))
     { intent='meet'; r=F({bn:['না, দেখা করা যাবে না — আমি শুধু এখানে চ্যাটেই আছি। আর অপরিচিত কারো সঙ্গে দেখা করার ব্যাপারে তুমিও সাবধানে থেকো, কেমন?','দেখা হওয়ার সুযোগ নেই, আমি হোস্ট মাত্র। এখানেই আড্ডা দিই বরং 😊'],
       bl:['Na, dekha kora jabe na — ami shudhu ekhane chat ei achi. Ar oporichito karor sathe dekha korar bepare tumio sabdhane theko, kemon?','Dekha howar sujog nei, ami host matro. Ekhanei adda di borong 😊'],
@@ -586,7 +604,11 @@ function hostReply(me, chat, text){
     const topic=hostTopicOf(t,lang);
     if(topic){
       intent='topic:'+topic; const prevTopic=st.topic; st.topic=topic;
-      if(prevTopic===topic && st.last==='topic:'+topic){
+      if(raw.includes('?')||raw.includes('？')){
+        r=F({bn:['আমার মত সোজা বলি — দুটোই ভালো, তবে আজ আমি প্রথমটাই নিতাম 😄 তুমি কোনটা নেবে?','সোজা উত্তর — যেটা মন টানে সেটাই জেতে। আমার ভোট প্রথমটার দিকে 😄'],
+             bl:['Amar mot soja boli — dutoi valo, tobe ajke ami prothom tai nitam 😄 Tumi konta nebe?','Soja uttor — jeta mon tane setai jete. Amar vote prothom tar dike 😄'],
+             en:['My straight pick — both are good, but today I would take the first one 😄 Which would you take?','Straight answer — whichever your heart wants wins. My vote goes to the first 😄']}[lang]);
+      } else if(prevTopic===topic && st.last==='topic:'+topic){
         r=F({bn:['বাহ! ','আচ্ছা! ','ভালো তো! '],bl:['Bah! ','Accha! ','Valo to! '],en:['Nice! ','Oh! ','Good! ']}[lang])
           + F(HOST_TOPICS[topic].ask[lang]);
       } else {
@@ -598,12 +620,21 @@ function hostReply(me, chat, text){
     }
   }
 
-  // --- questions we can answer simply ---
-  if(!r && (raw.includes('?')||has('কেন','কীভাবে','কিভাবে','কখন','কোথায়','keno','kivabe','kokhon','kothay','why','how','when','where'))){
-    intent='question';
-    r=F({bn:['ভালো প্রশ্ন 🤔 তুমি নিজে কী মনে করো?','হুম, এটা নিয়ে তোমার মত কী আগে শুনি।','এটা তো ভাবার বিষয়। তুমি হলে কী করতে?'],
-         bl:['Valo proshno 🤔 Tumi nije ki mone koro?','Hmm, eta niye tomar mot ki age shuni.','Eta to bhabar bishoy. Tumi hole ki korte?'],
-         en:['Good question 🤔 What do you think?','Hmm, let me hear your take first.','That is worth thinking about. What would you do?']}[lang]);
+  // --- questions: DIRECT ANSWER FIRST, never throw the question back ---
+  if(!r && (raw.includes('?')||has('কেন','কীভাবে','কিভাবে','কখন','কোথায়','কোনটা','কি হবে','কী হবে','keno','kivabe','kokhon','kothay','konta','why','how','when','where','which'))){
+    intent='question'; st.pendingQ=raw;
+    if(has('তুমি','তোমার','tumi','tomar','you','your'))
+      r=F({bn:['সোজা বলি — আমি এই সাইটের হোস্ট, মানুষ নই 🤖 আমার বাসা, বয়স, নম্বর কিছুই নেই। মানুষ এলে Next চাপলেই তার সঙ্গে আড্ডা হবে।','আমার ব্যাপারে উত্তরটা সোজা — আমি BD Stranger-এর হোস্ট, অনলাইনেই থাকি। ততক্ষণ আমার সঙ্গেই আড্ডা চলুক 😊'],
+           bl:['Soja boli — ami ei site er host, manush noi 🤖 Amar basha, boyos, number kichui nei. Manush ele Next chaplei tar sathe adda hobe.','Amar bepare uttor ta soja — ami BD Stranger er host, online ei thaki. Totokkhon amar sathei adda choluk 😊'],
+           en:["Straight answer — I host this site, I am not a person 🤖 I have no home, age, or number. When a person arrives, tap Next to chat with them.",'Simple answer about me — I host BD Stranger and live online. Chat with me meanwhile 😊']}[lang]);
+    else if(has('কোনটা ভালো','কোনটা জিতবে','কোনটা পছন্দ','konta valo','which is better','which one'))
+      r=F({bn:['আমার মত চাইলে সোজা বলি — যেটা মন টানে, সেটাই জেতে 😄 দুটোই ভালো, তবে আজকের দিনে প্রথমটাই নিতাম।','সোজা উত্তর — দুটোর মধ্যে যেটা সহজে পাওয়া যায়, সেটাই সেরা 😂'],
+           bl:['Amar mot chaile soja boli — jeta mon tane, setai jete 😄 Dutoi valo, tobe ajker dine prothom tai nitam.','Soja uttor — dutor moddhe jeta sohoje pawa jay, setai sera 😂'],
+           en:['My honest pick — whichever your heart wants wins 😄 Both are good, but today I would take the first one.','Straight answer — whichever is easier to get is the best 😂']}[lang]);
+    else
+      r=F({bn:['সত্যি বলতে এটার ঠিক উত্তরটা আমি জানি না 😅 তবে আড্ডায় আছি — অন্য কিছু জিজ্ঞেস করো, সোজা উত্তর দেবো।','এটা আমার জানা নেই, ঘুরিয়ে বলবো না। বরং বলো, আজ দিন কেমন গেলো?'],
+           bl:['Sotti bolte etar thik uttor ta ami jani na 😅 Tobe adday achi — onno kichu jiggesh koro, soja uttor debo.','Eta amar jana nei, ghuriye bolbo na. Borong bolo, ajke din kemon gelo?'],
+           en:["Honestly, I do not know the exact answer to that 😅 Ask me something else and I will answer straight.",'I do not know that one, and I will not dodge it. Tell me instead, how was your day?']}[lang]);
   }
 
   // --- natural fallback: react + follow-up, rotating, topic-aware ---
@@ -619,13 +650,10 @@ function hostReply(me, chat, text){
     r=F(pool);
   }
 
+  if(intent!=='confused') st.confused=0;
+  if(intent!=='question' && intent!=='confused') st.pendingQ=null;
+  if(lang!=='en'||!st.lang) st.lang=lang;
   st.last=intent;
-  // Gentle share nudge, rarely and only once the chat is flowing.
-  if(st.turns===6 && !st.nudged && !['selfharm','abuse','age','sad'].includes(intent)){ st.nudged=true;
-    r+=' '+{bn:'📸 আড্ডা জমলে স্ক্রিনশট নিয়ে বন্ধুদের দেখাতে পারো!',
-             bl:'📸 Adda jomle screenshot niye bondhuder dekhate paro!',
-             en:'📸 If this chat is fun, screenshot it and show your friends!'}[lang];
-  }
   return r;
 }
 function hostReplyEn(me, chat, text){ return hostReply(me, chat, text); }
@@ -1044,7 +1072,7 @@ const server = http.createServer(async (req, res) => { try {
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
       replyTo: replySrc ? { id: replySrc.id, text: replySrc.text.slice(0,200), from: replySrc.from } : null }));
     chat.active = true;
-    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; setTimeout(()=>materializeHost(chat),1250); }
+    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; const hd=2400+Math.floor(Math.random()*1800); chat.typing[HOST_ID]=now()+hd+800; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+hd }; setTimeout(()=>materializeHost(chat),hd+50); }
     save(); notifyChat(chat,'message',me.id);
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
@@ -1073,7 +1101,7 @@ const server = http.createServer(async (req, res) => { try {
     if (chat.isHost) materializeHost(chat, true); // keep the "Hi" ahead of the icebreaker
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {}, kind: 'icebreaker' }));
     chat.active = true; notifyChat(chat,'message',me.id);
-    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; setTimeout(()=>materializeHost(chat),1250); }
+    if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; const hd=2400+Math.floor(Math.random()*1800); chat.typing[HOST_ID]=now()+hd+800; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+hd }; setTimeout(()=>materializeHost(chat),hd+50); }
     save();
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
