@@ -866,7 +866,7 @@ function hostReplyLocal(me, chat, text){
         morning:{bn:['শুভ সকাল','শুভ সকাল, ঘুম হইছে?'],bl:['shuvo sokal','shuvo sokal, ghum hoiche?'],en:['good morning','morning, slept well?']},
         khobor:{bn:['ভালো, তোমার খবর?','এইতো চলছে, তোমার?','খবর ভালো, বলো তোমার'],bl:['valo, tomar khobor?','eito cholche, tomar?','khobor valo, bolo tomar'],en:['good, you?','going fine, you?','all good, yours?']},
         hostname:{bn:['আমি BD Stranger হোস্ট, তুমি?','BD Stranger হোস্ট আমি, তুমি?'],bl:['ami BD Stranger host, tumi?','BD Stranger host ami, tumi?'],en:['I am BD Stranger host, you?','BD Stranger host, you?']},
-        hostgender:{bn:['আগে তুমি বলো','তুমি আগে বলো তো'],bl:['age tumi bolo','tumi age bolo to'],en:['you tell first','you first']},
+        hostgender:{bn:['আমি স্ট্রেঞ্জার','স্ট্রেঞ্জার আমি'],bl:['ami stranger','stranger ami'],en:['I am stranger','just a stranger']},
         hostage:{bn:['বয়স নাই আমার','হোস্টের বয়স হয় না'],bl:['boyos nai amar','host er boyos hoy na'],en:['no age','hosts have no age']},
         hostplace:{bn:['অনলাইনেই থাকি','এই সাইটেই থাকি','বাসা নাই আমার'],bl:['online ei thaki','ei site ei thaki','basha nai amar'],en:['live online','right here online','no home']},
         meet:{bn:['দেখা হবে না','শুধু চ্যাটেই আছি','অপরিচিতের সাথে সাবধান'],bl:['dekha hobe na','shudhu chat ei achi','oporichiter sathe sabdhan'],en:['cannot meet','chat only','be careful with strangers']},
