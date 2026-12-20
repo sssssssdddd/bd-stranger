@@ -755,7 +755,8 @@ function analytics(){
 }
 // ---------- http ----------
 function send(req, res, code, obj) {
-  const body = JSON.stringify(obj);
+  if (res.writableEnded) return;
+  const body = JSON.stringify(obj ?? {}) || '{}';
   const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
   // Gzip larger JSON (poll/admin) when the client accepts it. Async zlib
   // keeps compression off the event loop's critical path.
@@ -801,7 +802,7 @@ function serveStatic(req, res, file, type, cacheControl) {
   return res.end(req.method === 'HEAD' ? undefined : body);
 }
 
-const server = http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => { try {
   // CORS: static frontend may live on Cloudflare Pages (bd-stranger.pages.dev)
   // while API stays on Render. Allow only our own origins.
   const origin=req.headers.origin||'';
@@ -816,8 +817,8 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
 
   const guidePages = ['/stranger-chat-bangladesh', '/anonymous-chat-bangladesh', '/chat-with-strangers'];
-  if (p === '/' || p === '/index.html' || p === '/admin-boss' || p === '/about' || p === '/about.html' || p === '/faq' || p === '/faq.html' || guidePages.includes(p) || guidePages.includes(p.replace(/\.html$/, ''))) {
-    const file = p === '/admin-boss' ? 'admin.html' : (p.startsWith('/about') ? 'about.html' : (p.startsWith('/faq') ? 'faq.html' : (guidePages.includes(p.replace(/\.html$/, '')) ? p.replace(/^\//, '').replace(/\.html$/, '') + '.html' : 'index.html')));
+  if (p === '/' || p === '/index.html' || (p === '/admin-boss' || p === '/admin-boss/' || p === '/admin.html') || p === '/about' || p === '/about.html' || p === '/faq' || p === '/faq.html' || guidePages.includes(p) || guidePages.includes(p.replace(/\.html$/, ''))) {
+    const file = (p.startsWith('/admin-boss') || p === '/admin.html') ? 'admin.html' : (p.startsWith('/about') ? 'about.html' : (p.startsWith('/faq') ? 'faq.html' : (guidePages.includes(p.replace(/\.html$/, '')) ? p.replace(/^\//, '').replace(/\.html$/, '') + '.html' : 'index.html')));
     return serveStatic(req, res, file, 'text/html; charset=utf-8', 'no-cache');
   }
   if (p === '/logo.png' || p === '/favicon.png' || p === '/bg.jpg') {
@@ -1215,6 +1216,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   return send(req, res, 404, { error: 'Not found' });
+ } catch (e) { console.error('request error', req.method, req.url, e && e.stack || e); try { if (!res.headersSent) return send(req, res, 500, { error: 'Server error' }); res.end(); } catch {} }
 });
 
 initDb().then(() => server.listen(PORT, () => console.log('BD Stranger running on port', PORT)));
