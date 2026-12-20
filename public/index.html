@@ -532,6 +532,12 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   body.panel-open #msgs{flex:0 1 110px;min-height:0}
   .chatBrand{position:relative;z-index:2}
   @media (max-width:600px){#favPanel,#profilePanel,#passwordPanel{max-height:calc(100dvh - 230px)}}
+
+  /* Contact admin (menu) */
+  #dotMenu a{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;font-size:15px;border-radius:10px;color:#123;text-decoration:none;box-sizing:border-box}
+  #dotMenu a:hover{background:#ecfdf5}
+  html[data-theme="dark"] #dotMenu a{color:#e6f2ec}
+  html[data-theme="dark"] #dotMenu a:hover{background:#1e3a2e}
 </style>
 </head>
 <body>
@@ -549,6 +555,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
     <button id="menuBlock">🚫 Block</button>
     <button id="menuReport">🚩 Report</button>
     <div class="sep" id="menuSep3"></div>
+    <a id="menuContactAdmin" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer">📘 Contact admin</a>
     <button id="menuLogout">🚪 Log out</button>
   </div>
 </header>
@@ -666,7 +673,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
-let me = null, currentChat = null, pollTimer = null;
+let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
 let mood = '', mood2 = '', replyTo = null;
 const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
@@ -724,8 +731,9 @@ $('hobbyToggle').onclick=()=>{hobbyExpanded=!hobbyExpanded;$('customRow').classL
 $('addHobby2').onclick = () => addCustom('customHobby2', selectedHobbies2, customHobbies2);
 drawHobbies();
 
+const API_BASE = location.hostname.endsWith('.pages.dev') ? 'https://bd-stranger.onrender.com' : '';
 async function api(path, body) {
-  const r = await fetch(path, { method: body ? 'POST' : 'GET',
+  const r = await fetch(API_BASE + path, { method: body ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
     body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
@@ -760,9 +768,9 @@ function renderActiveCount(n) {
   }
 }
 async function refreshActiveCount() {
-  try { const r = await fetch('/api/active'); const d = await r.json(); renderActiveCount(d.active); renderAnnouncement(d.announcement); } catch (e) {}
+  try { const r = await fetch(API_BASE + '/api/active'); const d = await r.json(); renderActiveCount(d.active); renderAnnouncement(d.announcement); } catch (e) {}
 }
-refreshActiveCount(); setInterval(refreshActiveCount, 10000);
+refreshActiveCount(); setInterval(refreshActiveCount, 30000);
 // Traffic source: first-touch referrer + UTM (e.g. ?utm_source=facebook),
 // kept locally and sent on visit/register so admin can see Google vs
 // Facebook vs others. No personal data beyond the referring site name.
@@ -775,7 +783,7 @@ function captureSource(){
 }
 const sourceInfo=captureSource();
 if(!sessionStorage.getItem('bds_visit_sent')){sessionStorage.setItem('bds_visit_sent','1');
-  fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceInfo})}).catch(()=>{});}
+  fetch(API_BASE + '/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceInfo})}).catch(()=>{});}
 
 $('authBtn').onclick = async () => {
   try {
@@ -787,7 +795,7 @@ $('authBtn').onclick = async () => {
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
 };
-$('logoutBtn').onclick = () => { currentChat=null; token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
+$('logoutBtn').onclick = () => { try{ rtClient && rtClient.disconnect(); }catch(e){} rtClient=null; rtConnected=false; currentChat=null; token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
 
 // ---- Three-dot menu: theme + sound persist in localStorage ----
 let soundOn = localStorage.getItem('bds_sound') !== '0';
@@ -891,7 +899,13 @@ function enterChat() {
   drawHobbies();
   document.querySelectorAll('#genderRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender2));
   document.querySelectorAll('#lookRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor2));
-  clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 2000);
+  clearTimeout(pollTimer); poll();
+  // Adaptive poll: with Apinator push connected, poll is only a safety
+  // net (15s visible / 30s hidden) and push events trigger instant poll.
+  // Without realtime (disabled/down/quota), fall back to 2s / 8s.
+  (function schedulePoll(){ pollTimer = setTimeout(async () => { await poll(); schedulePoll(); },
+    rtConnected ? (document.hidden ? 30000 : 15000) : (document.hidden ? 8000 : 2000)); })();
+  startRealtime();
   startChat();
 }
 $('saveProfile').onclick = async () => {
@@ -904,10 +918,37 @@ $('saveProfile').onclick = async () => {
 $('profileBtn').onclick = () => { $('profilePanel').classList.toggle('hidden'); $('favPanel').classList.add('hidden'); };
 $('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); openChat(d.chat); };
 
+async function startRealtime(){
+  if (rtClient || !token) return;
+  try {
+    const cfg = await api('/api/realtime/config');
+    if (!cfg.enabled) return; // polling only, unchanged behaviour
+    const { Apinator } = await import('https://cdn.jsdelivr.net/npm/@apinator/client/+esm');
+    rtClient = new Apinator({ appKey: cfg.appKey, cluster: cfg.cluster,
+      authEndpoint: API_BASE + '/api/realtime/auth',
+      authHeaders: { 'Authorization': 'Bearer ' + token } });
+    rtClient.bind('state_change', s => {
+      const st = (s && (s.current || s.state)) || '';
+      rtConnected = st === 'connected';
+      if (rtConnected) poll(); // catch anything missed while connecting
+    });
+    rtClient.connect();
+    rtClient.subscribe(cfg.channel).bind('update', () => poll());
+  } catch(e) { rtConnected = false; rtClient = null; /* polling fallback */ }
+}
 async function poll() {
   if (!token) return;
   try {
-    const d = await api('/api/poll');
+    // Delta poll (scale): tell the server the chat revision we already
+    // have; it returns only new/changed messages, merged below.
+    const q = (currentChat && currentChat.rev != null)
+      ? '?chatId=' + encodeURIComponent(currentChat.chatId) + '&rev=' + currentChat.rev : '';
+    const d = await api('/api/poll' + q);
+    if (d.chat && d.chat.delta && currentChat && d.chat.chatId === currentChat.chatId) {
+      const byId = new Map((currentChat.messages || []).map(m => [m.id, m]));
+      (d.chat.messages || []).forEach(m => byId.set(m.id, m));
+      d.chat.messages = [...byId.values()].sort((a, b) => a.at - b.at);
+    }
     me = d.me;
     renderActiveCount(d.online); renderAnnouncement(d.announcement);
     renderFavs(d.favorites);
@@ -1181,5 +1222,22 @@ if (token) {
   api('/api/poll').then(d => { me = d.me; enterChat(); }).catch(() => show('authView'));
 }
 </script>
+<!-- bd-fb-fixed:start -->
+<style>
+.bdsFbFixed{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;display:flex;flex-direction:column;gap:10px}
+.bdsFbFixed a{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff!important;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.38);border:2px solid rgba(255,255,255,.85);transition:transform .15s ease,box-shadow .15s ease}
+.bdsFbFixed a:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 12px 26px rgba(0,0,0,.42)}
+.bdsFbFixed a:focus-visible{outline:3px solid #a7f3d0;outline-offset:3px}
+.bdsFbFixed .bdsFbPage{background:#1877f2}
+.bdsFbFixed .bdsFbGroup{background:#0b5ed7}
+.bdsFbFixed svg{width:26px;height:26px;display:block}
+body.in-chat .bdsFbFixed,html.has-session .bdsFbFixed{bottom:calc(92px + env(safe-area-inset-bottom))}
+@media (max-width:600px){.bdsFbFixed{right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}.bdsFbFixed a{width:42px;height:42px}.bdsFbFixed svg{width:24px;height:24px}body.in-chat .bdsFbFixed,html.has-session .bdsFbFixed{bottom:calc(86px + env(safe-area-inset-bottom))}}
+</style>
+<nav class="bdsFbFixed" aria-label="BD Stranger on Facebook">
+<a class="bdsFbPage" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Page" aria-label="BD Stranger Facebook Page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.71c0-.81.23-1.36 1.39-1.36h1.48V5.85c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.31-3.61 3.71v2.05H8.18v2.8h2.42v7.2h2.9z"/></svg></a>
+<a class="bdsFbGroup" href="https://www.facebook.com/groups/bdstranger/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Group" aria-label="BD Stranger Facebook Group"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M3.2 19.4c.6-3 2.8-4.7 5.8-4.7s5.2 1.7 5.8 4.7"/><circle cx="17.2" cy="9" r="2.5" fill="currentColor" stroke="none"/><path d="M15.9 14.8c2.5.2 4.3 1.8 4.9 4.6"/></svg></a>
+</nav>
+<!-- bd-fb-fixed:end -->
 </body>
 </html>
