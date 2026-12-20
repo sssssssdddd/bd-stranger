@@ -1189,6 +1189,32 @@ const server = http.createServer(async (req, res) => { try {
       if (me.token === t) me.token = me.tokens[me.tokens.length - 1] || '';
       save(); return send(req, res, 200, { ok: true });
     }
+    if (p === '/api/admin/user-chats') {
+      // Every chat of one user (admin Users list -> tap user). The
+      // overview only carries the latest 100 chats overall, so an
+      // older user's chats could vanish from a client-side filter.
+      const q = url.searchParams.get('id') || '';
+      const u = db.users[q] || Object.values(db.users).find(x =>
+        !x.isHost && x.username.toLowerCase() === q.toLowerCase());
+      if (!u || u.isHost) return send(req, res, 404, { error: 'User not found.' });
+      const mine = Object.values(db.chats).filter(c => c.users.includes(u.id));
+      mine.forEach(c => materializeHost(c));
+      const lastAt = c => c.messages.length ? c.messages[c.messages.length - 1].at : c.createdAt;
+      mine.sort((a, b) => lastAt(b) - lastAt(a));
+      return send(req, res, 200, {
+        user: { id: u.id, username: u.username, emoji: u.emoji, gender: u.gender,
+          banned: !!u.banned, isAdmin: !!u.isAdmin, online: isOnlineUser(u),
+          createdAt: u.createdAt, lastSeen: u.lastSeen },
+        totalChats: mine.length,
+        chats: mine.slice(0, 500).map(c => ({
+          chatId: c.id, favorite: c.favorite, isHost: !!c.isHost,
+          archived: !!c.archived, active: !!c.active, createdAt: c.createdAt,
+          users: c.users.map(x => db.users[x]?.username || 'BD Stranger'),
+          partner: c.users.filter(x => x !== u.id)
+            .map(x => db.users[x]?.username || 'BD Stranger').join(', '),
+          lastAt: lastAt(c), messageCount: c.messages.length,
+          lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })) });
+    }
     if (p === '/api/admin/chat') {
       const chat = db.chats[url.searchParams.get('id')];
       if (!chat) return send(req, res, 404, { error: 'Chat not found.' });
