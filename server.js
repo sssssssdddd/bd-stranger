@@ -115,14 +115,21 @@ function bannedPair(a, b) {
   return (a.blocked || []).includes(b.id) || (b.blocked || []).includes(a.id) ||
          (a.unpaired || []).includes(b.id) || (b.unpaired || []).includes(a.id);
 }
-function tryMatch(me) {
+function tryMatch(me, allowMismatch = false) {
+  // Preference is a priority, not a hard wall: first search only for a
+  // preference-compatible stranger. After the wait (HOST_WAIT_MS) with no
+  // compatible stranger, fall back to any waiting human so two active
+  // people still auto-connect instead of both sitting with the host.
+  // A mismatch candidate must also have waited the full window, so nobody
+  // is pulled in before their own preference search had its chance.
   const waiting = Object.values(db.users).filter(u =>
     u.id !== me.id && !u.banned && u.waiting && now() - u.lastSeen < 20000 &&
-    compatible(me, u) && !bannedPair(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
+    (compatible(me, u) || (allowMismatch && now() - (u.waitingSince || 0) >= HOST_WAIT_MS)) &&
+    !bannedPair(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
   if (!waiting.length) return null;
   waiting.sort((x, y) => {
     const score = u => u.interests.filter(i => me.interests.includes(i)).length;
-    return score(y) - score(x) || x.waitingSince - y.waitingSince;
+    return (compatible(me, y) - compatible(me, x)) || score(y) - score(x) || x.waitingSince - y.waitingSince;
   });
   const other = waiting[0];
   for (const u of [me, other]) { const hc = chatOf(u.id); if (hc && hc.isHost) archiveChat(hc); }
@@ -498,15 +505,18 @@ async function queueWithHost(me){
   while(now()<deadline){
     await sleep(Math.min(100,deadline-now()));
     chat=chatOf(me.id);
-    if(chat) return chat; // matched by the other user's queue, or host via poll
+    if(chat && !chat.isHost) return chat; // matched by the other user's queue
+    if(chat && chat.isHost) break; // host via poll: still try human fallback below
     if(!me.waiting) return null; // cancelled while searching
     chat=tryMatch(me);
     if(chat) return chat;
   }
   chat=chatOf(me.id);
-  if(chat) return chat;
+  if(chat && !chat.isHost) return chat;
   if(!me.waiting) return null;
-  return tryMatch(me) || startHostChat(me);
+  // Wait over: compatible first, then any waiting human (preference
+  // mismatch still auto-connects), and only then the host.
+  return tryMatch(me) || tryMatch(me, true) || chat || startHostChat(me);
 }
 
 // ---------- traffic source (referrer + UTM) ----------
@@ -726,8 +736,10 @@ const server = http.createServer(async (req, res) => {
     let chat = chatOf(me.id);
     if (me.waiting && (!chat || chat.isHost)) {
       chat = tryMatch(me) || chat;
-      // Fallback if the queue request ended early: host only after the 2s search.
-      if (!chat && now() - (me.waitingSince || 0) >= HOST_WAIT_MS) chat = startHostChat(me);
+      // After the wait, a preference-mismatch human still auto-connects
+      // (replacing the host); host only if no human is waiting at all.
+      if ((!chat || chat.isHost) && now() - (me.waitingSince || 0) >= HOST_WAIT_MS)
+        chat = tryMatch(me, true) || chat || startHostChat(me);
     }
     materializeHost(chat);
     const hostOffer = false; // host auto-connects after the 2s search, no offer
