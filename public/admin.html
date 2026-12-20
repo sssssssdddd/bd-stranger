@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BD Stranger — Admin Dashboard</title><style>
+<html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD Stranger — Admin Dashboard</title>
+<meta name="theme-color" content="#18191a">
+<script>/* Default: dark. A saved light choice stays light (persistent). One-time migration: earlier builds saved 'light' automatically on first load, so force dark once, then respect the user's own choice. */try{var _t=localStorage.getItem('bds_theme');if(localStorage.getItem('bds_theme_dark_default')!=='1'){_t='dark';localStorage.setItem('bds_theme','dark');localStorage.setItem('bds_theme_dark_default','1');}document.documentElement.dataset.theme=(_t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}</script><style>
 *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
 body{margin:0;background:linear-gradient(160deg,#04231a,#065f46 55%,#0a7a5c);color:#0f172a;min-height:100vh}
 .wrap{max-width:1240px;margin:0 auto;padding:18px 14px 40px}
@@ -91,17 +93,42 @@ th{color:#65676b}
 .donut>div{background:#fff;color:#065f46}
 .msg{border-bottom:1px solid #e4e6eb}.msg small{color:#65676b}
 a{color:#065f46}
+
+/* ===== Dark mode (default; light via toggle, saved in localStorage) ===== */
+html[data-theme="dark"] body{background:#18191a;color:#e4e6eb}
+html[data-theme="dark"] .card,html[data-theme="dark"] .topbar,html[data-theme="dark"] .stat,html[data-theme="dark"] .panel{background:#242526;color:#e4e6eb;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+html[data-theme="dark"] .panel{border-color:#3e4042}
+html[data-theme="dark"] h1,html[data-theme="dark"] .topbar h2,html[data-theme="dark"] .panel h3,html[data-theme="dark"] label{color:#e4e6eb}
+html[data-theme="dark"] .sub,html[data-theme="dark"] .topbar .sub,html[data-theme="dark"] .stat small,html[data-theme="dark"] th,html[data-theme="dark"] .bar span,html[data-theme="dark"] .msg small{color:#b0b3b8}
+html[data-theme="dark"] input{background:#3a3b3c;border-color:#3e4042;color:#e4e6eb}
+html[data-theme="dark"] input:focus{background:#3a3b3c;border-color:#059669}
+html[data-theme="dark"] .ghost,html[data-theme="dark"] .topbar .ghost,html[data-theme="dark"] .tab,html[data-theme="dark"] .gbtn{background:#3a3b3c;color:#e4e6eb}
+html[data-theme="dark"] .ghost:hover,html[data-theme="dark"] .tab:hover,html[data-theme="dark"] .gbtn:hover{background:#4e4f50}
+html[data-theme="dark"] .tab.on,html[data-theme="dark"] .gbtn.on{background:#065f46;color:#fff}
+html[data-theme="dark"] .danger{background:#4a1f1f;color:#fca5a5}
+html[data-theme="dark"] .ok{background:#123528;color:#6ee7b7}
+html[data-theme="dark"] .stat{border-color:#3e4042}
+html[data-theme="dark"] .stat:hover{background:#2e2f30}
+html[data-theme="dark"] .stat b,html[data-theme="dark"] .stat span{color:#e4e6eb}
+html[data-theme="dark"] td,html[data-theme="dark"] th{border-bottom-color:#3e4042}
+html[data-theme="dark"] .bar .track{background:#3a3b3c}
+html[data-theme="dark"] .chip{background:#3a3b3c;color:#e4e6eb}
+html[data-theme="dark"] .donut>div{background:#242526;color:#42b883}
+html[data-theme="dark"] .msg{border-bottom-color:#3e4042}
+html[data-theme="dark"] .livepill{background:#123528;color:#6ee7b7}
+html[data-theme="dark"] a{color:#42b883}
+html[data-theme="dark"] .srcbadge{background:#123a4a;color:#7dd3fc}
 </style></head><body><div class="wrap">
 <div id="loginView" class="card"><div style="font-size:44px">👑</div><h1>BD Stranger Admin</h1>
 <p class="sub">Enter the password to open the dashboard.</p>
 <label>Password</label><input id="adminPassword" type="password" autocomplete="current-password">
-<p class="err" id="loginErr"></p><button class="main" id="loginBtn">Open dashboard →</button></div>
+<p class="err" id="loginErr"></p><button class="main" id="loginBtn">Open dashboard →</button><p><button class="ghost themeBtn">☀️ Light mode</button></p></div>
 
 <div id="adminView" class="hidden">
 <div class="topbar"><img src="/logo.png" alt="" onerror="this.style.display='none'">
 <div><h2>BD Stranger</h2><p class="sub">Admin dashboard · total analysis at a glance</p></div>
 <div class="sp"></div><span class="livepill" id="livePill">🟢 — online</span>
-<button class="ghost" id="refreshBtn">↻ Refresh</button><button class="ghost" id="logoutBtn">Log out</button></div>
+<button class="ghost themeBtn">☀️ Light mode</button><button class="ghost" id="refreshBtn">↻ Refresh</button><button class="ghost" id="logoutBtn">Log out</button></div>
 
 <div class="stats" id="adminStats"></div>
 
@@ -280,4 +307,12 @@ $('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(currentTab)">
 (d.messages.length?d.messages.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join(''):'<p class="sub">No messages in this chat yet.</p>');
 }catch(e){$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(currentTab)">← Back</button><p class="err">'+esc(e.message)+'</p>';}};
 if(token)enterAdmin();
+
+// Theme: dark by default, toggle to light, choice saved (shared with main site)
+function applyAdminTheme(t){document.documentElement.dataset.theme=t;
+try{localStorage.setItem('bds_theme',t);localStorage.setItem('bds_theme_dark_default','1');}catch(e){}
+document.querySelectorAll('.themeBtn').forEach(b=>b.textContent=t==='dark'?'☀️ Light mode':'🌙 Dark mode');
+var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',t==='dark'?'#18191a':'#065f46');}
+applyAdminTheme(document.documentElement.dataset.theme==='light'?'light':'dark');
+document.querySelectorAll('.themeBtn').forEach(b=>b.onclick=()=>applyAdminTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 </script></body></html>
