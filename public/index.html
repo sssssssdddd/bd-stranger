@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BD Stranger — অপরিচিতের সঙ্গে চ্যাট</title>
+<title>BD Stranger</title>
 <style>
   /* Two Strangers-style minimal, BD Stranger mint/deep-green kept */
   *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -49,65 +49,65 @@
 </style>
 </head>
 <body>
-<header class="topbar"><span class="logo">💬 BD Stranger</span><span class="tag">অপরিচিতের সঙ্গে চ্যাট · ১৮+</span></header>
+<header class="topbar"><span class="logo">BD Stranger</span></header>
 <div class="wrap">
   <div id="authView" class="card">
-    <h1>কারো সঙ্গে কথা বলো</h1>
-    <p class="sub">অপরিচিত কারো সঙ্গে চ্যাট করো। দুজনেই ❤️ দিলে সে হারিয়ে যাবে না — ফেভারিটে সেভ থাকবে।<br>শুধু ১৮+ দের জন্য।</p>
-    <label>ইউজারনেম</label><input id="username" autocomplete="username">
+    <h1>Talk to someone</h1>
+    <p class="sub">Chat with a stranger. If you both tap ❤️, they stay saved in your favorites.</p>
+    <label>Username</label><input id="username" autocomplete="username">
     <div id="regFields">
-      <label>তুমি ছেলে নাকি মেয়ে?</label>
+      <label>Are you male or female?</label>
       <div class="row" id="genderRow">
-        <button class="choice on" data-v="male">ছেলে</button>
-        <button class="choice" data-v="female">মেয়ে</button>
+        <button class="choice on" data-v="male">Male</button>
+        <button class="choice" data-v="female">Female</button>
       </div>
-      <label>কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো</label>
+      <label>Who are you comfortable talking to?</label>
       <div class="row" id="lookRow">
-        <button class="choice" data-v="male">ছেলে</button>
-        <button class="choice" data-v="female">মেয়ে</button>
-        <button class="choice on" data-v="any">সবাই</button>
+        <button class="choice" data-v="male">Male</button>
+        <button class="choice" data-v="female">Female</button>
+        <button class="choice on" data-v="any">Everyone</button>
       </div>
-      <label>তোমার হবি</label>
+      <label>Your hobbies</label>
       <div id="hobbyChips"></div>
-      <button type="button" class="ghost" id="hobbyToggle" style="margin-top:6px">আরো হবি দেখো ▾</button>
+      <button type="button" class="ghost" id="hobbyToggle" style="margin-top:6px">Show more hobbies ▾</button>
       <div class="row hidden" id="customRow" style="margin-top:8px">
-        <input id="customHobby" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
-        <button class="ghost" id="addHobby" style="flex:none">যোগ করো</button>
+        <input id="customHobby" placeholder="Add your own hobby (max 2)" maxlength="30">
+        <button class="ghost" id="addHobby" style="flex:none">Add</button>
       </div>
     </div>
-    <label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password">
+    <label>Password</label><input id="password" type="password" autocomplete="current-password">
     <p class="err" id="authErr"></p>
-    <button class="main" id="authBtn">অ্যাকাউন্ট খোলা শুরু করো</button>
-    <p class="sub"><a href="#" id="toggleAuth">আগেই অ্যাকাউন্ট আছে? লগইন করো</a></p>
-    <p class="sub" style="font-size:13px">ইমেইল বা ফোন নম্বর লাগবে না। পাসওয়ার্ড ভুলে গেলে ফেরত পাওয়া যাবে না, মনে রেখো।</p>
+    <button class="main" id="authBtn">Start creating account</button>
+    <p class="sub"><a href="#" id="toggleAuth">Already have an account? Log in</a></p>
+    <p class="sub" style="font-size:13px">No email or phone number needed. If you forget your password, it cannot be recovered.</p>
   </div>
 
   <div id="homeView" class="card hidden">
     <div class="head"><span class="avatar" id="myEmoji">🦊</span>
       <div><b id="myName"></b><div class="sub" id="onlineInfo" style="text-align:left"></div></div>
       <span style="flex:1"></span>
-      <button class="ghost" id="logoutBtn">লগআউট</button>
+      <button class="ghost" id="logoutBtn">Log out</button>
     </div>
-    <button class="main" id="startBtn">🎲 নতুন স্ট্রেঞ্জার খুঁজো</button>
-    <p class="sub hidden" id="waitingInfo">স্ট্রেঞ্জার খুঁজছি… <button class="ghost" id="cancelWait">বাতিল</button></p>
+    <button class="main" id="startBtn">🎲 Find a new stranger</button>
+    <p class="sub hidden" id="waitingInfo">Looking for a stranger… <button class="ghost" id="cancelWait">Cancel</button></p>
     <div class="hidden" id="hostOffer" style="text-align:center;margin-top:12px;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:14px">
-      <p style="margin:4px 0">এখন মানুষ স্ট্রেঞ্জার কম আছে। ততক্ষণ <b>BD Stranger হোস্ট 🤖</b> (AI, মানুষ না) এর সঙ্গে মজার আড্ডা দেবে?</p>
-      <button class="main" id="hostBtn" style="margin-top:8px">🤖 হোস্টের সঙ্গে আড্ডা দাও</button>
+      <p style="margin:4px 0">Few people are online right now. Chat with <b>BD Stranger</b> meanwhile?</p>
+      <button class="main" id="hostBtn" style="margin-top:8px">Start chatting</button>
     </div>
-    <h3>❤️ আমার ফেভারিট</h3>
+    <h3>❤️ My favorites</h3>
     <div id="favList"></div>
-    <details style="margin-top:16px"><summary>প্রোফাইল বদলাও</summary>
-      <label>তুমি ছেলে নাকি মেয়ে?</label>
-      <div class="row" id="genderRow2"><button class="choice" data-v="male">ছেলে</button><button class="choice" data-v="female">মেয়ে</button></div>
-      <label>কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো?</label>
-      <div class="row" id="lookRow2"><button class="choice" data-v="male">ছেলে</button><button class="choice" data-v="female">মেয়ে</button><button class="choice" data-v="any">সবাই</button></div>
-      <label>হবি / পছন্দ বেছে নাও</label>
+    <details style="margin-top:16px"><summary>Edit profile</summary>
+      <label>Are you male or female?</label>
+      <div class="row" id="genderRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div>
+      <label>Who are you comfortable talking to?</label>
+      <div class="row" id="lookRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button><button class="choice" data-v="any">Everyone</button></div>
+      <label>Choose hobbies / interests</label>
       <div id="hobbyChips2"></div>
       <div class="row" style="margin-top:8px">
-        <input id="customHobby2" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
-        <button class="ghost" id="addHobby2" style="flex:none">যোগ করো</button>
+        <input id="customHobby2" placeholder="Add your own hobby (max 2)" maxlength="30">
+        <button class="ghost" id="addHobby2" style="flex:none">Add</button>
       </div>
-      <button class="main" id="saveProfile">সেভ করো</button>
+      <button class="main" id="saveProfile">Save</button>
     </details>
   </div>
 
@@ -115,9 +115,9 @@
     <div class="head">
       <button class="ghost" id="backBtn">←</button>
       <span class="avatar" id="partnerEmoji">🐼</span>
-      <div><b id="partnerName">স্ট্রেঞ্জার</b><div class="sub" id="partnerInfo" style="text-align:left"></div></div>
+      <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div></div>
       <span style="flex:1"></span>
-      <button class="heart" id="favBtn" title="ফেভারিট">🤍</button>
+      <button class="heart" id="favBtn" title="Favorite">🤍</button>
     </div>
     <p class="sub" id="commonInfo"></p>
     <div id="msgs"></div>
@@ -125,21 +125,21 @@
     <div id="emojiPanel"></div>
     <div class="composer">
       <button class="iconbtn" id="emojiBtn">😀</button>
-      <button class="iconbtn" id="imgBtn" title="ছবি পাঠাও (সরাসরি ডিভাইসে যাবে)">🖼️</button>
+      <button class="iconbtn" id="imgBtn" title="Send a photo (directly to their device)">🖼️</button>
       <input type="file" id="imgFile" accept="image/*" class="hidden">
-      <input id="msgInput" placeholder="মেসেজ লেখো…">
+      <input id="msgInput" placeholder="Type a message…">
       <button class="iconbtn" id="sendBtn">➤</button>
     </div>
     <div class="row" style="margin-top:12px">
-      <button class="ghost" id="nextBtn">পরের জন →</button>
-      <button class="ghost hidden" id="unpairBtn">আনপেয়ার</button>
-      <button class="ghost" id="blockBtn">ব্লক</button>
-      <button class="ghost" id="reportBtn">রিপোর্ট</button>
+      <button class="ghost" id="nextBtn">Next →</button>
+      <button class="ghost hidden" id="unpairBtn">Unpair</button>
+      <button class="ghost" id="blockBtn">Block</button>
+      <button class="ghost" id="reportBtn">Report</button>
     </div>
   </div>
 
 </div>
-<footer class="foot">শুধু ইউজারনেম-পাসওয়ার্ড · ইমেইল/ফোন লাগবে না · দুজনেই ❤️ দিলে ফেভারিটে সেভ থাকবে<br>নিজের নাম, ঠিকানা, ফোন নম্বর কাউকে দিও না। সমস্যা হলে রিপোর্ট করো।</footer>
+<footer class="foot">Username and password only · No email or phone needed · Both tap ❤️ to save each other<br>Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.</footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
@@ -157,7 +157,7 @@ pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
 
 
-const HOBBIES = ['🎵 গান','🎬 সিনেমা','🏏 ক্রিকেট','⚽ ফুটবল','📚 বই পড়া','✈️ ভ্রমণ','🍳 রান্না','🎮 গেমিং','📸 ফটোগ্রাফি','✍️ কবিতা','💻 প্রযুক্তি','☕ আড্ডা','💃 নাচ','🎨 আঁকা','🎸 গিটার','🏸 ব্যাডমিন্টন','🚴 সাইক্লিং','🏊 সাঁতার','🌱 বাগান','🐾 পোষা প্রাণী','🍔 খাবার','👗 ফ্যাশন','💄 মেকআপ','🏋️ জিম','🧘 যোগব্যায়াম','🎭 অভিনয়','📺 সিরিজ','🎙️ পডকাস্ট','🕌 ধর্ম','💼 ব্যবসা','🎓 পড়াশোনা','🌙 রাত জাগা'];
+const HOBBIES = ['🎵 Music','🎬 Movies','🏏 Cricket','⚽ Football','📚 Reading','✈️ Travel','🍳 Cooking','🎮 Gaming','📸 Photography','✍️ Poetry','💻 Technology','☕ Chatting','💃 Dancing','🎨 Drawing','🎸 Guitar','🏸 Badminton','🚴 Cycling','🏊 Swimming','🌱 Gardening','🐾 Pets','🍔 Food','👗 Fashion','💄 Makeup','🏋️ Gym','🧘 Yoga','🎭 Acting','📺 Series','🎙️ Podcasts','🕌 Religion','💼 Business','🎓 Studying','🌙 Night owl'];
 const hobbyName = h => h.replace(/^\S+\s/,'');
 let selectedHobbies = new Set(), customHobbies = [];
 let selectedHobbies2 = new Set(), customHobbies2 = [];
@@ -182,12 +182,12 @@ function drawHobbies() {
 function addCustom(inputId, selected, customs) {
   const v = $(inputId).value.trim().toLowerCase();
   if (!v) return;
-  if (customs.length >= 2 && !customs.includes(v)) { alert('নিজের হবি সর্বোচ্চ ২টা যোগ করা যাবে।'); return; }
+  if (customs.length >= 2 && !customs.includes(v)) { alert('You can add up to 2 custom hobbies.'); return; }
   if (!customs.includes(v)) customs.push(v);
   selected.add(v); $(inputId).value = ''; drawHobbies();
 }
 $('addHobby').onclick = () => addCustom('customHobby', selectedHobbies, customHobbies);
-$('hobbyToggle').onclick=()=>{hobbyExpanded=!hobbyExpanded;$('customRow').classList.toggle('hidden',!hobbyExpanded);$('hobbyToggle').textContent=hobbyExpanded?'কম দেখো ▴':'আরো হবি দেখো ▾';drawHobbies();};
+$('hobbyToggle').onclick=()=>{hobbyExpanded=!hobbyExpanded;$('customRow').classList.toggle('hidden',!hobbyExpanded);$('hobbyToggle').textContent=hobbyExpanded?'Show less ▴':'Show more hobbies ▾';drawHobbies();};
 $('addHobby2').onclick = () => addCustom('customHobby2', selectedHobbies2, customHobbies2);
 drawHobbies();
 
@@ -196,7 +196,7 @@ async function api(path, body) {
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
     body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || 'কিছু একটা সমস্যা হয়েছে।');
+  if (!r.ok) throw new Error(data.error || 'Something went wrong.');
   return data;
 }
 function show(view) {
@@ -206,8 +206,8 @@ function esc(s){ const d=document.createElement('div'); d.textContent=s||''; ret
 
 $('toggleAuth').onclick = e => { e.preventDefault(); isLogin = !isLogin;
   $('regFields').classList.toggle('hidden', isLogin);
-  $('authBtn').textContent = isLogin ? 'লগইন করো' : 'অ্যাকাউন্ট খোলা শুরু করো';
-  $('toggleAuth').textContent = isLogin ? 'নতুন? অ্যাকাউন্ট খোলো' : 'আগেই অ্যাকাউন্ট আছে? লগইন করো'; };
+  $('authBtn').textContent = isLogin ? 'Log in' : 'Start creating account';
+  $('toggleAuth').textContent = isLogin ? 'New here? Create an account' : 'Already have an account? Log in'; };
 $('authBtn').onclick = async () => {
   try {
     const payload = { username: $('username').value, password: $('password').value };
@@ -234,7 +234,7 @@ function enterHome() {
 $('saveProfile').onclick = async () => {
   const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
     interests: [...selectedHobbies2] });
-  me = d.me; alert('সেভ হয়েছে ✅');
+  me = d.me; alert('Saved ✅');
 };
 $('startBtn').onclick = async () => {
   const d = await api('/api/queue', {});
@@ -248,7 +248,7 @@ async function poll() {
   try {
     const d = await api('/api/poll');
     me = d.me;
-    $('onlineInfo').textContent = '🟢 এখন অনলাইনে ' + d.online + ' জন';
+    $('onlineInfo').textContent = '🟢 ' + d.online + ' online now';
     renderFavs(d.favorites);
     (d.signals || []).forEach(handleSignal);
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
@@ -258,11 +258,11 @@ async function poll() {
         (currentChat && currentChat.isHost && !d.chat.isHost))) {
       $('waitingInfo').classList.add('hidden'); openChat(d.chat);
     }
-  } catch (e) { if (/লগইন/.test(e.message)) $('logoutBtn').click(); }
+  } catch (e) { if (/log in/i.test(e.message)) $('logoutBtn').click(); }
 }
 function renderFavs(favs) {
   $('favList').innerHTML = favs.length ? '' :
-    '<p class="sub">এখনো কেউ নেই। চ্যাটে দুজনেই ❤️ দিলে এখানে সেভ থাকবে।</p>';
+    '<p class="sub">No one yet. If you both tap ❤️ in a chat, they will be saved here.</p>';
   favs.forEach(f => {
     const b = document.createElement('button'); b.className = 'fav';
     b.innerHTML = '<span class="avatar">' + f.emoji + '</span><span style="flex:1"><b>' +
@@ -282,19 +282,19 @@ function renderChat(chat) {
   currentChat = chat;
   $('partnerEmoji').textContent = chat.partner.emoji;
   $('partnerName').textContent = chat.partner.username;
-  $('partnerInfo').textContent = chat.isHost ? '🤖 AI হোস্ট — মানুষ না' : (chat.partnerOnline ? '🟢 অনলাইন' : '⚪ অফলাইন');
+  $('partnerInfo').textContent = chat.isHost ? '' : (chat.partnerOnline ? '🟢 Online' : '⚪ Offline');
   $('commonInfo').textContent = chat.isHost
-    ? '🤖 AI হোস্টের সঙ্গে আড্ডা চলছে — মানুষ স্ট্রেঞ্জার খোঁজা হচ্ছে, পেলেই সরাসরি তার সঙ্গে চ্যাট শুরু হবে।'
+    ? ''
     : (chat.commonInterests && chat.commonInterests.length
-    ? 'দুজনেরই পছন্দ: ' + chat.commonInterests.join(', ') : '');
+    ? 'You both like: ' + chat.commonInterests.join(', ') : '');
   $('favBtn').style.display = chat.isHost ? 'none' : '';
   $('imgBtn').style.display = chat.isHost ? 'none' : '';
   $('blockBtn').style.display = chat.isHost ? 'none' : '';
   $('reportBtn').style.display = chat.isHost ? 'none' : '';
-  $('nextBtn').textContent = chat.isHost ? 'মানুষ স্ট্রেঞ্জার খুঁজো →' : 'পরের জন →';
+  $('nextBtn').textContent = chat.isHost ? 'Find a stranger →' : 'Next →';
   $('favBtn').textContent = chat.favorite ? '❤️' : (chat.favByMe ? '💗' : '🤍');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
-  $('typingInfo').textContent = chat.partnerTyping ? 'টাইপ করছে…' : '';
+  $('typingInfo').textContent = chat.partnerTyping ? 'Typing…' : '';
   const box = $('msgs');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.innerHTML = '';
@@ -328,8 +328,8 @@ $('msgInput').addEventListener('input', () => {
 $('favBtn').onclick = async () => {
   const d = await api('/api/favorite', { chatId: currentChat.chatId });
   renderChat(d.chat);
-  alert(d.mutual ? '❤️ দুজনেই ফেভারিট করেছো! এখন থেকে ফেভারিট লিস্টে সেভ থাকবে।'
-                 : '💗 তুমি হার্ট দিয়েছো। ওপাশ থেকেও দিলে ফেভারিটে সেভ হবে।');
+  alert(d.mutual ? '❤️ You both favorited each other! Saved in your favorites.'
+                 : '💗 You tapped the heart. If they tap it too, you will be saved in favorites.');
 };
 $('nextBtn').onclick = async () => {
   const d = await api('/api/next', { chatId: currentChat.chatId });
@@ -337,20 +337,20 @@ $('nextBtn').onclick = async () => {
   else { currentChat = null; enterHome(); $('waitingInfo').classList.remove('hidden'); }
 };
 $('unpairBtn').onclick = async () => {
-  if (!confirm('আনপেয়ার করলে দুজনের লিস্ট থেকেই সরে যাবে, পরে আর খুঁজে পাওয়া যাবে না। ঠিক আছে?')) return;
+  if (!confirm('Unpairing removes each other from both lists, and you will not be able to find them again. OK?')) return;
   await api('/api/unpair', { chatId: currentChat.chatId });
   currentChat = null; enterHome();
 };
 $('blockBtn').onclick = async () => {
-  if (!confirm('এই মানুষটাকে ব্লক করবে?')) return;
+  if (!confirm('Block this person?')) return;
   await api('/api/block', { chatId: currentChat.chatId });
   currentChat = null; enterHome();
 };
 $('reportBtn').onclick = async () => {
-  const reason = prompt('কী সমস্যা হয়েছে, ছোট করে লেখো:');
+  const reason = prompt('Briefly describe the problem:');
   if (reason === null) return;
   await api('/api/report', { chatId: currentChat.chatId, reason });
-  alert('রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ।');
+  alert('Report sent. Thank you.');
 };
 
 const EMOJIS = '😀 😂 🥰 😍 😘 😎 🤔 😴 😭 😡 👍 👎 👏 🙏 💪 🤝 ❤️ 💗 💔 🔥 ⭐ 🌸 🍀 🎉 ☕ 🌙'.split(' ');
@@ -404,7 +404,7 @@ $('imgBtn').onclick = () => $('imgFile').click();
 $('imgFile').onchange = async () => {
   const file = $('imgFile').files[0];
   if (!file || !currentChat) return;
-  if (file.size > 5 * 1024 * 1024) return alert('ছবি ৫ MB-এর বেশি হলে পাঠানো যাবে না।');
+  if (file.size > 5 * 1024 * 1024) return alert('Photos larger than 5 MB cannot be sent.');
   const chatId = currentChat.chatId;
   newPC(chatId);
   dc = pc.createDataChannel('img'); setupDC(chatId);
@@ -420,7 +420,7 @@ $('imgFile').onchange = async () => {
     renderChat(currentChat);
   };
   setTimeout(() => { if (!dc || dc.readyState !== 'open')
-    alert('ছবি পাঠানো যায়নি — দুজনকেই অনলাইনে থাকতে হবে, কিছু নেটওয়ার্কে সরাসরি কানেকশন আটকে যায়।'); }, 12000);
+    alert('Photo could not be sent — both of you need to be online, and some networks block direct connections.'); }, 12000);
 };
 
 if (token) {
