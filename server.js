@@ -268,7 +268,13 @@ function userByUsername(name) {
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
-function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.favOnlineSeen=u.favOnlineSeen||null; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
+// Admin/owner account must NEVER enter random stranger matching: during
+// host tests demo_boss sits waiting=true while chatting with the host, so
+// a real guest arriving then got matched person-to-person with the idle
+// admin tab instead of the host, got no reply, and left (nrjr, 20 Dec
+// 23:09). Admin queueing goes straight to the host (host test still works).
+function isAdminAccount(u){ return !!u && (!!u.isAdmin || String(u.username||'').toLowerCase()==='demo_boss'); }
+function migrate(){ ensureHost(); for(const u of Object.values(db.users)) if(isAdminAccount(u)||u.isHost) u.waiting=false; db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.favOnlineSeen=u.favOnlineSeen||null; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
 let onlineCache = { at: 0, n: 0 };
@@ -339,6 +345,7 @@ function bannedPair(a, b) {
          (a.unpaired || []).includes(b.id) || (b.unpaired || []).includes(a.id);
 }
 function tryMatch(me, allowMismatch = false) {
+  if (isAdminAccount(me) || me.isHost) return null; // admin/host never steal a guest match
   // Preference is a priority, not a hard wall: first search only for a
   // preference-compatible stranger. After the wait (HOST_WAIT_MS) with no
   // compatible stranger, fall back to any waiting human so two active
@@ -346,7 +353,7 @@ function tryMatch(me, allowMismatch = false) {
   // A mismatch candidate must also have waited the full window, so nobody
   // is pulled in before their own preference search had its chance.
   const waiting = Object.values(db.users).filter(u =>
-    u.id !== me.id && !u.banned && u.waiting && now() - u.lastSeen < 20000 &&
+    u.id !== me.id && !u.banned && !u.isHost && !isAdminAccount(u) && u.waiting && now() - u.lastSeen < 20000 &&
     (compatible(me, u) || (allowMismatch && now() - (u.waitingSince || 0) >= HOST_WAIT_MS)) &&
     !bannedPair(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
   if (!waiting.length) return null;
@@ -931,6 +938,7 @@ function materializeHost(chat, forceGreeting){
 // labeled AI host connects right after the wait. Waiting stays on during
 // the host chat so a later human still replaces the host (via poll).
 async function queueWithHost(me){
+  if (isAdminAccount(me)) { me.waiting=false; save(); return startHostChat(me); }
   me.waiting=true; me.waitingSince=now(); save();
   let chat=tryMatch(me);
   if(chat) return chat;
@@ -1290,7 +1298,7 @@ const server = http.createServer(async (req, res) => { try {
   if (p === '/api/host/start' && req.method === 'POST') {
     const chat = startHostChat(me);
     if (!chat) return send(req, res, 400, { error: (db.settings&&db.settings.hostEnabled===false)?'Host is turned off.':'You are already in a chat.' });
-    me.waiting = true; save();
+    me.waiting = !isAdminAccount(me); save();
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/open' && req.method === 'POST') {
