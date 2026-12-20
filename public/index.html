@@ -522,6 +522,15 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   html[data-theme="light"] .chatBrand span{color:#52705f}
   html[data-theme="light"] .chatBrand img{box-shadow:0 4px 12px rgba(6,95,70,.16)}
   @media (max-width:600px){.chatBrand{gap:8px;padding:1px 4px 8px}.chatBrand img{width:34px;height:29px;border-radius:9px}.chatBrand b{font-size:16px}.chatBrand span{font-size:11px}}
+
+  /* Panel open: panel scrolls internally, brand header stays, icebreaker hidden */
+  #favPanel,#profilePanel,#passwordPanel{flex:0 1 auto;min-height:0;max-height:calc(100dvh - 250px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #passwordPanel{background:#0a1f17;border-radius:18px;margin-top:12px;padding:20px 22px;color:#e6f2ec}
+  html[data-theme="light"] #passwordPanel{background:#fff;color:#050505}
+  body.panel-open .iceRow{display:none}
+  body.panel-open #msgs{flex:0 1 110px;min-height:0}
+  .chatBrand{position:relative;z-index:2}
+  @media (max-width:600px){#favPanel,#profilePanel,#passwordPanel{max-height:calc(100dvh - 230px)}}
 </style>
 </head>
 <body>
@@ -631,7 +640,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
     <p class="sub" id="typingInfo"></p>
     <div id="emojiPanel"></div>
     <div id="replyBar"><span id="replyText"></span><button id="replyCancel" title="Cancel reply">✕</button></div>
-    <div class="iceRow">
+    <div class="iceRow" id="iceRow">
       <button id="iceFun" title="Send a fun question">🎲 Fun question</button>
       <button id="iceTruth" title="Truth">🤔 Truth</button>
       <button id="iceDare" title="Dare">🔥 Dare</button>
@@ -841,11 +850,14 @@ function openFavs(toggle){
   const panel=$('favPanel');
   if(toggle) panel.classList.toggle('hidden'); else panel.classList.remove('hidden');
   $('profilePanel').classList.add('hidden');
-  if(!panel.classList.contains('hidden')) panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
+function syncPanelOpen(){ document.body.classList.toggle('panel-open',
+  ['favPanel','profilePanel','passwordPanel'].some(id => !$(id).classList.contains('hidden'))); }
+['favPanel','profilePanel','passwordPanel'].forEach(id =>
+  new MutationObserver(syncPanelOpen).observe($(id), {attributes:true, attributeFilter:['class']}));
 $('menuFav').onclick = () => { closeMenu(); openFavs(false); };
-$('menuProfile').onclick = () => { closeMenu(); $('profilePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); $('profilePanel').scrollIntoView({behavior:'smooth',block:'start'}); };
-$('menuPassword').onclick = () => { closeMenu(); $('passwordPanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').scrollIntoView({behavior:'smooth',block:'start'}); };
+$('menuProfile').onclick = () => { closeMenu(); $('profilePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); };
+$('menuPassword').onclick = () => { closeMenu(); $('passwordPanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); };
 $('savePassword').onclick = async () => {
   const cur = $('curPw').value, next = $('newPw').value, next2 = $('newPw2').value;
   if (next.length < 6) { $('pwErr').textContent = 'New password must be at least 6 characters.'; return; }
