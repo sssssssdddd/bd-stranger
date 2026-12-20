@@ -59,27 +59,30 @@
   <div id="authView" class="card">
     <h1>💬 BD Stranger</h1>
     <p class="sub">অপরিচিত কারো সঙ্গে চ্যাট করো। দুজনেই ❤️ দিলে সে হারিয়ে যাবে না — ফেভারিটে সেভ থাকবে।<br>শুধু ১৮+ দের জন্য।</p>
+    <label>ইউজারনেম</label><input id="username" autocomplete="username">
     <div id="regFields">
-      <p class="steps">ধাপ ১ / ২</p>
-      <label>প্রথমে জানাও — তুমি ছেলে নাকি মেয়ে?</label>
+      <label>তুমি ছেলে নাকি মেয়ে?</label>
       <div class="row" id="genderRow">
         <button class="choice on" data-v="male">ছেলে</button>
         <button class="choice" data-v="female">মেয়ে</button>
       </div>
-      <label>এরপর বলো — কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো?</label>
-      <p class="sub" style="text-align:left;margin:0">দুই পক্ষের পছন্দ মিললেই কানেক্ট হবে।</p>
+      <label>কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো</label>
       <div class="row" id="lookRow">
-        <button class="choice" data-v="male">ছেলেদের সঙ্গে</button>
-        <button class="choice" data-v="female">মেয়েদের সঙ্গে</button>
-        <button class="choice on" data-v="any">সবার সঙ্গেই</button>
+        <button class="choice" data-v="male">ছেলে</button>
+        <button class="choice" data-v="female">মেয়ে</button>
+        <button class="choice on" data-v="any">সবাই</button>
       </div>
-      <label>হবি / পছন্দ (ইচ্ছে হলে)</label>
-      <button type="button" id="hobbyOpenBtn">🎯 হবি বেছে নাও <span id="hobbyCount"></span> ›</button>
+      <label>তোমার হবি</label>
+      <div id="hobbyChips"></div>
+      <button type="button" class="ghost" id="hobbyToggle" style="margin-top:6px">আরো হবি দেখো ▾</button>
+      <div class="row hidden" id="customRow" style="margin-top:8px">
+        <input id="customHobby" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
+        <button class="ghost" id="addHobby" style="flex:none">যোগ করো</button>
+      </div>
     </div>
-    <label>ইউজারনেম</label><input id="username" autocomplete="username">
     <label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password">
     <p class="err" id="authErr"></p>
-    <button class="main" id="authBtn">অ্যাকাউন্ট খুলে শুরু করো</button>
+    <button class="main" id="authBtn">অ্যাকাউন্ট খোলা শুরু করো</button>
     <p class="sub"><a href="#" id="toggleAuth">আগেই অ্যাকাউন্ট আছে? লগইন করো</a></p>
     <p class="sub" style="font-size:13px">ইমেইল বা ফোন নম্বর লাগবে না। পাসওয়ার্ড ভুলে গেলে ফেরত পাওয়া যাবে না, মনে রেখো।</p>
   </div>
@@ -98,7 +101,7 @@
       <label>তুমি ছেলে নাকি মেয়ে?</label>
       <div class="row" id="genderRow2"><button class="choice" data-v="male">ছেলে</button><button class="choice" data-v="female">মেয়ে</button></div>
       <label>কার সঙ্গে কথা বলতে স্বচ্ছন্দ বোধ করো?</label>
-      <div class="row" id="lookRow2"><button class="choice" data-v="male">ছেলেদের সঙ্গে</button><button class="choice" data-v="female">মেয়েদের সঙ্গে</button><button class="choice" data-v="any">সবার সঙ্গেই</button></div>
+      <div class="row" id="lookRow2"><button class="choice" data-v="male">ছেলে</button><button class="choice" data-v="female">মেয়ে</button><button class="choice" data-v="any">সবাই</button></div>
       <label>হবি / পছন্দ বেছে নাও</label>
       <div id="hobbyChips2"></div>
       <div class="row" style="margin-top:8px">
@@ -138,20 +141,6 @@
 
 </div>
 
-<div id="hobbyOverlay" class="hidden">
-  <div class="hobbySheet">
-    <p class="steps">ধাপ ২ / ২</p>
-    <h1 style="font-size:24px">🎯 তোমার হবি / পছন্দ</h1>
-    <p class="sub">যতগুলো খুশি ট্যাপ করো। মিল থাকলে সেই মানুষ আগে কানেক্ট হবে।</p>
-    <div id="hobbyChips" style="text-align:center;margin:14px 0"></div>
-    <div class="row" style="margin-top:8px">
-      <input id="customHobby" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
-      <button class="ghost" id="addHobby" style="flex:none">যোগ করো</button>
-    </div>
-    <button class="main" id="hobbyDoneBtn">হয়ে গেছে ✓</button>
-    <p class="sub"><a href="#" id="hobbySkip">এখন না, পরে দেবো</a></p>
-  </div>
-</div>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
@@ -173,9 +162,11 @@ const HOBBIES = ['🎵 গান','🎬 সিনেমা','🏏 ক্রি�
 const hobbyName = h => h.replace(/^\S+\s/,'');
 let selectedHobbies = new Set(), customHobbies = [];
 let selectedHobbies2 = new Set(), customHobbies2 = [];
-function renderHobbies(boxId, selected, customs, onChange) {
+let hobbyExpanded=false;
+function renderHobbies(boxId, selected, customs, onChange, limit) {
   const box = $(boxId); box.innerHTML = '';
-  const all = [...HOBBIES, ...customs.map(c => '⭐ ' + c)];
+  let all = [...HOBBIES, ...customs.map(c => '⭐ ' + c)];
+  if(limit && !hobbyExpanded) all = all.slice(0,limit);
   all.forEach(h => {
     const name = hobbyName(h);
     const b = document.createElement('button');
@@ -186,7 +177,7 @@ function renderHobbies(boxId, selected, customs, onChange) {
   });
 }
 function drawHobbies() {
-  renderHobbies('hobbyChips', selectedHobbies, customHobbies, drawHobbies);
+  renderHobbies('hobbyChips', selectedHobbies, customHobbies, drawHobbies, 3);
   renderHobbies('hobbyChips2', selectedHobbies2, customHobbies2, drawHobbies);
 }
 function addCustom(inputId, selected, customs) {
@@ -197,12 +188,7 @@ function addCustom(inputId, selected, customs) {
   selected.add(v); $(inputId).value = ''; drawHobbies();
 }
 $('addHobby').onclick = () => addCustom('customHobby', selectedHobbies, customHobbies);
-function updateHobbyCount(){ const n=selectedHobbies.size; $('hobbyCount').textContent = n ? '— '+n+'টা বেছেছো' : ''; }
-const _draw=drawHobbies; drawHobbies=function(){_draw();updateHobbyCount();};
-$('hobbyOpenBtn').onclick=()=>{$('hobbyOverlay').classList.remove('hidden');drawHobbies();};
-$('hobbyDoneBtn').onclick=()=>$('hobbyOverlay').classList.add('hidden');
-$('hobbySkip').onclick=e=>{e.preventDefault();$('hobbyOverlay').classList.add('hidden');};
-$('hobbyOverlay').addEventListener('click',e=>{if(e.target.id==='hobbyOverlay')$('hobbyOverlay').classList.add('hidden');});
+$('hobbyToggle').onclick=()=>{hobbyExpanded=!hobbyExpanded;$('customRow').classList.toggle('hidden',!hobbyExpanded);$('hobbyToggle').textContent=hobbyExpanded?'কম দেখো ▴':'আরো হবি দেখো ▾';drawHobbies();};
 $('addHobby2').onclick = () => addCustom('customHobby2', selectedHobbies2, customHobbies2);
 drawHobbies();
 
@@ -221,7 +207,7 @@ function esc(s){ const d=document.createElement('div'); d.textContent=s||''; ret
 
 $('toggleAuth').onclick = e => { e.preventDefault(); isLogin = !isLogin;
   $('regFields').classList.toggle('hidden', isLogin);
-  $('authBtn').textContent = isLogin ? 'লগইন করো' : 'অ্যাকাউন্ট খুলে শুরু করো';
+  $('authBtn').textContent = isLogin ? 'লগইন করো' : 'অ্যাকাউন্ট খোলা শুরু করো';
   $('toggleAuth').textContent = isLogin ? 'নতুন? অ্যাকাউন্ট খোলো' : 'আগেই অ্যাকাউন্ট আছে? লগইন করো'; };
 $('authBtn').onclick = async () => {
   try {
