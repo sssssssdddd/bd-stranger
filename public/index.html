@@ -421,6 +421,7 @@
       <button class="heart" id="favBtn" title="Favorite">🤍</button>
     </div>
     <p class="sub" id="commonInfo"></p>
+    <p class="sub hidden" id="favNotice" style="text-align:center;font-weight:700;color:#e11d48"></p>
     <p class="sub hidden" id="waitingInfo">Looking for a stranger…</p>
     <div class="hidden" id="hostOffer" style="text-align:center;margin-top:12px;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:14px">
       <p style="margin:4px 0">Few people are online right now. Chat with <b>BD Stranger</b> meanwhile?</p>
@@ -638,7 +639,7 @@ $('menuLogout').onclick = () => { closeMenu(); $('logoutBtn').click(); };
 
 
 async function startChat(){
-  show('chatView'); $('partnerName').textContent='BD Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('msgs').innerHTML='<div class="msg">Looking for a stranger…</div>'; $('waitingInfo').classList.remove('hidden');
+  show('chatView'); $('partnerName').textContent='BD Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML='<div class="msg">Looking for a stranger…</div>'; $('waitingInfo').classList.remove('hidden');
   try{ const d=await api('/api/queue',{}); if(d.chat){$('waitingInfo').classList.add('hidden');openChat(d.chat);} }catch(e){}
 }
 function enterChat() {
@@ -716,7 +717,16 @@ function renderChat(chat) {
   $('blockBtn').style.display = chat.isHost ? 'none' : '';
   $('reportBtn').style.display = chat.isHost ? 'none' : '';
   $('nextBtn').textContent = 'Next →'; $('nextBtn').disabled = false;
-  $('favBtn').textContent = chat.favorite ? '❤️' : (chat.favByMe ? '💗' : '🤍');
+  $('favBtn').textContent = chat.favorite ? '❤️' : (chat.favByPartner ? '💓' : (chat.favByMe ? '💗' : '🤍'));
+  $('favBtn').title = chat.favorite ? 'Saved in favorites ❤️' : (chat.favByPartner ? 'They tapped the heart — tap to favorite back' : 'Favorite');
+  const fn = $('favNotice');
+  if (!chat.isHost && chat.favByPartner && !chat.favorite) {
+    fn.textContent = '💓 They tapped the heart — they want to favorite you! Tap 🤍 to save each other.';
+    fn.classList.remove('hidden');
+  } else if (!chat.isHost && chat.favorite) {
+    fn.textContent = '❤️ You both favorited each other — saved in favorites.';
+    fn.classList.remove('hidden');
+  } else fn.classList.add('hidden');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
   $('typingInfo').textContent = chat.partnerTyping ? 'Typing…' : '';
   const box = $('msgs');
@@ -766,7 +776,7 @@ $('nextBtn').onclick = async () => {
   // then the new stranger (or host after ~2s) replaces the placeholder.
   currentChat = null;
   $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
-  $('partnerInfo').textContent = ''; $('commonInfo').textContent = '';
+  $('partnerInfo').textContent = ''; $('commonInfo').textContent = ''; $('favNotice').classList.add('hidden');
   $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
   $('msgs').innerHTML = '<div class="msg">Looking for a stranger…</div>';
   $('emojiPanel').style.display = 'none';
