@@ -533,6 +533,85 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   .chatBrand{position:relative;z-index:2}
   @media (max-width:600px){#favPanel,#profilePanel,#passwordPanel{max-height:calc(100dvh - 230px)}}
 
+  /* Match sequence banner: Looking for a stranger… → Connected */
+  #matchBanner{display:none;align-items:center;justify-content:center;gap:9px;margin:14px auto 2px;width:fit-content;max-width:calc(100% - 24px);padding:10px 18px;border-radius:999px;font-size:15px;font-weight:700;color:#d1fae5;background:rgba(6,95,70,.55);border:1px solid rgba(110,231,183,.45);box-shadow:0 10px 28px rgba(0,0,0,.32);backdrop-filter:blur(8px)}
+  #matchBanner.show{display:flex;animation:matchBannerIn .25s ease}
+  #matchBanner.connected{background:rgba(5,150,105,.88);color:#fff;border-color:rgba(167,243,208,.8)}
+  #matchBanner .matchSpin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid rgba(167,243,208,.35);border-top-color:#6ee7b7;animation:matchSpin .8s linear infinite}
+  #matchBanner.connected .matchSpin{display:none}
+  #matchBanner .matchCheck{display:none;font-size:16px;line-height:1}
+  #matchBanner.connected .matchCheck{display:inline}
+  @keyframes matchSpin{to{transform:rotate(360deg)}}
+  @keyframes matchBannerIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  html[data-theme="light"] #matchBanner{color:#065f46;background:rgba(236,253,245,.92);border-color:#a7f3d0}
+  html[data-theme="light"] #matchBanner.connected{background:#059669;color:#fff}
+  @media (prefers-reduced-motion:reduce){#matchBanner.show{animation:none}#matchBanner .matchSpin{animation-duration:2s}}
+
+  /* ===== Light mode redesign: soft mint glass, white cards, deep green ===== */
+  html[data-theme="light"] body{color:#123528}
+  html[data-theme="light"] .topbar{background:rgba(255,255,255,.78);border:1px solid rgba(6,95,70,.12);box-shadow:0 10px 30px rgba(6,95,70,.10);backdrop-filter:blur(12px)}
+  html[data-theme="light"] .topbar .logo{color:#065f46}
+  html[data-theme="light"] #menuBtn{background:#e7f4ec;color:#065f46}
+  html[data-theme="light"] #menuBtn:hover{background:#d7ecdf}
+  html[data-theme="light"] #dotMenu{background:rgba(255,255,255,.97);border-color:rgba(6,95,70,.14);box-shadow:0 24px 60px rgba(6,60,45,.20)}
+  html[data-theme="light"] #dotMenu button{color:#123528}
+  html[data-theme="light"] #dotMenu button:hover{background:#ecfdf5}
+  html[data-theme="light"] .card{background:rgba(255,255,255,.94);border:1px solid rgba(6,95,70,.13);box-shadow:0 24px 60px rgba(6,95,70,.13),0 2px 10px rgba(6,95,70,.05);backdrop-filter:blur(12px)}
+  html[data-theme="light"] #authView h1{color:#064e3b}
+  html[data-theme="light"] .sub{color:#4c6a5c}
+  html[data-theme="light"] label{color:#14532d}
+  html[data-theme="light"] input{background:#fbfefc;border:1.5px solid #cfe3d6;color:#0b2e21;box-shadow:inset 0 1px 3px rgba(6,95,70,.05)}
+  html[data-theme="light"] input::placeholder{color:#8aa79a}
+  html[data-theme="light"] input:focus{border-color:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.16);background:#fff}
+  html[data-theme="light"] .choice{background:#eef6f1;border-color:#d7e8dd;color:#33584a}
+  html[data-theme="light"] .choice:hover{background:#e2f1e8}
+  html[data-theme="light"] .choice.on{background:linear-gradient(135deg,#059669,#065f46);border-color:#065f46;color:#fff;box-shadow:0 8px 20px rgba(5,150,105,.28)}
+  html[data-theme="light"] .hobby{background:#fff;border-color:#cfe3d6;color:#1d4d3a}
+  html[data-theme="light"] .hobby:hover{background:#ecfdf5;border-color:#a7d8bf}
+  html[data-theme="light"] .hobby.on{background:linear-gradient(135deg,#059669,#065f46);border-color:#065f46;color:#fff}
+  html[data-theme="light"] .moodRow button{background:#eef6f1;border-color:#d7e8dd;color:#1d4d3a}
+  html[data-theme="light"] .moodRow button:hover{background:#e2f1e8}
+  html[data-theme="light"] .moodRow button.on{background:linear-gradient(135deg,#059669,#065f46);border-color:#065f46;color:#fff}
+  html[data-theme="light"] button.main{background:linear-gradient(135deg,#059669,#065f46);color:#fff;box-shadow:0 14px 30px rgba(5,150,105,.30)}
+  html[data-theme="light"] button.main:hover{filter:brightness(1.06)}
+  html[data-theme="light"] button.ghost{background:#e7f4ec;color:#065f46;border-color:#cfe3d6}
+  html[data-theme="light"] button.ghost:hover{background:#d7ecdf}
+  html[data-theme="light"] .foot{color:#5b7a6b}
+  html[data-theme="light"] .foot a{color:#047857}
+  /* Chat column: light glass instead of the dark frame */
+  html[data-theme="light"] #chatView{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(240,250,244,.88))!important;border:1px solid rgba(6,95,70,.16);box-shadow:0 24px 70px rgba(6,95,70,.18),inset 0 0 0 1px rgba(255,255,255,.7)}
+  html[data-theme="light"] .chatBrand b{color:#065f46}
+  html[data-theme="light"] .chatBrand span{color:#5b7a6b}
+  html[data-theme="light"] #chatView .head{background:rgba(255,255,255,.96);color:#0b2e21;box-shadow:0 10px 28px rgba(6,95,70,.12);border:1px solid rgba(6,95,70,.10)}
+  html[data-theme="light"] #partnerName{color:#0b2e21}
+  html[data-theme="light"] #partnerEmoji{background:linear-gradient(145deg,#d1fae5,#a7f3d0)!important;border-color:#a7d8bf}
+  html[data-theme="light"] #msgs{background:transparent!important}
+  html[data-theme="light"] .msg{background:#fff;color:#123528;border:1px solid rgba(6,95,70,.10);box-shadow:0 4px 14px rgba(6,95,70,.08)}
+  html[data-theme="light"] .msg.mine{background:linear-gradient(135deg,#059669,#047857);color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(5,150,105,.26)}
+  html[data-theme="light"] .msg.ice{border-color:rgba(5,150,105,.45)}
+  html[data-theme="light"] .quote{color:#5b7a6b}
+  html[data-theme="light"] #typingInfo,html[data-theme="light"] #msgs .sys{color:#5b7a6b}
+  html[data-theme="light"] .composer{background:rgba(255,255,255,.97);box-shadow:0 14px 34px rgba(6,95,70,.16);border:1px solid rgba(6,95,70,.12)}
+  html[data-theme="light"] .composer input{background:transparent;color:#0b2e21;box-shadow:none;border:0}
+  html[data-theme="light"] .composer input:focus{box-shadow:none;background:transparent}
+  html[data-theme="light"] .composer input::placeholder{color:#8aa79a}
+  html[data-theme="light"] #nextBtn{background:#065f46;color:#fff}
+  html[data-theme="light"] #nextBtn:hover{background:#047857}
+  html[data-theme="light"] #emojiBtn{color:#065f46}
+  html[data-theme="light"] #sendBtn{background:linear-gradient(135deg,#059669,#047857);color:#fff;box-shadow:0 8px 18px rgba(5,150,105,.32)}
+  html[data-theme="light"] .iceRow button{background:rgba(255,255,255,.88);border-color:#cfe3d6;color:#065f46;box-shadow:0 4px 12px rgba(6,95,70,.07)}
+  html[data-theme="light"] .iceRow button:hover{background:#ecfdf5}
+  html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel,html[data-theme="light"] #passwordPanel{background:rgba(255,255,255,.97);color:#123528;border:1px solid rgba(6,95,70,.12);box-shadow:0 16px 40px rgba(6,95,70,.12)}
+  html[data-theme="light"] .fav{background:transparent;color:#123528;border-bottom-color:#e2f1e8}
+  html[data-theme="light"] .fav:hover{background:#ecfdf5}
+  html[data-theme="light"] #emojiPanel{background:rgba(255,255,255,.98);border-color:#d7e8dd;box-shadow:0 20px 50px rgba(6,95,70,.16)}
+  html[data-theme="light"] #replyBar{background:#ecfdf5;border-color:#a7d8bf;color:#14532d}
+  html[data-theme="light"] #favNotice{background:#fff1f2;color:#be123c!important;border:1px solid #fecdd3}
+  html[data-theme="light"] #hostOffer{background:#ecfdf5!important}
+  html[data-theme="light"] .toast{background:rgba(255,255,255,.98);color:#123528;border-color:#a7d8bf;box-shadow:0 18px 44px rgba(6,95,70,.20)}
+  html[data-theme="light"] .toast b{color:#047857}
+  html[data-theme="light"] #announceBar{background:#047857!important}
+
   /* Contact admin (menu) */
   #dotMenu a{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;font-size:15px;border-radius:10px;color:#123;text-decoration:none;box-sizing:border-box}
   #dotMenu a:hover{background:#ecfdf5}
@@ -608,6 +687,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
     <p class="sub" id="commonInfo"></p>
     <p class="sub hidden" id="favNotice" style="text-align:center;font-weight:700;color:#e11d48"></p>
     <p class="sub hidden" id="waitingInfo">Looking for a stranger…</p>
+    <div id="matchBanner" role="status" aria-live="polite"><span class="matchSpin" aria-hidden="true"></span><span class="matchCheck" aria-hidden="true">✓</span><span id="matchBannerText">Looking for a stranger…</span></div>
     <div class="hidden" id="hostOffer" style="text-align:center;margin-top:12px;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:14px">
       <p style="margin:4px 0">Few people are online right now. Chat with <b>BD Stranger</b> meanwhile?</p>
       <button class="main" id="hostBtn" style="margin-top:8px">Start chatting</button>
@@ -795,7 +875,7 @@ $('authBtn').onclick = async () => {
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
 };
-$('logoutBtn').onclick = () => { try{ rtClient && rtClient.disconnect(); }catch(e){} rtClient=null; rtConnected=false; currentChat=null; token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
+$('logoutBtn').onclick = () => { try{ rtClient && rtClient.disconnect(); }catch(e){} rtClient=null; rtConnected=false; currentChat=null; cancelMatchSequence(); token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
 
 // ---- Three-dot menu: theme + sound persist in localStorage ----
 let soundOn = localStorage.getItem('bds_sound') !== '0';
@@ -885,9 +965,83 @@ $('menuReport').onclick = () => { closeMenu(); $('reportBtn').click(); };
 $('menuLogout').onclick = () => { closeMenu(); $('logoutBtn').click(); };
 
 
+// ---- Match sequence: every Next / new match (incl. host reconnect)
+// shows "Looking for a stranger…" first, then a brief "Connected"
+// banner, and only then reveals the chat. Even an instant match
+// (host after Next) goes through both steps. The banner makes no
+// claim about who connected — it only says a chat is connected.
+const MATCH_LOOKING_MIN_MS = 800, MATCH_CONNECTED_MS = 1100;
+let matchSeq = 0, lookingSince = 0, pendingMatch = null, matchTimers = [], connectedChatId = null;
+function clearMatchTimers(){ matchTimers.forEach(clearTimeout); matchTimers = []; }
+function setMatchBanner(state){ // 'looking' | 'connected' | null
+  const b = $('matchBanner');
+  if (!state) { b.classList.remove('show','connected'); return; }
+  $('matchBannerText').textContent = state === 'connected' ? 'Connected' : 'Looking for a stranger…';
+  b.classList.toggle('connected', state === 'connected');
+  b.classList.add('show');
+}
+function showLooking(){
+  matchSeq++; clearMatchTimers(); pendingMatch = null;
+  lookingSince = Date.now();
+  setMatchBanner('looking');
+  $('waitingInfo').classList.remove('hidden');
+}
+function cancelMatchSequence(){
+  matchSeq++; clearMatchTimers(); pendingMatch = null; lookingSince = 0;
+  connectedChatId = null; setMatchBanner(null);
+}
+// Host "Hi": typing indicator for ~1.5-2s after the chat is revealed,
+// then "Hi" appears (held client-side even if it arrives earlier).
+const HOST_HI_TYPING_MS = 1750;
+let hostHiHold = { chatId: null, until: 0 };
+function revealChat(chat){
+  connectedChatId = chat.chatId;
+  if (chat.isHost && hostHiHold.chatId !== chat.chatId &&
+      !(chat.messages || []).some(m => m.mine) &&
+      (chat.messages || []).every(m => !m.mine && m.text === 'Hi')) {
+    hostHiHold = { chatId: chat.chatId, until: Date.now() + HOST_HI_TYPING_MS };
+    setTimeout(() => {
+      if (currentChat && currentChat.chatId === chat.chatId) { poll(); renderChat(currentChat); }
+    }, HOST_HI_TYPING_MS + 60);
+  }
+  currentChat = chat;
+  $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden');
+  show('chatView'); renderChat(chat);
+}
+function openChat(chat, opts){
+  const isMatch = !!(opts && opts.match);
+  if (!isMatch) { // e.g. reopening a favorite: not a new match
+    cancelMatchSequence(); revealChat(chat); return;
+  }
+  if (!pendingMatch && connectedChatId === chat.chatId && currentChat && currentChat.chatId === chat.chatId) {
+    revealChat(chat); return; // already connected to this chat
+  }
+  if (pendingMatch && pendingMatch.chat.chatId === chat.chatId) {
+    pendingMatch.chat = chat; return; // fresher copy, keep the sequence running
+  }
+  if (pendingMatch) { lookingSince = 0; $('msgs').innerHTML = '<div class="sys">Looking for a stranger…</div>'; }
+  const seq = ++matchSeq; clearMatchTimers();
+  if (!lookingSince) { lookingSince = Date.now(); setMatchBanner('looking'); $('waitingInfo').classList.remove('hidden'); }
+  pendingMatch = { chat, seq };
+  $('nextBtn').disabled = true;
+  const waitLooking = Math.max(0, MATCH_LOOKING_MIN_MS - (Date.now() - lookingSince));
+  matchTimers.push(setTimeout(() => {
+    if (!pendingMatch || pendingMatch.seq !== seq) return;
+    $('waitingInfo').classList.add('hidden');
+    $('msgs').innerHTML = '';
+    setMatchBanner('connected');
+    matchTimers.push(setTimeout(() => {
+      if (!pendingMatch || pendingMatch.seq !== seq) return;
+      const ready = pendingMatch.chat;
+      pendingMatch = null; lookingSince = 0; setMatchBanner(null);
+      revealChat(ready);
+    }, MATCH_CONNECTED_MS));
+  }, waitLooking));
+}
+
 async function startChat(){
-  show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML='<div class="sys">Looking for a stranger…</div>'; $('waitingInfo').classList.remove('hidden');
-  try{ const d=await api('/api/queue',{}); if(d.chat){$('waitingInfo').classList.add('hidden');openChat(d.chat);} }catch(e){}
+  show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML='<div class="sys">Looking for a stranger…</div>'; showLooking();
+  try{ const d=await api('/api/queue',{}); if(d.chat){openChat(d.chat,{match:true});} }catch(e){}
 }
 function enterChat() {
   // No intermediate page: login/register goes straight into chat.
@@ -916,7 +1070,7 @@ $('saveProfile').onclick = async () => {
   } catch(e) { alert('⚠️ ' + e.message); }
 };
 $('profileBtn').onclick = () => { $('profilePanel').classList.toggle('hidden'); $('favPanel').classList.add('hidden'); };
-$('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); openChat(d.chat); };
+$('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('hostOffer').classList.add('hidden'); openChat(d.chat, { match: true }); };
 
 async function startRealtime(){
   if (rtClient || !token) return;
@@ -956,9 +1110,9 @@ async function poll() {
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
     if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
         !$('chatView').classList.contains('hidden')) renderChat(d.chat);
-    else if (d.chat && (!$('waitingInfo').classList.contains('hidden') ||
+    else if (d.chat && (!$('waitingInfo').classList.contains('hidden') || pendingMatch ||
         (currentChat && currentChat.isHost && !d.chat.isHost))) {
-      $('waitingInfo').classList.add('hidden'); openChat(d.chat);
+      openChat(d.chat, { match: true });
     }
   } catch (e) { if (/log in/i.test(e.message)) $('logoutBtn').click(); }
 }
@@ -1002,12 +1156,16 @@ $('notifyBtn').onclick = async () => {
   const r = await Notification.requestPermission();
   alert(r === 'granted' ? 'Notifications on 🔔' : 'In-site alerts will still show when a favorite comes online.');
 };
-function openChat(chat) { currentChat = chat; $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); show('chatView'); renderChat(chat); }
 const seenIncoming = new Set(), primedChats = new Set();
 function renderChat(chat) {
+  // Host greeting hold: "Typing…" shows, "Hi" stays hidden until it ends.
+  const hiHeld = chat.isHost && hostHiHold.chatId === chat.chatId &&
+    Date.now() < hostHiHold.until && !(chat.messages || []).some(m => m.mine);
+  const displayMessages = (chat.messages || []).filter(m =>
+    !(hiHeld && !m.mine && m.text === 'Hi'));
   // Beep only for genuinely new incoming messages in an already-open chat
   // (not for history on first open, not for own messages).
-  const incoming = (chat.messages || []).filter(m => !m.mine);
+  const incoming = displayMessages.filter(m => !m.mine);
   if (primedChats.has(chat.chatId) && incoming.some(m => !seenIncoming.has(m.id))) playMsgSound();
   incoming.forEach(m => seenIncoming.add(m.id));
   primedChats.add(chat.chatId);
@@ -1039,11 +1197,11 @@ function renderChat(chat) {
     fn.classList.remove('hidden');
   } else fn.classList.add('hidden');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
-  $('typingInfo').textContent = chat.partnerTyping ? 'Typing…' : '';
+  $('typingInfo').textContent = (hiHeld || chat.partnerTyping) ? 'Typing…' : '';
   const box = $('msgs');
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.innerHTML = '';
-  chat.messages.forEach(m => {
+  displayMessages.forEach(m => {
     const wrap = document.createElement('div');
     wrap.className = 'msgWrap ' + (m.mine ? 'mine' : 'theirs');
     if (m.replyTo) {
@@ -1097,14 +1255,14 @@ function startReply(m){
 }
 $('replyCancel').onclick = () => { replyTo = null; $('replyBar').classList.remove('open'); };
 async function icebreaker(kind){
-  if (!currentChat) return;
+  if (!currentChat || pendingMatch) return;
   try { const d = await api('/api/icebreaker', { chatId: currentChat.chatId, kind }); renderChat(d.chat); } catch(e) {}
 }
 $('iceFun').onclick = () => icebreaker('fun');
 $('iceTruth').onclick = () => icebreaker('truth');
 $('iceDare').onclick = () => icebreaker('dare');
 async function sendMsg() {
-  const text = $('msgInput').value.trim(); if (!text || !currentChat) return;
+  const text = $('msgInput').value.trim(); if (!text || !currentChat || pendingMatch) return;
   try {
     const d = await api('/api/message', { chatId: currentChat.chatId, text,
       replyToId: replyTo ? replyTo.id : undefined });
@@ -1127,6 +1285,7 @@ $('msgInput').addEventListener('input', () => {
     api('/api/typing', { chatId: currentChat.chatId }).catch(() => {}); }
 });
 $('favBtn').onclick = async () => {
+  if (!currentChat || pendingMatch) return;
   const d = await api('/api/favorite', { chatId: currentChat.chatId });
   renderChat(d.chat);
   alert(d.mutual ? 'You both favorited each other! Saved in your favorite list.'
@@ -1145,15 +1304,17 @@ $('nextBtn').onclick = async () => {
   $('partnerInfo').textContent = ''; $('commonInfo').textContent = ''; $('favNotice').classList.add('hidden');
   $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
   $('msgs').innerHTML = '<div class="sys">Looking for a stranger…</div>';
+  showLooking();
   $('emojiPanel').classList.remove('open');
   replyTo = null; $('replyBar').classList.remove('open');
   try {
     const d = await api('/api/next', { chatId: oldChatId });
-    if (d.chat) openChat(d.chat);
+    if (d.chat) openChat(d.chat, { match: true });
     else { startChat(); }
   } catch (e) {
+    cancelMatchSequence(); $('waitingInfo').classList.add('hidden');
     $('msgs').innerHTML = '<div class="msg">Could not find a stranger. Tap Next again.</div>';
-  } finally { nextBusy = false; $('nextBtn').disabled = false; }
+  } finally { nextBusy = false; if (!pendingMatch) $('nextBtn').disabled = false; }
 };
 $('unpairBtn').onclick = async () => {
   if (!confirm('Unpairing removes each other from both lists, and you will not be able to find them again. OK?')) return;

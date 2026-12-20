@@ -130,22 +130,70 @@ td b{color:#fff}
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .ghost{flex:none}
 .panel[style]{border-color:rgba(248,113,113,.45)!important;background:linear-gradient(160deg,rgba(239,68,68,.1),rgba(255,255,255,.02))}
 
-/* light theme (toggle kept, saved choice respected) */
-html[data-theme="light"] body{background:radial-gradient(900px 480px at 85% -10%,rgba(16,185,129,.22),transparent 60%),linear-gradient(rgba(236,253,245,.92),rgba(236,253,245,.96)),url('/bg.jpg') center/cover fixed no-repeat,#ecfdf5;color:#0f172a}
-html[data-theme="light"]{--panel:rgba(255,255,255,.92);--panel2:#fff;--line:rgba(6,95,70,.16);--line2:rgba(6,95,70,.35);--txt:#0f172a;--mut:#52665c;--dim:#7d9186}
-html[data-theme="light"] .panel,html[data-theme="light"] .stat{background:#fff}
-html[data-theme="light"] .panel h3,html[data-theme="light"] .card h3,html[data-theme="light"] h1,html[data-theme="light"] .topbar h2,html[data-theme="light"] .stat b,html[data-theme="light"] td b,html[data-theme="light"] .bar b,html[data-theme="light"] .legend b,html[data-theme="light"] #adminBody>h3{color:#065f46}
-html[data-theme="light"] .topbar{background:rgba(255,255,255,.92)}
-html[data-theme="light"] input{background:#f5f6f7;color:#0f172a}
-html[data-theme="light"] #searchBox{background:#fff}
-html[data-theme="light"] .ghost,html[data-theme="light"] .tab,html[data-theme="light"] .gbtn{background:#eef6f1;color:#065f46}
-html[data-theme="light"] .tab.on,html[data-theme="light"] .gbtn.on{background:linear-gradient(90deg,#065f46,#059669);color:#fff}
-html[data-theme="light"] table{background:#fff}
-html[data-theme="light"] .msg{background:#f8fafc}html[data-theme="light"] .msg b{color:#065f46}
-html[data-theme="light"] .donut>div{background:#fff;color:#065f46}
-html[data-theme="light"] label{color:#065f46}
-html[data-theme="light"] #loginView{background:rgba(255,255,255,.94)}
+/* ===== Light mode redesign: soft mint glass, white cards, deep green ===== */
+html[data-theme="light"]{--panel:rgba(255,255,255,.94);--panel2:#fff;--line:rgba(6,95,70,.14);--line2:rgba(6,95,70,.32);--txt:#0b2e21;--mut:#4c6a5c;--dim:#7d978a;--shadow:0 24px 60px rgba(6,95,70,.14)}
+html[data-theme="light"] body{color:#0b2e21;background:
+  radial-gradient(900px 480px at 85% -10%,rgba(52,211,153,.30),transparent 60%),
+  radial-gradient(700px 420px at -10% 30%,rgba(167,243,208,.42),transparent 60%),
+  radial-gradient(rgba(6,95,70,.10) 1px,transparent 1.4px),
+  linear-gradient(180deg,#f4fbf7,#e7f4ec 55%,#dff0e6);
+  background-size:auto,auto,22px 22px,cover;background-attachment:fixed,fixed,fixed,fixed}
+html[data-theme="light"] ::selection{background:rgba(16,185,129,.28)}
+html[data-theme="light"] .card{background:rgba(255,255,255,.94);border-color:rgba(6,95,70,.13);box-shadow:0 24px 60px rgba(6,95,70,.13)}
+html[data-theme="light"] .panel{background:linear-gradient(160deg,#fff,#f4fbf7);border-color:rgba(6,95,70,.13);box-shadow:0 14px 34px rgba(6,95,70,.09)}
+html[data-theme="light"] .panel h3,html[data-theme="light"] .card h3,html[data-theme="light"] h1,html[data-theme="light"] .topbar h2,html[data-theme="light"] #adminBody>h3{color:#064e3b}
+html[data-theme="light"] .sub{color:#4c6a5c}
+html[data-theme="light"] label{color:#14532d}
+html[data-theme="light"] input{background:#fbfefc;border-color:#cfe3d6;color:#0b2e21;box-shadow:inset 0 1px 3px rgba(6,95,70,.05)}
+html[data-theme="light"] input::placeholder{color:#8aa79a}
+html[data-theme="light"] input:focus{background:#fff;border-color:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.16)}
+html[data-theme="light"] #searchBox{background:rgba(255,255,255,.96);box-shadow:0 10px 28px rgba(6,95,70,.10)}
+html[data-theme="light"] .main{background:linear-gradient(90deg,#065f46,#059669 60%,#10b981);box-shadow:0 14px 34px rgba(5,150,105,.30)}
+html[data-theme="light"] .ghost{background:#e7f4ec;border-color:#cfe3d6;color:#065f46}
+html[data-theme="light"] .ghost:hover{background:#d7ecdf;border-color:#a7d8bf}
+html[data-theme="light"] .ghost.danger{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+html[data-theme="light"] .ghost.danger:hover{background:#fee2e2}
+html[data-theme="light"] .ghost.ok{background:#d1fae5;border-color:#6ee7b7;color:#065f46}
+html[data-theme="light"] #loginView{background:rgba(255,255,255,.95);border-color:rgba(6,95,70,.13);box-shadow:0 30px 80px rgba(6,95,70,.18)}
 html[data-theme="light"] .gateBrand b{color:#065f46}
+html[data-theme="light"] .gateBrand img{box-shadow:0 16px 38px rgba(6,95,70,.18)}
+html[data-theme="light"] .backLink{color:#047857}
+html[data-theme="light"] .topbar{background:rgba(255,255,255,.88);border-color:rgba(6,95,70,.13);box-shadow:0 18px 44px rgba(6,95,70,.13)}
+html[data-theme="light"] .livepill{background:#d1fae5;border-color:#6ee7b7;color:#065f46;box-shadow:0 0 0 4px rgba(16,185,129,.10)}
+html[data-theme="light"] .stat{background:linear-gradient(155deg,#fff,#f0faf4);border-color:rgba(6,95,70,.13);box-shadow:0 16px 36px rgba(6,95,70,.10)}
+html[data-theme="light"] .stat:hover{border-color:rgba(6,95,70,.30);box-shadow:0 22px 44px rgba(6,95,70,.16)}
+html[data-theme="light"] .stat .ic{background:#d1fae5;border-color:#a7f3d0}
+html[data-theme="light"] .stat b{color:#064e3b}
+html[data-theme="light"] .stat span{color:#14532d}
+html[data-theme="light"] .stat small{color:#7d978a}
+html[data-theme="light"] .tab{background:rgba(255,255,255,.82);border-color:rgba(6,95,70,.16);color:#33584a}
+html[data-theme="light"] .tab:hover{background:#ecfdf5;color:#065f46;border-color:#a7d8bf}
+html[data-theme="light"] .tab.on{background:linear-gradient(90deg,#065f46,#059669);color:#fff;border-color:transparent;box-shadow:0 10px 26px rgba(5,150,105,.30)}
+html[data-theme="light"] table{background:#fff;border-color:rgba(6,95,70,.13)}
+html[data-theme="light"] td,th{border-bottom-color:#e2f1e8}
+html[data-theme="light"] th{background:#eef6f1;color:#4c6a5c}
+html[data-theme="light"] td{color:#123528}
+html[data-theme="light"] td b{color:#064e3b}
+html[data-theme="light"] table tr:hover td{background:#f0faf4}
+html[data-theme="light"] .bar span{color:#4c6a5c}
+html[data-theme="light"] .bar .track{background:#e2f1e8;box-shadow:inset 0 1px 3px rgba(6,95,70,.14)}
+html[data-theme="light"] .bar b{color:#064e3b}
+html[data-theme="light"] .donut{box-shadow:0 18px 42px rgba(6,95,70,.16)}
+html[data-theme="light"] .donut>div{background:#fff;border-color:#d7e8dd;color:#065f46}
+html[data-theme="light"] .legend{color:#4c6a5c}
+html[data-theme="light"] .legend b{color:#064e3b}
+html[data-theme="light"] .chip{background:#ecfdf5;border-color:#a7d8bf;color:#14532d}
+html[data-theme="light"] .gbtn{background:rgba(255,255,255,.85);border-color:rgba(6,95,70,.16);color:#33584a}
+html[data-theme="light"] .gbtn:hover{background:#ecfdf5;border-color:#a7d8bf}
+html[data-theme="light"] .gbtn.on{background:linear-gradient(90deg,#065f46,#059669);color:#fff}
+html[data-theme="light"] .gbadge.m{background:#dbeafe;color:#1d4ed8;border-color:#bfdbfe}
+html[data-theme="light"] .gbadge.f{background:#fce7f3;color:#be185d;border-color:#fbcfe8}
+html[data-theme="light"] .srcbadge{background:#e0f2fe;color:#0369a1;border-color:#bae6fd}
+html[data-theme="light"] .msg{background:#f8fcfa;border-color:#e2f1e8;color:#123528}
+html[data-theme="light"] .msg b{color:#047857}
+html[data-theme="light"] .msg small{color:#7d978a}
+html[data-theme="light"] .panel[style]{background:linear-gradient(160deg,#fef2f2,#fff)!important}
+html[data-theme="light"] a{color:#047857}
 
 /* phone */
 @media(max-width:680px){
@@ -393,4 +441,21 @@ document.querySelectorAll('.themeBtn').forEach(b=>b.textContent=t==='dark'?'â˜€ï
 var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',t==='dark'?'#18191a':'#065f46');}
 applyAdminTheme(document.documentElement.dataset.theme==='light'?'light':'dark');
 document.querySelectorAll('.themeBtn').forEach(b=>b.onclick=()=>applyAdminTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
-</script></body></html>
+</script><!-- bd-fb-fixed:start -->
+<style>
+.bdsFbFixed{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;display:flex;flex-direction:column;gap:10px}
+.bdsFbFixed a{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff!important;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.38);border:2px solid rgba(255,255,255,.85);transition:transform .15s ease,box-shadow .15s ease}
+.bdsFbFixed a:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 12px 26px rgba(0,0,0,.42)}
+.bdsFbFixed a:focus-visible{outline:3px solid #a7f3d0;outline-offset:3px}
+.bdsFbFixed .bdsFbPage{background:#1877f2}
+.bdsFbFixed .bdsFbGroup{background:#0b5ed7}
+.bdsFbFixed svg{width:26px;height:26px;display:block}
+body.in-chat .bdsFbFixed,html.has-session .bdsFbFixed{bottom:calc(92px + env(safe-area-inset-bottom))}
+@media (max-width:600px){.bdsFbFixed{right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}.bdsFbFixed a{width:42px;height:42px}.bdsFbFixed svg{width:24px;height:24px}body.in-chat .bdsFbFixed,html.has-session .bdsFbFixed{bottom:calc(86px + env(safe-area-inset-bottom))}}
+</style>
+<nav class="bdsFbFixed" aria-label="BD Stranger on Facebook">
+<a class="bdsFbPage" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Page" aria-label="BD Stranger Facebook Page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.71c0-.81.23-1.36 1.39-1.36h1.48V5.85c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.31-3.61 3.71v2.05H8.18v2.8h2.42v7.2h2.9z"/></svg></a>
+<a class="bdsFbGroup" href="https://www.facebook.com/groups/bdstranger/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Group" aria-label="BD Stranger Facebook Group"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M3.2 19.4c.6-3 2.8-4.7 5.8-4.7s5.2 1.7 5.8 4.7"/><circle cx="17.2" cy="9" r="2.5" fill="currentColor" stroke="none"/><path d="M15.9 14.8c2.5.2 4.3 1.8 4.9 4.6"/></svg></a>
+</nav>
+<!-- bd-fb-fixed:end -->
+</body></html>
