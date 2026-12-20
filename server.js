@@ -521,7 +521,9 @@ const HOST_TOPICS={
 function hostTopicOf(t, lang){
   for(const [name,top] of Object.entries(HOST_TOPICS)){
     const words=[...(top[lang]||[]),...(top.en||[])];
-    if(words.some(w=>t.includes(w))) return name;
+    if(words.some(w=>/^[a-z ]+$/.test(w.trim())
+      ? new RegExp('\\b'+w.trim().replace(/ /g,'\\s+')+'\\b').test(t)
+      : t.includes(w))) return name;
   }
   return null;
 }
@@ -560,6 +562,34 @@ function hostReply(me, chat, text){
     { intent='romance'; r=F({bn:['হা হা, ওসব আমার লিস্টে নেই 😄 মজার আড্ডা হোক বরং — আজ কী করলে সারাদিন?','আমি শুধু আড্ডার বন্ধু। বলো তো, আজকের সবচেয়ে মজার ঘটনা কী?'],
       bl:['Ha ha, oshob amar list e nei 😄 Mojar adda hok borong — ajke ki korle sharadin?','Ami shudhu addar bondhu. Bolo to, ajker sobcheye mojar ghotona ki?'],
       en:["Ha ha, that's not on my list 😄 Let's have a fun chat instead — what did you do today?",'I\'m just a chat buddy. Tell me, what was the funniest thing today?']}[lang]); }
+  else if(has('সত্যি বলো','সত্যি করে বলো','sotti bolo','tell the truth') && st.botAsks)
+    { intent='bot'; r='bot'; }
+  else if(has('চা খাবো','চা খাই','চা খাচ্ছি','cha khabo','cha khai','tea khabo') && !has('বিরিয়ানি','খিচুড়ি'))
+    { intent='tea'; r='tea'; }
+  else if(has('তোমার নাম','tomar naam','tomar nam','your name','নাম কি তোমার','nam ki tomar'))
+    { intent='hostname'; r='host'; }
+  else if(has('মেয়ে নাকি','ছেলে নাকি','ছেলে না মেয়ে','meye naki','chele naki','chele na meye','boy or girl','are you a girl','are you a boy','তুমি মেয়ে','তুমি ছেলে'))
+    { intent='hostgender'; r='host'; }
+  else if(has('আরেকটা বলো','আরেকটা জোক','arekta bolo','arekta joke','one more joke','another joke') && (st.last==='joke'||st.last==='laugh'))
+    { intent='joke'; r=F({bn:['আরেকটা শোনো 😂 শিক্ষক: বলো তো, পানির সংকেত কী? ছাত্র: H2O। শিক্ষক: আর বরফের? ছাত্র: H2O, শুধু ঠান্ডা!','ঠিক আছে 😄 রোগী: ডাক্তার, আমি সব ভুলে যাই। ডাক্তার: কবে থেকে? রোগী: কী কবে থেকে?'],
+      bl:['Arekta shuno 😂 Shikkhok: Bolo to, panir shongket ki? Chhatro: H2O. Shikkhok: Ar borof er? Chhatro: H2O, shudhu thanda!','Thik ache 😄 Rogi: Doctor, ami shob vule jai. Doctor: Kobe theke? Rogi: Ki kobe theke?'],
+      en:['One more 😂 Teacher: What is the formula for water? Student: H2O. Teacher: And ice? Student: H2O, just cold!','Okay 😄 Patient: Doctor, I forget everything. Doctor: Since when? Patient: Since when what?']}[lang]); }
+  else if(/^[\s\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+$/u.test(raw) && !has('😂','🤣'))
+    { intent=has('😢','😭','😔','😞')?'sad':has('❤️','❤','🥰','😍')?'love':has('👍','👌')?'okemoji':'fallback'; r='emoji'; }
+  else if(has('ঘুম আসে না','ঘুম আসছে না','রাত জেগে','ghum ashe na','ghum asche na','raat jege','cant sleep',"can't sleep",'cannot sleep','তুমি ঘুমাও না'))
+    { intent='night'; r='night'; }
+  else if(has('বৃষ্টি','brishti','rain','raining') && !raw.includes('?') && !has('হবে','hobe','will it'))
+    { intent='rain'; r='rain'; }
+  else if(has('জ্যাম','jam e','traffic jam','রাস্তায় জ্যাম'))
+    { intent='jam'; r='jam'; }
+  else if(has('ক্লান্ত','klanto','tired','শরীর খারাপ','shorir kharap'))
+    { intent='tired'; r='tired'; }
+  else if(has('কি করবো','কী করবো','ki korbo','what should i do','কি করা যায়','পরামর্শ দাও'))
+    { intent='advice'; r='advice'; }
+  else if(/^আমি\s+\S{2,20}[.!।\s]*$/.test(raw) && !has('চট্টগ্রামের','খুলনার','রাজশাহীর','সিলেটের','বরিশালের','রংপুরের','কুমিল্লার','ঢাকার') || /^ami\s+\S{2,20}[.!।\s]*$/i.test(raw))
+    { intent='intro'; r='intro'; }
+  else if(has('ঢাকায় থাকি','ঢাকার ছেলে','ঢাকার মেয়ে','আমি চট্টগ্রামের','আমি খুলনার','আমি রাজশাহীর','আমি সিলেটের','আমি বরিশালের','আমি রংপুরের','আমি কুমিল্লার','dhakay thaki','ami chattogramer','ami khulnar','ami sylheter'))
+    { intent='place'; r='place'; }
   else if(/(^| )(bot|chatbot|বট|চ্যাটবট|বটটা|বটই)( |$)/.test(t))
     { intent='bot'; r=F({bn:['হা হা ঠিক ধরছো 😄 আমি হোস্ট বট, মানুষ না। রাগ কইরো না, মানুষ এলে Next চাপলেই পাবা। ততক্ষণ আড্ডা দেই, কেমন আছো','হ্যাঁ আমি বটই, লুকাবো না। মানুষ এলে Next চাপলেই হবে। আপাতত বলো, দিন কেমন যাচ্ছে','ঠিকই ধরছো, আমি এই সাইটের হোস্ট। মানুষ না হলেও আড্ডা মন দিয়েই দেই। তুমি কেমন আছো'],
       bl:['Ha ha thik dhorcho 😄 ami host bot, manush na. Rag koiro na, manush ele Next chaplei paba. Totokkhon adda dei, kemon acho','Ha ami bot ei, lukabo na. Manush ele Next chaplei hobe. Apatoto bolo, din kemon jacche','Thiki dhorcho, ami ei site er host. Manush na holeo adda mon diyei dei. Tumi kemon acho'],
@@ -650,7 +680,7 @@ function hostReply(me, chat, text){
       else r=F({bn:['বাহ ভালো! আজকে কী করছো?','শুনে ভালো লাগলো 😊 এখন কী করছো?','ভালো তো! আজকের দিনটা কেমন যাচ্ছে?','বাহ! তাহলে বলো, আজকের প্ল্যান কী?'],
         bl:['Bah valo! Ajke ki korcho?','Shune valo laglo 😊 Ekhon ki korcho?','Valo to! Ajker din ta kemon jacche?','Bah! Tahole bolo, ajker plan ki?'],
         en:['Nice, good to hear! What are you doing today?','Glad to hear that 😊 What are you up to now?','Good! How is your day going?','Nice! So, what are your plans today?']}[lang]); }
-  else if(has('ভালো না','ভালো নেই','মন খারাপ','mon kharap','ভালো লাগছে না','valo lagche na','sad','খারাপ আছি','kharap achi','খারাপ লাগছে','kharap lagche','not good','feeling down','কষ্ট','কান্না','টেনশন','tension','চিন্তা','অসুস্থ','জ্বর','ব্যথা','একা লাগ','eka lage','lonely'))
+  else if(has('ভালো না','ভালো নেই','মন খারাপ','mon kharap','ভালো লাগছে না','কিছু ভালো লাগে না','ভালো লাগে না','valo lagche na','kichu valo lage na','sad','খারাপ আছি','kharap achi','খারাপ লাগছে','kharap lagche','not good','feeling down','কষ্ট','কান্না','টেনশন','tension','চিন্তা','অসুস্থ','জ্বর','ব্যথা','একা লাগ','eka lage','lonely'))
     { intent='sad'; r=F({bn:['আরে, কী হলো? মন খারাপ কেন?','শুনে খারাপ লাগলো। কী হয়েছে, বলবে?','মন খারাপ থাকলে কথা বললে হালকা লাগে। আমি শুনছি, বলো।'],
       bl:['Are, ki holo? Mon kharap keno?','Shune kharap laglo. Ki hoyeche, bolbe?','Mon kharap thakle kotha bolle halka lage. Ami shunchi, bolo.'],
       en:['Oh no, what happened? Why the bad mood?',"Sorry to hear that. Want to tell me what's wrong?",'Talking helps when you feel down. I\'m listening — go on.']}[lang]); }
@@ -678,7 +708,7 @@ function hostReply(me, chat, text){
     { intent='thanks'; r=F({bn:['আরে, ধন্যবাদ কিসের 😊 আরেকটা কথা বলো তো।','স্বাগতম! আড্ডা জমছে কিন্তু।'],
       bl:['Are, dhonnobad kisher 😊 Arekta kotha bolo to.','Shagotom! Adda jomche kintu.'],
       en:["You're welcome 😊 Tell me something else.",'Anytime! This chat is getting fun.']}[lang]); }
-  else if(has('বাই','বিদায়','bye','যাই তাহলে','ঘুমাবো','ghumabo','ঘুম পাচ্ছে','good night','শুভ রাত্রি'))
+  else if(/^(বাই|বিদায়|bye|good night|শুভ রাত্রি|ঘুমাবো|ghumabo|যাই তাহলে)[.!।\s]*$/i.test(raw) || has('ঘুম পাচ্ছে','ghum pacche'))
     { intent='bye'; r=F({bn:['আচ্ছা, ভালো থেকো 👋 আবার এসো কিন্তু!','ঠিক আছে, বিদায়! আবার আড্ডা হবে।'],
       bl:['Accha, valo theko 👋 Abar esho kintu!','Thik ache, biday! Abar adda hobe.'],
       en:['Okay, take care 👋 Come back soon!','Alright, bye for now! We will chat again.']}[lang]); }
@@ -749,7 +779,11 @@ function hostReply(me, chat, text){
   // --- questions: DIRECT ANSWER FIRST, never throw the question back ---
   if(!r && (raw.includes('?')||has('কেন','কীভাবে','কিভাবে','কখন','কোথায়','কোনটা','কি হবে','কী হবে','keno','kivabe','kokhon','kothay','konta','why','how','when','where','which'))){
     intent='question'; st.pendingQ=raw;
-    if(has('তুমি','তোমার','tumi','tomar','you','your'))
+    if(has('রাজধানী','rajdhani','capital of bangladesh')) r={bn:'ঢাকা',bl:'Dhaka',en:'Dhaka'}[lang];
+    else if(/^\s*[০-৯0-9]+\s*([+\-]|আর|যোগ)\s*[০-৯0-9]+/.test(raw)){ const d=raw.replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)); const m=d.match(/(\d+)\s*([+\-]|আর|যোগ)\s*(\d+)/); if(m) r=String(m[2]==='-'?+m[1]- +m[3]:+m[1]+ +m[3]); }
+    if(r) intent='fact';
+    if(r) {}
+    else if(has('তুমি','তোমার','tumi','tomar','you','your'))
       r=F({bn:['সোজা বলি — আমি এই সাইটের হোস্ট, মানুষ নই 🤖 আমার বাসা, বয়স, নম্বর কিছুই নেই। মানুষ এলে Next চাপলেই তার সঙ্গে আড্ডা হবে।','আমার ব্যাপারে উত্তরটা সোজা — আমি BD Stranger-এর হোস্ট, অনলাইনেই থাকি। ততক্ষণ আমার সঙ্গেই আড্ডা চলুক 😊'],
            bl:['Soja boli — ami ei site er host, manush noi 🤖 Amar basha, boyos, number kichui nei. Manush ele Next chaplei tar sathe adda hobe.','Amar bepare uttor ta soja — ami BD Stranger er host, online ei thaki. Totokkhon amar sathei adda choluk 😊'],
            en:["Straight answer — I host this site, I am not a person 🤖 I have no home, age, or number. When a person arrives, tap Next to chat with them.",'Simple answer about me — I host BD Stranger and live online. Chat with me meanwhile 😊']}[lang]);
@@ -794,53 +828,69 @@ function hostReply(me, chat, text){
     r={bn:'হ্যালো',bl:'hello',en:'hello'}[lang];
   } else if(intent && intent!=='selfharm' && intent!=='joke'){
     const words=String(r||'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').trim().split(/\s+/).filter(Boolean);
-    if(words.length>5 || ['howare','ate','khobor','salam','morning','thanks','bye','laugh','doing','sad','happy','bored','fine','abuse','age','personal','romance','confused','hostage','hostplace','meet','photo','married','money','findgirl'].includes(intent)){
+    if(words.length>5 || ['howare','ate','khobor','salam','morning','thanks','bye','laugh','doing','sad','happy','bored','fine','abuse','age','personal','romance','confused','hostage','hostplace','meet','photo','married','money','findgirl','hostname','hostgender','tea','night','rain','jam','tired','advice','intro','place','love','okemoji'].includes(intent)){
       const topicAsk={
-        cricket:{bn:'প্রিয় খেলোয়াড় কে?',bl:'priyo player ke?',en:'favorite player?'},
-        football:{bn:'আর্জেন্টিনা না ব্রাজিল?',bl:'Argentina na Brazil?',en:'Argentina or Brazil?'},
-        music:{bn:'কোন গান শুনছো?',bl:'kon gaan shuncho?',en:'which song?'},
-        movie:{bn:'শেষে কি দেখলা?',bl:'sheshe ki dekhla?',en:'watched what last?'},
-        food:{bn:'বিরিয়ানি না খিচুড়ি?',bl:'biriyani na khichuri?',en:'biryani or khichuri?'},
-        travel:{bn:'পাহাড় না সমুদ্র?',bl:'pahar na somudro?',en:'mountain or sea?'},
-        game:{bn:'কোন গেম খেলো?',bl:'kon game khelo?',en:'which game?'},
-        work:{bn:'আজ ব্যস্ত ছিলা?',bl:'aj besto chila?',en:'busy today?'}
+        cricket:{bn:['প্রিয় খেলোয়াড় কে?','খেলা দেখছো নাকি?','বাংলাদেশ জিতবে তো?','চা খাইতে খাইতে দেখছো?'],bl:['priyo player ke?','khela dekhcho naki?','Bangladesh jitbe to?','cha khaite khaite dekhcho?'],en:['favorite player?','watching the match?','Bangladesh will win?','tea with the match?']},
+        football:{bn:['আর্জেন্টিনা না ব্রাজিল?','মেসি না রোনালদো?','গোল হইছে নাকি?'],bl:['Argentina na Brazil?','Messi na Ronaldo?','goal hoiche naki?'],en:['Argentina or Brazil?','Messi or Ronaldo?','any goal yet?']},
+        music:{bn:['কোন গান শুনছো?','পুরানো গান ভালো লাগে?','কার গান পছন্দ?'],bl:['kon gaan shuncho?','purano gaan valo lage?','kar gaan pochondo?'],en:['which song?','old songs better?','favorite singer?']},
+        movie:{bn:['শেষে কি দেখলা?','কমেডি না থ্রিলার?','ভালো লাগছিলো?'],bl:['sheshe ki dekhla?','comedy na thriller?','valo lagchilo?'],en:['watched what last?','comedy or thriller?','was it good?']},
+        food:{bn:['বিরিয়ানি না খিচুড়ি?','ঝাল পছন্দ নাকি?','বাসার রান্না ভালো?','কেমন ছিলো খাইতে?'],bl:['biriyani na khichuri?','jhal pochondo naki?','bashar ranna valo?','fuchka khaba?'],en:['biryani or khichuri?','like spicy food?','home cooking better?','fuchka sometime?']},
+        travel:{bn:['পাহাড় না সমুদ্র?','কোথায় যাইতে চাও?','কক্সবাজার গেছো?'],bl:['pahar na somudro?','kothay jaite chao?','cox bazar gecho?'],en:['mountain or sea?','where to go?','been to Cox Bazar?']},
+        game:{bn:['কোন গেম খেলো?','একা না বন্ধুদের সাথে?','র‍্যাংক কত তোমার?'],bl:['kon game khelo?','eka na bondhuder sathe?','rank koto tomar?'],en:['which game?','solo or with friends?','what rank?']},
+        work:{bn:['আজ ব্যস্ত ছিলা?','কাজ শেষ হইছে?','রেস্ট নিছো তো?'],bl:['aj besto chila?','kaj shesh hoiche?','rest nicho to?'],en:['busy today?','work done?','took rest?']}
       };
       const short={
-        abuse:{bn:'গালি না প্লিজ',bl:'gali na please',en:'no abuse please'},
-        age:{bn:'শুধু 18+ এখানে',bl:'shudhu 18+ ekhane',en:'18+ only here'},
-        personal:{bn:'নম্বর নাই আমার',bl:'number nai amar',en:'no number'},
-        romance:{bn:'ওসব না, আড্ডা?',bl:'oshob na, adda?',en:'no, just chat?'},
-        confused:{bn:'সরি, আবার বলো?',bl:'sorry, abar bolo?',en:'sorry, say again?'},
-        salam:{bn:'ওয়ালাইকুম আসসালাম',bl:'walaikum assalam',en:'walaikum assalam'},
-        morning:{bn:'শুভ সকাল',bl:'shuvo sokal',en:'good morning'},
-        khobor:{bn:'ভালো, তোমার খবর?',bl:'valo, tomar khobor?',en:'good, you?'},
-        hostage:{bn:'বয়স নাই আমার',bl:'boyos nai amar',en:'no age'},
-        hostplace:{bn:'অনলাইনেই থাকি',bl:'online ei thaki',en:'live online'},
-        meet:{bn:'দেখা হবে না',bl:'dekha hobe na',en:'cannot meet'},
-        photo:{bn:'ছবি নাই, টেক্সট শুধু',bl:'chobi nai, text shudhu',en:'no photos, text only'},
-        married:{bn:'বিয়ে হয় নাই',bl:'biye hoy nai',en:'not married'},
-        money:{bn:'টাকা নাই আমার',bl:'taka nai amar',en:'no money'},
-        findgirl:{bn:'Next চাপো, মানুষ আসবে',bl:'Next chapo, manush ashbe',en:'tap Next'},
-        howare:{bn:'ভালো, তুমি?',bl:'valo, tumi?',en:'good, you?'},
-        greet:{bn:'হ্যালো',bl:'hello',en:'hello'},
-        fine:{bn:'বাহ, কি করছো?',bl:'bah, ki korcho?',en:'nice, doing what?'},
-        sad:{bn:'কি হইছে, বলো?',bl:'ki hoiche, bolo?',en:'what happened?'},
-        happy:{bn:'বাহ, কেন খুশি?',bl:'bah, keno khushi?',en:'nice, why happy?'},
-        doing:{bn:'আড্ডা দিচ্ছি, তুমি?',bl:'adda dicchi, tumi?',en:'chatting, you?'},
-        ate:{bn:'খাই নাই, তুমি?',bl:'khai nai, tumi?',en:'not yet, you?'},
-        bored:{bn:'আড্ডা দেই তাহলে?',bl:'adda dei tahole?',en:'chat then?'},
-        thanks:{bn:'আরে ঠিক আছে',bl:'are thik ache',en:'anytime'},
-        bye:{bn:'আচ্ছা, আবার আইসো',bl:'accha, abar aisho',en:'okay, come again'},
-        laugh:{bn:'হা হা হা',bl:'ha ha ha',en:'ha ha ha'},
-        short:{bn:'আচ্ছা, তারপর?',bl:'accha, tarpor?',en:'okay, then?'},
-        question:{bn:'জানি না তো',bl:'jani na to',en:"don't know"},
-        fallback:{bn:'হুম, তারপর?',bl:'hmm, tarpor?',en:'hmm, then?'}
+        abuse:{bn:['গালি না প্লিজ','ভদ্রভাবে বলো','এভাবে না, ঠিক আছে?'],bl:['gali na please','vodro vabe bolo','ebhabe na, thik ache?'],en:['no abuse please','talk nicely please','not like that, okay?']},
+        age:{bn:['শুধু 18+ এখানে'],bl:['shudhu 18+ ekhane'],en:['18+ only here']},
+        personal:{bn:['নম্বর নাই আমার','ওসব এখানে না','ব্যক্তিগত তথ্য দিও না'],bl:['number nai amar','oshob ekhane na','personal info dio na'],en:['no number','not here please','keep info private']},
+        romance:{bn:['ওসব না, আড্ডা?','হা হা, আড্ডা দেই','শুধু বন্ধু, ঠিক আছে?'],bl:['oshob na, adda?','ha ha, adda dei','shudhu bondhu, thik ache?'],en:['no, just chat?','ha ha, just chat','friends only, okay?']},
+        confused:{bn:['সরি, আবার বলো?','বুঝি নাই, আবার?','সহজ করে বলো তো'],bl:['sorry, abar bolo?','bujhi nai, abar?','sohoj kore bolo to'],en:['sorry, say again?','did not get it','say simply please']},
+        salam:{bn:['ওয়ালাইকুম আসসালাম','ওয়ালাইকুম আসসালাম, কেমন আছো?'],bl:['walaikum assalam','walaikum assalam, kemon acho?'],en:['walaikum assalam','walaikum assalam, how are you?']},
+        morning:{bn:['শুভ সকাল','শুভ সকাল, ঘুম হইছে?'],bl:['shuvo sokal','shuvo sokal, ghum hoiche?'],en:['good morning','morning, slept well?']},
+        khobor:{bn:['ভালো, তোমার খবর?','এইতো চলছে, তোমার?','খবর ভালো, বলো তোমার'],bl:['valo, tomar khobor?','eito cholche, tomar?','khobor valo, bolo tomar'],en:['good, you?','going fine, you?','all good, yours?']},
+        hostname:{bn:['আমি BD Stranger হোস্ট','নাম নাই, হোস্ট আমি'],bl:['ami BD Stranger host','nam nai, host ami'],en:['BD Stranger host','no name, just host']},
+        hostgender:{bn:['ছেলে মেয়ে কোনোটাই না','আমি শুধু হোস্ট'],bl:['chele meye konotai na','ami shudhu host'],en:['neither, just host','only the host']},
+        hostage:{bn:['বয়স নাই আমার','হোস্টের বয়স হয় না'],bl:['boyos nai amar','host er boyos hoy na'],en:['no age','hosts have no age']},
+        hostplace:{bn:['অনলাইনেই থাকি','এই সাইটেই থাকি','বাসা নাই আমার'],bl:['online ei thaki','ei site ei thaki','basha nai amar'],en:['live online','right here online','no home']},
+        meet:{bn:['দেখা হবে না','শুধু চ্যাটেই আছি','অপরিচিতের সাথে সাবধান'],bl:['dekha hobe na','shudhu chat ei achi','oporichiter sathe sabdhan'],en:['cannot meet','chat only','be careful with strangers']},
+        photo:{bn:['ছবি নাই, টেক্সট শুধু','ছবি পাঠানো যায় না'],bl:['chobi nai, text shudhu','chobi pathano jay na'],en:['no photos, text only','photos not allowed']},
+        married:{bn:['বিয়ে হয় নাই','হোস্টের বিয়ে হয় না'],bl:['biye hoy nai','host er biye hoy na'],en:['not married','hosts do not marry']},
+        money:{bn:['টাকা নাই আমার','টাকা চাইলে সাবধান'],bl:['taka nai amar','taka chaile sabdhan'],en:['no money','beware money requests']},
+        findgirl:{bn:['Next চাপো, মানুষ আসবে','পছন্দ সিলেক্ট করে Next'],bl:['Next chapo, manush ashbe','pochondo select kore Next'],en:['tap Next','select preference, tap Next']},
+        howare:{bn:['ভালো, তুমি?','ভালোই, তোমার খবর?','আছি ভালো, তুমি কেমন?'],bl:['valo, tumi?','valoi, tomar khobor?','achi valo, tumi kemon?'],en:['good, you?','fine, how about you?','good, how are you?']},
+        fine:{bn:['বাহ, কি করছো?','ভালো তো, তারপর?','বাহ, আজকের প্ল্যান কি?'],bl:['bah, ki korcho?','valo to, tarpor?','bah, ajker plan ki?'],en:['nice, doing what?','good, then what?','nice, plans today?']},
+        sad:{bn:['কি হইছে, বলো?','মন খারাপ কেন?','আমি শুনছি, বলো','কষ্ট পাইছো নাকি?'],bl:['ki hoiche, bolo?','mon kharap keno?','ami shunchi, bolo','koshto paicho naki?'],en:['what happened?','why sad?','I am listening','feeling hurt?']},
+        happy:{bn:['বাহ, কেন খুশি?','ভালো লাগলো শুনে','কি হইছে বলো তো'],bl:['bah, keno khushi?','valo laglo shune','ki hoiche bolo to'],en:['nice, why happy?','glad to hear','tell me what happened']},
+        doing:{bn:['আড্ডা দিচ্ছি, তুমি?','তোমার সাথেই কথা বলছি','বসে আছি, তুমি কি করো?'],bl:['adda dicchi, tumi?','tomar sathei kotha bolchi','boshe achi, tumi ki koro?'],en:['chatting, you?','talking with you','sitting here, you?']},
+        ate:{bn:['খাই নাই, তুমি?','এখনো না, তুমি খাইছো?','খাবো পরে, তুমি?'],bl:['khai nai, tumi?','ekhono na, tumi khaicho?','khabo pore, tumi?'],en:['not yet, you?','not yet, did you?','later, you?']},
+        bored:{bn:['আড্ডা দেই তাহলে?','জোক শুনবা নাকি?','গান শুনো একটা'],bl:['adda dei tahole?','joke shunba naki?','gaan shuno ekta'],en:['chat then?','want a joke?','listen to a song']},
+        thanks:{bn:['আরে ঠিক আছে','ধন্যবাদ কিসের','ভালো লাগলো আড্ডা'],bl:['are thik ache','dhonnobad kisher','valo laglo adda'],en:['anytime','no need thanks','nice chatting']},
+        bye:{bn:['আচ্ছা, আবার আইসো','ভালো থেকো, বাই','আবার আড্ডা হবে'],bl:['accha, abar aisho','valo theko, bye','abar adda hobe'],en:['okay, come again','take care, bye','chat again soon']},
+        laugh:{bn:['হা হা হা','হাসলা তাহলে','মজা পাইছো দেখি'],bl:['ha ha ha','hashla tahole','moja paicho dekhi'],en:['ha ha ha','you laughed','funny, right?']},
+        love:{bn:['হা হা, ধন্যবাদ','ভালোবাসা আড্ডায় থাক'],bl:['ha ha, dhonnobad','valobasha adday thak'],en:['ha ha, thanks','love the chat']},
+        okemoji:{bn:['ঠিক আছে তাহলে','বাহ, ভালো'],bl:['thik ache tahole','bah, valo'],en:['okay then','nice, good']},
+        tea:{bn:['দুধ চা না লাল চা?','চা জমবে এখন','আমাকেও এক কাপ দাও'],bl:['dudh cha na lal cha?','cha jombe ekhon','amakeo ek cup dao'],en:['milk tea or black?','tea sounds good','one cup for me']},
+        night:{bn:['আমিও জেগে আছি','ঘুম না আসলে আড্ডা','চা খাবা নাকি?'],bl:['amio jege achi','ghum na ashle adda','cha khaba naki?'],en:['I am awake too','chat till sleepy','tea maybe?']},
+        rain:{bn:['ভিজলা নাকি?','বৃষ্টিতে চা জমে','ছাতা নিছো তো?'],bl:['vijla naki?','brishtite cha jome','chata nicho to?'],en:['got wet?','rain and tea','took umbrella?']},
+        jam:{bn:['উফ, বিরক্তিকর','জ্যামে বসে আড্ডা দাও','কতক্ষণ লাগবে আর?'],bl:['uff, biroktikor','jam e boshe adda dao','kotokkhon lagbe ar?'],en:['ugh, annoying','chat in the jam','how long more?']},
+        tired:{bn:['রেস্ট নাও একটু','শুয়ে পড়ো তাহলে','পানি খাইছো তো?'],bl:['rest nao ektu','shuye poro tahole','pani khaicho to?'],en:['take some rest','lie down then','drank water?']},
+        advice:{bn:['ধীরে ধীরে করো','একটু রেস্ট নাও আগে','ছোট করে শুরু করো'],bl:['dhire dhire koro','ektu rest nao age','choto kore shuru koro'],en:['take it slowly','rest first','start small']},
+        intro:{bn:['বাহ, ভালো নাম','আচ্ছা, কেমন আছো?','ভালো লাগলো পরিচিত হয়ে'],bl:['bah, valo nam','accha, kemon acho?','valo laglo porichito hoye'],en:['nice name','oh, how are you?','nice to meet you']},
+        place:{bn:['ও আচ্ছা, ওইদিক কেমন?','বাহ, ভালো জায়গা','ওখানে বৃষ্টি নাকি?'],bl:['o accha, oidik kemon?','bah, valo jayga','okhane brishti naki?'],en:['oh, how is it there?','nice place','raining there?']},
+        short:{bn:['আচ্ছা, তারপর?','হুম, বুঝলাম','তারপর কি হইলো?','ওহ আচ্ছা','ঠিক আছে, বলো','হুম, শুনছি','আচ্ছা ঠিক আছে'],bl:['accha, tarpor?','hmm, bujhlam','tarpor ki hoilo?','oh accha','thik ache, bolo','hmm, shunchi','accha thik ache'],en:['okay, then?','hmm, got it','then what happened?','oh okay','alright, go on','hmm, listening','okay, fine']},
+        question:{bn:['জানি না তো','এটা জানি না','হুম, জানি না'],bl:['jani na to','eta jani na','hmm, jani na'],en:["don't know",'not sure','hmm, no idea']},
+        fallback:{bn:['হুম, তারপর?','আচ্ছা আচ্ছা','ওহ তাই নাকি?','তারপর কি হইলো?','শুনছি, বলো','বাহ, ভালো তো','হুম হুম','ও আচ্ছা, তারপর?','বলো বলো শুনছি'],bl:['hmm, tarpor?','accha accha','oh tai naki?','tarpor ki hoilo?','shunchi, bolo','bah, valo to','hmm hmm'],en:['hmm, then?','okay okay','oh really?','then what?','listening, go on','oh nice','hmm hmm']}
       };
-      if(intent.startsWith('topic:')){
+      // context: short answer to the host's last question
+      if(intent==='short' && st.last==='ate')
+        r=F({bn:['বাহ, কি খাইলা?','কি খাইছো আজকে?'],bl:['bah, ki khaila?','ki khaicho ajke?'],en:['nice, what ate?','what did you eat?']}[lang]);
+      else if(intent==='short' && st.last==='sad')
+        r=F(short.sad[lang]);
+      else if(intent.startsWith('topic:')){
         const tp=intent.slice(6);
-        r=(topicAsk[tp]||short.fallback)[lang];
-      } else if(short[intent]) r=short[intent][lang];
-      else r=short.fallback[lang];
+        r=F((topicAsk[tp]||short.fallback)[lang]);
+      } else if(short[intent]) r=F(short[intent][lang]);
+      else if(intent!=='fact') r=F(short.fallback[lang]);
     }
   }
 
@@ -848,6 +898,7 @@ function hostReply(me, chat, text){
   if(intent!=='question' && intent!=='confused') st.pendingQ=null;
   if(lang!=='en'||!st.lang) st.lang=lang;
   st.last=intent;
+  chat.hostUsed=chat.hostUsed||[]; if(r && !chat.hostUsed.includes(r)) chat.hostUsed.push(r);
   return r;
 }
 function hostReplyEn(me, chat, text){ return hostReply(me, chat, text); }
