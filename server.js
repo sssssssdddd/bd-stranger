@@ -7,7 +7,8 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const HOST_ID='bd-stranger-host';
-const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||0); // host connects immediately if no human
+const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 
 // ---------- state ----------
@@ -193,6 +194,28 @@ function materializeHost(chat){
     chat.pendingHost=null; save();
   }
 }
+// Clicking "find stranger": search for a human for ~HOST_WAIT_MS (2s).
+// A human arriving in that window matches immediately; if none, the
+// labeled AI host connects right after the wait. Waiting stays on during
+// the host chat so a later human still replaces the host (via poll).
+async function queueWithHost(me){
+  me.waiting=true; me.waitingSince=now(); save();
+  let chat=tryMatch(me);
+  if(chat) return chat;
+  const deadline=me.waitingSince+HOST_WAIT_MS;
+  while(now()<deadline){
+    await sleep(Math.min(100,deadline-now()));
+    chat=chatOf(me.id);
+    if(chat) return chat; // matched by the other user's queue, or host via poll
+    if(!me.waiting) return null; // cancelled while searching
+    chat=tryMatch(me);
+    if(chat) return chat;
+  }
+  chat=chatOf(me.id);
+  if(chat) return chat;
+  if(!me.waiting) return null;
+  return tryMatch(me) || startHostChat(me);
+}
 
 const STOP=new Set('আমি তুমি সে তিনি আমরা তোমরা তারা এটা ওটা এই ওই কি কী কেন কেমন আছো আছি আছে ছিল হবে হয় না নাই নেই আর এবং ও কিন্তু তো রে যে যা যার আমার তোমার তার আমাদের থেকে জন্য সাথে কাছে মধ্যে উপর নিচে আগে পরে এখন তখন আজ কাল হ্যাঁ আচ্ছা ওকে ok the a an and or to of in is are you i me my your hi hello'.split(' '));
 function analytics(){
@@ -312,8 +335,8 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/queue' && req.method === 'POST') {
     let chat = chatOf(me.id);
     if (!chat || chat.isHost) {
-      me.waiting = true; me.waitingSince = now();
-      chat = tryMatch(me) || startHostChat(me); // no human -> labeled AI host immediately, keep searching
+      if (chat && chat.isHost) delete db.chats[chat.id]; // fresh search, fresh 2s wait
+      chat = await queueWithHost(me); // ~2s human search, then labeled AI host
     }
     save();
     return send(res, 200, { matched: !!chat && !chat.isHost, isHost: !!(chat && chat.isHost), chat: chat ? chatView(chat, me) : null, online: onlineCount() });
@@ -324,9 +347,13 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/poll') {
     let chat = chatOf(me.id);
-    if (me.waiting && (!chat || chat.isHost)) chat = tryMatch(me) || chat;
+    if (me.waiting && (!chat || chat.isHost)) {
+      chat = tryMatch(me) || chat;
+      // Fallback if the queue request ended early: host only after the 2s search.
+      if (!chat && now() - (me.waitingSince || 0) >= HOST_WAIT_MS) chat = startHostChat(me);
+    }
     materializeHost(chat);
-    const hostOffer = false; // host auto-connects, no offer wait
+    const hostOffer = false; // host auto-connects after the 2s search, no offer
     const signals = db.signals.filter(s => s.to === me.id);
     db.signals = db.signals.filter(s => s.to !== me.id && now() - s.at < 60000);
     save();
@@ -386,8 +413,7 @@ const server = http.createServer(async (req, res) => {
     const chat = db.chats[body.chatId];
     if (chat && chat.users.includes(me.id) && chat.isHost) { delete db.chats[chat.id]; }
     else if (chat && chat.users.includes(me.id) && !chat.favorite) { chat.active = false; }
-    me.waiting = true; me.waitingSince = now();
-    const next = tryMatch(me) || startHostChat(me); save();
+    const next = await queueWithHost(me); save(); // ~2s human search, then labeled AI host
     return send(res, 200, { matched: !!next && !next.isHost, isHost: !!(next && next.isHost), chat: next ? chatView(next, me) : null });
   }
   if (p === '/api/block' && req.method === 'POST') {
