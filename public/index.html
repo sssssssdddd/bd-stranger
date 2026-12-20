@@ -31,6 +31,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Anonymous random stranger chat for Bangladesh with hobby matching and mutual-heart favorites.","featureList":["Anonymous stranger chat","No email or phone signup","Hobby-based matching","Mutual favorite saving","Emoji chat"]}
 </script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('bds_theme')==='dark'?'dark':'light';}catch(e){}</script>
 <style>
   /* Two Strangers-style minimal, BD Stranger mint/deep-green kept */
   *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -77,11 +78,56 @@
   .hobby.on{background:#065f46;color:#fff;border-color:#065f46;font-weight:700}
   .foot{max-width:640px;margin:0 auto;padding:4px 16px 18px;text-align:center;color:#678;font-size:12px;line-height:1.6}
   a{color:#065f46}
+
+  /* Three-dot menu (top bar, opposite BD Stranger) */
+  .topbar{position:relative}
+  #menuBtn{margin-left:auto;font-size:24px;line-height:1;background:none;border:0;cursor:pointer;color:#065f46;padding:4px 10px;border-radius:999px}
+  #menuBtn:hover{background:#d9efe2}
+  #dotMenu{position:absolute;top:52px;right:12px;z-index:50;background:#fff;border:1px solid #d7e8dd;border-radius:14px;box-shadow:0 10px 30px rgba(6,95,70,.22);padding:6px;min-width:230px}
+  #dotMenu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:11px 12px;font-size:15px;border-radius:10px;cursor:pointer;color:#123}
+  #dotMenu button:hover{background:#ecfdf5}
+  #dotMenu .sep{border-top:1px solid #e6f0ea;margin:5px 4px}
+  /* Dark mode */
+  html[data-theme="dark"] body{background:#0b1512;color:#e6f2ec}
+  html[data-theme="dark"] .card{background:#12211b;border-color:#234034}
+  html[data-theme="dark"] h1,html[data-theme="dark"] .topbar .logo,html[data-theme="dark"] a{color:#6ee7b7}
+  html[data-theme="dark"] .sub,html[data-theme="dark"] .foot,html[data-theme="dark"] .topbar .tag{color:#9db8ab}
+  html[data-theme="dark"] label{color:#cfe6da}
+  html[data-theme="dark"] input{background:#0e1b15;color:#e6f2ec;border-color:#2c4a3c}
+  html[data-theme="dark"] .choice,html[data-theme="dark"] .hobby,html[data-theme="dark"] button.ghost{background:#16281f;color:#e6f2ec;border-color:#2c4a3c}
+  html[data-theme="dark"] .choice.on,html[data-theme="dark"] .hobby.on{background:#059669;border-color:#059669;color:#fff}
+  html[data-theme="dark"] .fav{background:#12211b;border-bottom-color:#234034;color:#e6f2ec}
+  html[data-theme="dark"] .avatar{background:#1a3328}
+  html[data-theme="dark"] #msgs{border-color:#234034}
+  html[data-theme="dark"] .msg{background:#1d332a;color:#e6f2ec}
+  html[data-theme="dark"] .msg.mine{background:#059669;color:#fff}
+  html[data-theme="dark"] #emojiPanel{background:#16281f}
+  html[data-theme="dark"] #menuBtn{color:#6ee7b7}
+  html[data-theme="dark"] #menuBtn:hover{background:#1a3328}
+  html[data-theme="dark"] #dotMenu{background:#16281f;border-color:#2c4a3c}
+  html[data-theme="dark"] #dotMenu button{color:#e6f2ec}
+  html[data-theme="dark"] #dotMenu button:hover{background:#1e3a2e}
+  html[data-theme="dark"] #dotMenu .sep{border-top-color:#2c4a3c}
+  html[data-theme="dark"] #hostOffer{background:#16281f!important}
 </style>
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
-<header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span><span class="tag hidden" id="activeCount"></span></header>
+<header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span><span class="tag hidden" id="activeCount"></span><button id="menuBtn" title="Menu" aria-haspopup="menu" aria-expanded="false">⋮</button>
+  <div id="dotMenu" class="hidden" role="menu">
+    <button id="menuFav">❤️ My favorites</button>
+    <button id="menuProfile">🎯 Change hobbies / profile</button>
+    <div class="sep" id="menuSep1"></div>
+    <button id="menuTheme">🌙 Dark mode</button>
+    <button id="menuSound">🔊 Sound: On</button>
+    <div class="sep" id="menuSep2"></div>
+    <button id="menuUnpair">💔 Unpair</button>
+    <button id="menuBlock">🚫 Block</button>
+    <button id="menuReport">🚩 Report</button>
+    <div class="sep" id="menuSep3"></div>
+    <button id="menuLogout">🚪 Log out</button>
+  </div>
+</header>
 <div class="wrap">
   <div id="authView" class="card">
     <h1>Talk to someone</h1>
@@ -114,21 +160,28 @@
     <p class="sub" style="font-size:13px">No email or phone number needed. If you forget your password, it cannot be recovered.</p>
   </div>
 
-  <div id="homeView" class="card hidden">
-    <div class="head"><span class="avatar" id="myEmoji">🦊</span>
-      <div><b id="myName"></b><div class="sub" id="onlineInfo" style="text-align:left"></div></div>
+  <div id="chatView" class="card hidden">
+    <div class="head">
+      <button class="ghost" id="favListBtn" title="My favorites">❤️</button>
+      <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
+      <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
+      <span class="avatar" id="partnerEmoji">🐼</span>
+      <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div></div>
       <span style="flex:1"></span>
-      <button class="ghost" id="logoutBtn">Log out</button>
+      <button class="heart" id="favBtn" title="Favorite">🤍</button>
     </div>
-    <button class="main" id="startBtn">🎲 Find a new stranger</button>
-    <p class="sub hidden" id="waitingInfo">Looking for a stranger… <button class="ghost" id="cancelWait">Cancel</button></p>
+    <p class="sub" id="commonInfo"></p>
+    <p class="sub hidden" id="waitingInfo">Looking for a stranger…</p>
     <div class="hidden" id="hostOffer" style="text-align:center;margin-top:12px;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:14px">
       <p style="margin:4px 0">Few people are online right now. Chat with <b>BD Stranger</b> meanwhile?</p>
       <button class="main" id="hostBtn" style="margin-top:8px">Start chatting</button>
     </div>
-    <h3>❤️ My favorites</h3>
-    <div id="favList"></div>
-    <details style="margin-top:16px"><summary>Edit profile</summary>
+    <div id="favPanel" class="hidden">
+      <h3>❤️ My favorites</h3>
+      <div id="favList"></div>
+    </div>
+    <div id="profilePanel" class="hidden">
+      <div class="head"><span class="avatar" id="myEmoji">🦊</span><div><b id="myName"></b></div></div>
       <label>Are you male or female?</label>
       <div class="row" id="genderRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div>
       <label>Who are you comfortable talking to?</label>
@@ -140,18 +193,7 @@
         <button class="ghost" id="addHobby2" style="flex:none">Add</button>
       </div>
       <button class="main" id="saveProfile">Save</button>
-    </details>
-  </div>
-
-  <div id="chatView" class="card hidden">
-    <div class="head">
-      <button class="ghost" id="backBtn">←</button>
-      <span class="avatar" id="partnerEmoji">🐼</span>
-      <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div></div>
-      <span style="flex:1"></span>
-      <button class="heart" id="favBtn" title="Favorite">🤍</button>
     </div>
-    <p class="sub" id="commonInfo"></p>
     <div id="msgs"></div>
     <p class="sub" id="typingInfo"></p>
     <div id="emojiPanel"></div>
@@ -233,7 +275,7 @@ async function api(path, body) {
   return data;
 }
 function show(view) {
-  ['authView','homeView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+  ['authView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
 }
 function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
 // Header active count: shown only when the server reports >1000 real
@@ -248,7 +290,6 @@ function renderActiveCount(n) {
     el.textContent = '';
     el.classList.add('hidden');
   }
-  $('onlineInfo').textContent = '';
 }
 async function refreshActiveCount() {
   try { const r = await fetch('/api/active'); const d = await r.json(); renderActiveCount(d.active); renderAnnouncement(d.announcement); } catch (e) {}
@@ -279,18 +320,81 @@ $('authBtn').onclick = async () => {
       interests: [...selectedHobbies] });
     const d = await api(isLogin ? '/api/login' : '/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
-    enterHome(true);
+    enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
 };
-$('logoutBtn').onclick = () => { autoQueued=false; token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
+$('logoutBtn').onclick = () => { currentChat=null; token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
 
-let autoQueued=false;
+// ---- Three-dot menu: theme + sound persist in localStorage ----
+let soundOn = localStorage.getItem('bds_sound') !== '0';
+let audioCtx = null;
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem('bds_theme', t); }catch(e){}
+  $('menuTheme').textContent = t === 'dark' ? '☀️ Light mode' : '🌙 Dark mode';
+}
+function applySoundLabel(){ $('menuSound').textContent = soundOn ? '🔊 Sound: On' : '🔇 Sound: Off'; }
+function playMsgSound(){
+  if (!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    [880, 1174].forEach((f,i)=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001, t+i*0.09);
+      g.gain.exponentialRampToValueAtTime(0.12, t+i*0.09+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+i*0.09+0.16);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t+i*0.09); o.stop(t+i*0.09+0.18);
+    });
+  }catch(e){}
+}
+applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+applySoundLabel();
+function refreshMenu(){
+  const inChat = !!token && !$('chatView').classList.contains('hidden');
+  const human = inChat && currentChat && !currentChat.isHost;
+  $('menuFav').style.display = inChat ? '' : 'none';
+  $('menuProfile').style.display = inChat ? '' : 'none';
+  $('menuSep1').style.display = inChat ? '' : 'none';
+  $('menuUnpair').style.display = (human && currentChat.favorite) ? '' : 'none';
+  $('menuBlock').style.display = human ? '' : 'none';
+  $('menuReport').style.display = human ? '' : 'none';
+  $('menuSep2').style.display = human ? '' : 'none';
+  $('menuLogout').style.display = token ? '' : 'none';
+  $('menuSep3').style.display = token ? '' : 'none';
+}
+function closeMenu(){ $('dotMenu').classList.add('hidden'); $('menuBtn').setAttribute('aria-expanded','false'); }
+$('menuBtn').onclick = e => {
+  e.stopPropagation(); refreshMenu();
+  const open = $('dotMenu').classList.toggle('hidden') === false;
+  $('menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+};
+document.addEventListener('click', e => { if (!$('dotMenu').contains(e.target)) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+$('menuTheme').onclick = () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); closeMenu(); };
+$('menuSound').onclick = () => {
+  soundOn = !soundOn;
+  try{ localStorage.setItem('bds_sound', soundOn ? '1' : '0'); }catch(e){}
+  applySoundLabel(); closeMenu();
+  if (soundOn) playMsgSound();
+};
+$('menuFav').onclick = () => { closeMenu(); $('favPanel').classList.remove('hidden'); $('profilePanel').classList.add('hidden'); };
+$('menuProfile').onclick = () => { closeMenu(); $('profilePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').scrollIntoView({behavior:'smooth',block:'start'}); };
+$('menuUnpair').onclick = () => { closeMenu(); $('unpairBtn').click(); };
+$('menuBlock').onclick = () => { closeMenu(); $('blockBtn').click(); };
+$('menuReport').onclick = () => { closeMenu(); $('reportBtn').click(); };
+$('menuLogout').onclick = () => { closeMenu(); $('logoutBtn').click(); };
+
+
 async function startChat(){
   show('chatView'); $('partnerName').textContent='BD Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('msgs').innerHTML='<div class="msg">Looking for a stranger…</div>'; $('waitingInfo').classList.remove('hidden');
   try{ const d=await api('/api/queue',{}); if(d.chat){$('waitingInfo').classList.add('hidden');openChat(d.chat);} }catch(e){}
 }
-function enterHome(auto) {
-  show('homeView');
+function enterChat() {
+  // No intermediate page: login/register goes straight into chat.
   $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
   gender2 = me.gender; lookingFor2 = me.lookingFor;
   selectedHobbies2 = new Set(me.interests || []);
@@ -299,15 +403,15 @@ function enterHome(auto) {
   document.querySelectorAll('#genderRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender2));
   document.querySelectorAll('#lookRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor2));
   clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 2000);
-  if(auto && !autoQueued){ autoQueued=true; startChat(); }
+  startChat();
 }
 $('saveProfile').onclick = async () => {
   const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
     interests: [...selectedHobbies2] });
   me = d.me; alert('Saved ✅');
 };
-$('startBtn').onclick = startChat;
-$('cancelWait').onclick = async () => { await api('/api/queue/cancel', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); };
+$('favListBtn').onclick = () => { $('favPanel').classList.toggle('hidden'); $('profilePanel').classList.add('hidden'); };
+$('profileBtn').onclick = () => { $('profilePanel').classList.toggle('hidden'); $('favPanel').classList.add('hidden'); };
 $('hostBtn').onclick = async () => { const d = await api('/api/host/start', {}); $('waitingInfo').classList.add('hidden'); $('hostOffer').classList.add('hidden'); openChat(d.chat); };
 
 async function poll() {
@@ -344,8 +448,15 @@ function renderFavs(favs) {
   });
 }
 
-function openChat(chat) { currentChat = chat; show('chatView'); renderChat(chat); }
+function openChat(chat) { currentChat = chat; $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); show('chatView'); renderChat(chat); }
+const seenIncoming = new Set(), primedChats = new Set();
 function renderChat(chat) {
+  // Beep only for genuinely new incoming messages in an already-open chat
+  // (not for history on first open, not for own messages).
+  const incoming = (chat.messages || []).filter(m => !m.mine);
+  if (primedChats.has(chat.chatId) && incoming.some(m => !seenIncoming.has(m.id))) playMsgSound();
+  incoming.forEach(m => seenIncoming.add(m.id));
+  primedChats.add(chat.chatId);
   currentChat = chat;
   $('partnerEmoji').textContent = chat.partner.emoji;
   $('partnerName').textContent = chat.partner.username;
@@ -378,7 +489,6 @@ function renderChat(chat) {
   });
   if (atBottom) box.scrollTop = box.scrollHeight;
 }
-$('backBtn').onclick = () => { currentChat = null; enterHome(); };
 async function sendMsg() {
   const text = $('msgInput').value.trim(); if (!text || !currentChat) return;
   try {
@@ -423,7 +533,7 @@ $('nextBtn').onclick = async () => {
   try {
     const d = await api('/api/next', { chatId: oldChatId });
     if (d.chat) openChat(d.chat);
-    else { enterHome(); $('waitingInfo').classList.remove('hidden'); }
+    else { startChat(); }
   } catch (e) {
     $('msgs').innerHTML = '<div class="msg">Could not find a stranger. Tap Next again.</div>';
   } finally { nextBusy = false; $('nextBtn').disabled = false; }
@@ -431,12 +541,12 @@ $('nextBtn').onclick = async () => {
 $('unpairBtn').onclick = async () => {
   if (!confirm('Unpairing removes each other from both lists, and you will not be able to find them again. OK?')) return;
   await api('/api/unpair', { chatId: currentChat.chatId });
-  currentChat = null; enterHome();
+  currentChat = null; startChat();
 };
 $('blockBtn').onclick = async () => {
   if (!confirm('Block this person?')) return;
   await api('/api/block', { chatId: currentChat.chatId });
-  currentChat = null; enterHome();
+  currentChat = null; startChat();
 };
 $('reportBtn').onclick = async () => {
   const reason = prompt('Briefly describe the problem:');
@@ -516,7 +626,7 @@ $('imgFile').onchange = async () => {
 };
 
 if (token) {
-  api('/api/poll').then(d => { me = d.me; enterHome(true); }).catch(() => show('authView'));
+  api('/api/poll').then(d => { me = d.me; enterChat(); }).catch(() => show('authView'));
 }
 </script>
 </body>
