@@ -363,27 +363,38 @@
   html[data-theme="dark"] #favNotice{background:#3b1220;border-color:#881337}
 
   /* ===== Screenshot layout: narrow centered column, dark dotted ===== */
-  body{background-color:#04120d;background-image:radial-gradient(rgba(110,231,183,.14) 1px,transparent 1.4px);background-size:22px 22px}
+  /* Fixed aesthetic background: deep green glow + faint dot grid, stays still while chatting */
+  html{background:#03100b}
+  html[data-theme="dark"] body,body{background-color:#04160f;background-image:radial-gradient(rgba(110,231,183,.20) 1px,transparent 1.4px),radial-gradient(900px 540px at 10% -10%,rgba(16,185,129,.34),transparent 62%),radial-gradient(780px 540px at 94% 2%,rgba(20,184,166,.24),transparent 60%),radial-gradient(860px 640px at 50% 114%,rgba(5,150,105,.34),transparent 64%),linear-gradient(180deg,#0a2e21 0%,#04160f 52%,#020c08 100%);background-size:22px 22px,auto,auto,auto,cover;background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat;background-attachment:fixed,fixed,fixed,fixed,fixed;min-height:100dvh;color:#e6f2ec}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(560px 360px at 16% 16%,rgba(52,211,153,.16),transparent 65%),radial-gradient(520px 340px at 86% 80%,rgba(45,212,191,.12),transparent 65%),radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.34) 100%)}
+  html[data-theme="dark"] #chatView .head,html[data-theme="dark"] .composer{background:#0a2018}
+  html[data-theme="dark"] #msgs{background:transparent}
+  html[data-theme="dark"] .msg{background:#143327;color:#e6f2ec}
+  html[data-theme="dark"] .msg.mine{background:#0d9668;color:#fff}
+  html[data-theme="dark"] .composer input{background:transparent;color:#e6f2ec}
+  #chatView .head #favBtn{border-radius:999px}
   .topbar{max-width:680px;margin:12px auto 0;border-radius:18px}
   .wrap{max-width:680px}
   body.in-chat .topbar,body.in-chat .foot{display:none}
   body.in-chat .wrap{padding:12px 12px 14px;min-height:100dvh;display:flex;flex-direction:column}
   #chatView{background:transparent!important;box-shadow:none;border:0;border-radius:0;overflow:visible;flex:1;display:flex;flex-direction:column;min-height:calc(100dvh - 26px)}
   #chatView.hidden{display:none}
-  #chatView .head{position:relative;top:auto;background:#0a1f17;color:#fff;border:0;border-radius:18px;padding:14px 16px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  #chatView .head{position:relative;top:auto;display:flex;align-items:center;gap:12px;background:#0a1f17;color:#fff;border:0;border-radius:18px;padding:12px 14px;min-height:68px;box-sizing:border-box;box-shadow:0 10px 28px rgba(0,0,0,.35)}
   #chatView .head #profileBtn,#chatView .head #logoutBtn{display:none}
-  #partnerEmoji{position:relative;width:48px;height:34px;background:transparent!important;font-size:0;flex:none}
-  #partnerEmoji::before,#partnerEmoji::after{content:"";position:absolute;top:3px;width:28px;height:28px;border-radius:50%}
-  #partnerEmoji::before{left:0;background:#10b981}
-  #partnerEmoji::after{left:18px;background:#fb7185}
-  #partnerName{color:#fff;font-size:17px}
+  /* One clean avatar only — no overlapping circles on top of it */
+  #partnerEmoji{position:relative;width:44px;height:44px;min-width:44px;background:linear-gradient(145deg,#166534,#0a2e21)!important;border:1px solid rgba(167,243,208,.30);border-radius:50%;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;box-shadow:none}
+  #partnerEmoji::before,#partnerEmoji::after{content:none!important;display:none!important}
+  #chatView .head>div{min-width:0;flex:0 1 auto}
+  #partnerName{display:block;color:#fff;font-size:17px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
   #partnerInfo{display:none}
-  #activeCount{display:block;background:none;color:#a7b8b0;font-size:12.5px;font-weight:500;padding:0;margin-top:1px}
+  #activeCount{display:block;background:none;color:#a7b8b0;font-size:12.5px;font-weight:500;line-height:1.3;padding:0;margin-top:2px;white-space:nowrap}
   #activeCount.hidden{display:none}
   #activeCount b{color:#fff}
-  #favBtn{background:transparent!important;color:#a7f3d0!important;border:1px solid rgba(167,243,208,.35)!important;border-radius:999px;padding:7px 12px;font-size:13px}
-  #chatView .head #menuBtn{margin-left:2px;background:transparent;color:#cbd5e1;width:36px;height:40px;font-size:24px}
-  #chatView .head #dotMenu{top:64px;right:8px}
+  #favBtn{flex:none;white-space:nowrap;height:36px;background:rgba(16,185,129,.14)!important;color:#a7f3d0!important;border:1px solid rgba(167,243,208,.35)!important;border-radius:999px;padding:0 14px;font-size:13px;font-weight:650;line-height:1}
+  #favBtn:hover{background:rgba(16,185,129,.24)!important}
+  #chatView .head #menuBtn{flex:none;margin-left:0;background:transparent;color:#cbd5e1;width:36px;height:36px;padding:0;border-radius:50%;font-size:24px;line-height:1;display:grid;place-items:center}
+  #chatView .head #menuBtn:hover{background:rgba(255,255,255,.09)}
+  #chatView .head #dotMenu{top:calc(100% + 8px);right:8px}
   #commonInfo,#waitingInfo,#favNotice{text-align:center!important;color:#9db8ab;font-size:14px;margin:18px 16px 0}
   #favNotice{background:transparent;border:0;color:#fb7185!important}
   #msgs{flex:1;height:auto;min-height:0;background:transparent!important;padding:18px 8px;align-items:stretch}
@@ -403,15 +414,25 @@
   #chatView>.row{display:none}
   #msgWarn{text-align:center!important}
   #favPanel,#profilePanel{background:#0a1f17;border-radius:18px;margin-top:12px;border:0;color:#e6f2ec}
-  html[data-theme="light"] body{background-color:#eef6f1;background-image:radial-gradient(rgba(6,95,70,.16) 1px,transparent 1.4px)}
+  html[data-theme="light"]{background:#e9f4ee}
+  html[data-theme="light"] body{background-color:#e9f4ee;background-image:radial-gradient(rgba(6,95,70,.14) 1px,transparent 1.4px),radial-gradient(900px 520px at 12% -8%,rgba(110,231,183,.45),transparent 62%),radial-gradient(760px 520px at 92% 4%,rgba(153,246,228,.40),transparent 60%),radial-gradient(820px 620px at 50% 112%,rgba(167,243,208,.42),transparent 64%),linear-gradient(180deg,#f2faf5 0%,#e9f4ee 52%,#dff0e6 100%);background-size:22px 22px,auto,auto,auto,cover;background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat;background-attachment:fixed,fixed,fixed,fixed,fixed}
+  html[data-theme="light"] body::before{background:radial-gradient(560px 360px at 18% 18%,rgba(255,255,255,.55),transparent 65%),radial-gradient(520px 340px at 84% 78%,rgba(204,251,241,.45),transparent 65%),radial-gradient(120% 90% at 50% 45%,transparent 58%,rgba(6,95,70,.10) 100%)}
   html[data-theme="light"] #chatView .head,html[data-theme="light"] .composer{background:#fff;color:#050505}
+  html[data-theme="light"] #partnerEmoji{background:#e6f4ea!important;border-color:#cfe8d8}
   html[data-theme="light"] #partnerName{color:#050505}
+  html[data-theme="light"] #activeCount{color:#65676b}
+  html[data-theme="light"] #activeCount b{color:#050505}
+  html[data-theme="light"] #favBtn{background:#ecfdf5!important;color:#065f46!important;border-color:#a7d8bf!important}
+  html[data-theme="light"] #favBtn:hover{background:#d9efe2!important}
+  html[data-theme="light"] #chatView .head #menuBtn{color:#050505}
+  html[data-theme="light"] #chatView .head #menuBtn:hover{background:#f0f2f5}
   html[data-theme="light"] .composer input{color:#050505}
   html[data-theme="light"] #nextBtn{background:#065f46;color:#fff}
   html[data-theme="light"] .msg{background:#fff;color:#050505}
   html[data-theme="light"] .msg.mine{background:#065f46;color:#fff}
   html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel{background:#fff;color:#050505}
-  @media (max-width:600px){.wrap{max-width:100%}#favBtn{padding:6px 9px;font-size:12px}#nextBtn{padding:0 15px}}
+  html[data-theme="light"] #commonInfo,html[data-theme="light"] #waitingInfo,html[data-theme="light"] #msgs .sys,html[data-theme="light"] #typingInfo{color:#52705f}
+  @media (max-width:600px){.wrap{max-width:100%}#chatView .head{gap:9px;padding:10px 12px;min-height:62px}#partnerEmoji{width:40px;height:40px;min-width:40px;font-size:22px}#partnerName{font-size:16px;max-width:104px}#activeCount{font-size:11.5px}#favBtn{height:34px;padding:0 11px;font-size:12px}#chatView .head #menuBtn{width:32px;height:32px;font-size:22px}#nextBtn{padding:0 15px}}
 </style>
 </head>
 <body>
