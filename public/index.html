@@ -3,8 +3,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BD Stranger</title>
+<title>BD Stranger – Stranger Chat Bangladesh | Chat with Random Strangers Online</title>
+<meta name="description" content="BD Stranger is a free stranger chat for Bangladesh. Chat anonymously with random strangers online in Bangla, Banglish or English — no email or phone needed. Match by hobbies, save favorites with a mutual heart, and chat again later.">
+<meta name="keywords" content="stranger chat Bangladesh, BD stranger, random chat Bangladesh, anonymous chat BD, chat with strangers online, Bangla stranger chat, অচেনা মানুষের সঙ্গে চ্যাট, স্ট্রেঞ্জার চ্যাট বাংলাদেশ">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="BD Stranger">
+<meta name="theme-color" content="#065f46">
+<link rel="canonical" href="https://bd-stranger.onrender.com/">
 <link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BD Stranger">
+<meta property="og:title" content="BD Stranger – Stranger Chat Bangladesh">
+<meta property="og:description" content="Chat anonymously with random strangers in Bangladesh. No email or phone — just a username. Match by hobbies and save favorites to chat again.">
+<meta property="og:url" content="https://bd-stranger.onrender.com/">
+<meta property="og:image" content="https://bd-stranger.onrender.com/logo.png">
+<meta property="og:image:alt" content="BD Stranger logo">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="bn_BD">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BD Stranger – Stranger Chat Bangladesh">
+<meta name="twitter:description" content="Free anonymous random stranger chat for Bangladesh. No email or phone needed — match by hobbies, save favorites, chat again.">
+<meta name="twitter:image" content="https://bd-stranger.onrender.com/logo.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"BD Stranger","alternateName":"BD Stranger Chat Bangladesh","url":"https://bd-stranger.onrender.com/","inLanguage":["en","bn"],"description":"Free anonymous stranger chat for Bangladesh. Chat with random strangers online in Bangla, Banglish or English with only a username and password.","publisher":{"@type":"Organization","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","logo":"https://bd-stranger.onrender.com/logo.png","sameAs":["https://www.facebook.com/bdstrangerbd/","https://www.facebook.com/groups/bdstranger/"]}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Anonymous random stranger chat for Bangladesh with hobby matching and mutual-heart favorites.","featureList":["Anonymous stranger chat","No email or phone signup","Hobby-based matching","Mutual favorite saving","Emoji chat"]}
+</script>
 <style>
   /* Two Strangers-style minimal, BD Stranger mint/deep-green kept */
   *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -228,6 +254,19 @@ async function refreshActiveCount() {
   try { const r = await fetch('/api/active'); const d = await r.json(); renderActiveCount(d.active); renderAnnouncement(d.announcement); } catch (e) {}
 }
 refreshActiveCount(); setInterval(refreshActiveCount, 10000);
+// Traffic source: first-touch referrer + UTM (e.g. ?utm_source=facebook),
+// kept locally and sent on visit/register so admin can see Google vs
+// Facebook vs others. No personal data beyond the referring site name.
+function captureSource(){
+  const q=new URLSearchParams(location.search);
+  const cur={referrer:document.referrer||'',utm_source:q.get('utm_source')||'',utm_medium:q.get('utm_medium')||'',utm_campaign:q.get('utm_campaign')||'',ref:q.get('ref')||q.get('source')||''};
+  let saved=null; try{saved=JSON.parse(localStorage.getItem('bds_source')||'null');}catch(e){}
+  if(!saved||cur.utm_source||cur.ref){saved=cur;try{localStorage.setItem('bds_source',JSON.stringify(saved));}catch(e){}}
+  return saved;
+}
+const sourceInfo=captureSource();
+if(!sessionStorage.getItem('bds_visit_sent')){sessionStorage.setItem('bds_visit_sent','1');
+  fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceInfo})}).catch(()=>{});}
 
 $('toggleAuth').onclick = e => { e.preventDefault(); isLogin = !isLogin;
   $('regFields').classList.toggle('hidden', isLogin);
@@ -235,7 +274,7 @@ $('toggleAuth').onclick = e => { e.preventDefault(); isLogin = !isLogin;
   $('toggleAuth').textContent = isLogin ? 'New here? Create an account' : 'Already have an account? Log in'; };
 $('authBtn').onclick = async () => {
   try {
-    const payload = { username: $('username').value, password: $('password').value };
+    const payload = { username: $('username').value, password: $('password').value, sourceInfo };
     if (!isLogin) Object.assign(payload, { gender, lookingFor,
       interests: [...selectedHobbies] });
     const d = await api(isLogin ? '/api/login' : '/api/register', payload);
