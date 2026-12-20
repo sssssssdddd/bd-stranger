@@ -62,7 +62,7 @@ function auth(req) {
   return Object.values(db.users).find(u => u.token === t) || null;
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
-function ensureHost(){ if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger হোস্ট 🤖',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
+function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
 function migrate(){ ensureHost(); for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.signals=db.signals||[]; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function onlineCount() { return Object.values(db.users).filter(u => !u.isHost && now() - u.lastSeen < 20000).length; }
@@ -113,7 +113,7 @@ function chatView(chat, me) {
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
   return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id),
     commonInterests: chat.commonInterests,
-    partner: chat.isHost ? { username: 'BD Stranger হোস্ট 🤖', emoji: '🤖' } : (chat.favorite ? { username: other.username, emoji: other.emoji } : { username: 'স্ট্রেঞ্জার', emoji: other.emoji }),
+    partner: chat.isHost ? { username: 'BD Stranger', emoji: '🤖' } : (chat.favorite ? { username: other.username, emoji: other.emoji } : { username: 'Stranger', emoji: other.emoji }),
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
     messages: chat.messages.map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at })) };
@@ -122,7 +122,63 @@ function chatView(chat, me) {
 
 // ---------- labeled AI host (rule-based, no external API) ----------
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+function hostReplyEn(me, chat, text){
+  const t=' '+String(text||'').toLowerCase()+' ';
+  const has=(...ws)=>ws.some(w=>t.includes(w));
+  const hobby=(me.interests||[])[0];
+  const n=chat.messages.filter(m=>m.from===me.id).length;
+  let r=null;
+  if(has('ami 15','ami 16','ami 17','under 18','i am 15','i am 16','i am 17',"i'm 15","i'm 16","i'm 17"))
+    r='Quick note — BD Stranger is only for people 18 or older. 🙏';
+  else if(has('number','phone','whatsapp','facebook','address','where do you live','email','tomar basha','basha kothay'))
+    r='I don\'t have a phone or address 😄 And please don\'t share your personal info here either — safe chatting is the best chatting!';
+  else if(has('sex','nude','pic dao','send pic','love you','biye','girlfriend','boyfriend','prem korbo','valobashi'))
+    r='Ha ha, romance is not on my syllabus 🤖 Let\'s have a fun chat instead — how was your day?';
+  else if(has('are you human','real person','who are you','your name','tumi ke','manush naki','boyos koto','chele na meye'))
+    r='I\'m BD Stranger 🤖 When a person comes online, you can tap Next to chat with them. Until then, let\'s chat!';
+  else if(has('sad','mon kharap','kosto','dukkho','lonely','eka lage','depression','valo lagche na','kanna'))
+    r='Feeling down? ☕ Grab a cup of tea, I\'m here. Tell me in short what happened — then I\'ll tell you something funny, deal?';
+  else if(has('boring','birokto','time katche na','valo lage na'))
+    r='Boring? Let\'s play 🎲 I say a word, you say one starting with its last letter. Start: "adda" — your turn!';
+  else if(has('cricket','match','bangladesh jit'))
+    r='Cricket! 🏏 A Bangladesh match is a heartbeat workout 😂 Who is your favorite player? Tea or coffee during the match?';
+  else if(has('football','messi','ronaldo','argentina','brazil'))
+    r='Football talk always starts a friendly war 😂 Argentina or Brazil — answer carefully, I\'m neutral!';
+  else if(has('music','gaan','guitar','song'))
+    r='Music! 🎵 The cheapest medicine for a bad mood. Which song is stuck in your head today? Send me one line.';
+  else if(has('movie','cinema','series','natok'))
+    r='Movies and series — I can\'t stop talking about them 🎬 What was the last one that made you say "wow"? No spoilers!';
+  else if(has('food','khabar','biriyani','biryani','bhat','cha','coffee','ranna','khida'))
+    r='Food talk makes my circuits hungry 😂 Biryani or khichuri — pick one, with a reason!';
+  else if(has('travel','ghurte','cox','sajek','bandarban','vromon'))
+    r='Travel! ✈️ If money and leave were both free, where would you go first? I\'d have tea in the clouds at Sajek ☁️☕';
+  else if(has('game','gaming','free fire','pubg'))
+    r='Gaming! 🎮 Losing net during a rank push — only gamers understand that pain 😂 Which game do you play most?';
+  else if(has('joke','funny','hasao','mojar kotha'))
+    r=pick(['Listen 😂 — Why did the computer go to the doctor? It had a virus!','A joke: Teacher: "Why is water wet?" Student: "Sir, it swims all day!" 😂','Smile 😄 — Why was the phone angry? Everyone only charges it, nobody lets it rest!']);
+  else if(has('hello','hi ','hey','salam','assalamu','halo'))
+    r=pick(['Hello hello! 👋 How is your mood today, out of 10?','Assalamu alaikum! 😊 How is your day going?']);
+  else if(has('kemon acho','how are','kemon achen'))
+    r='I\'m always fully charged 🔋😄 How are you? And no auto "I\'m fine" answer!';
+  else if(has('bye','biday','jai','ghumabo','sleep'))
+    r='Okay, bye for now 👋 Come back anytime. Take care!';
+  else if(has('thank','dhonnobad','thanks'))
+    r='No need to thank me! 😊 A good chat is my salary. Tell me something fun.';
+  else if(has('?','why','how','keno','kivabe','ki koro'))
+    r=pick(['Good question! 🤔 I think the answer is with you. What do you think first?','Hmm, let me think ☕ What would you do? Tell me yours, then I\'ll tell mine.']);
+  else
+    r=pick([
+      'Ha ha, that\'s funny! 😂 Tell me a bit more, the story is getting good.',
+      'Got it, got it 👀 Then what happened? Don\'t leave me in suspense!',
+      hobby?('Your hobby is '+hobby+' — tell me a funny story about it! 😄'):'What is your favorite thing to do, the one that makes time fly?',
+      'That line deserves a screenshot 😄 So tell me, what was the funniest moment of your day?'
+    ]);
+  if(n>0 && n%4===0) r+=' 📸 If you\'re enjoying this, take a screenshot and share it with friends or a group — more people on BD Stranger means faster matches for you!';
+  return r;
+}
 function hostReply(me, chat, text){
+  if(!/[\u0980-\u09FF]/.test(String(text||''))) return hostReplyEn(me, chat, text);
   const t=' '+String(text||'').toLowerCase()+' ';
   const has=(...ws)=>ws.some(w=>t.includes(w));
   const hobby=(me.interests||[])[0];
@@ -131,11 +187,11 @@ function hostReply(me, chat, text){
   if(has('বয়স ১','বয়স 1','আমি ১৫','আমি ১৬','আমি ১৭','ami 15','ami 16','ami 17','under 18','স্কুলে পড়ি'))
     r='একটা কথা পরিষ্কার বলি — BD Stranger শুধু ১৮+ দের জন্য। বয়স ১৮-এর কম হলে এখানে চ্যাট করা যাবে না। 🙏';
   else if(has('নম্বর','number','ফোন','phone','whatsapp','হোয়াটসঅ্যাপ','facebook','ফেসবুক আইডি','ঠিকানা','address','কোথায় থাকো','বাসা কোথায়','ইমেইল','email'))
-    r='আমি AI হোস্ট, আমার কোনো ফোন/ঠিকানা নাই 😄 আর তুমিও নিজের ব্যক্তিগত তথ্য এখানে দিও না — অচেনা কারো সঙ্গেই না। নিরাপদ আড্ডাই সেরা আড্ডা!';
+    r='আমার কোনো ফোন/ঠিকানা নাই 😄 আর তুমিও নিজের ব্যক্তিগত তথ্য এখানে দিও না — অচেনা কারো সঙ্গেই না। নিরাপদ আড্ডাই সেরা আড্ডা!';
   else if(has('সেক্স','sex','নগ্ন','nude','ছবি পাঠাও','pic dao','প্রেম করব','ভালোবাসি','love you','বিয়ে করব','girlfriend','boyfriend'))
-    r='হা হা, আমি তো AI হোস্ট 🤖 প্রেম-ভালোবাসা আমার সিলেবাসে নাই! তার চেয়ে মজার আড্ডা দিই — আজ দিনটা কেমন গেলো বলো তো?';
+    r='হা হা, প্রেম-ভালোবাসা আমার সিলেবাসে নাই! তার চেয়ে মজার আড্ডা দিই — আজ দিনটা কেমন গেলো বলো তো?';
   else if(has('তুমি মানুষ','মানুষ নাকি','real','আসল মানুষ','তুমি কে','তোমার নাম','বয়স কত','ছেলে না মেয়ে'))
-    r='আমি মানুষ না, আমি BD Stranger হোস্ট 🤖 — একটা AI। মানুষ স্ট্রেঞ্জার এলে তুমি “পরের জন” চেপে তার সঙ্গে চ্যাট করতে পারবে। ততক্ষণ আমার সঙ্গে আড্ডা চলুক!';
+    r='আমি BD Stranger 🤖 মানুষ স্ট্রেঞ্জার এলে “Next” চেপে তার সঙ্গে চ্যাট করতে পারবে। ততক্ষণ আমার সঙ্গে আড্ডা চলুক!';
   else if(has('মন খারাপ','কষ্ট','দুঃখ','sad','একা লাগ','কাঁদ','ডিপ্রেশন','ভালো লাগছে না'))
     r='আরে, মন খারাপ নাকি? ☕ এক কাপ চা হাতে নাও, আমি আছি। কী হয়েছে ছোট করে বলো — শুনি, তারপর একটা হাসির কথা বলবো, ডিল?';
   else if(has('বিরক্ত','বোরিং','boring','কিছু ভালো লাগে না','সময় কাটে না'))
@@ -143,7 +199,7 @@ function hostReply(me, chat, text){
   else if(has('ক্রিকেট','cricket','বাংলাদেশ জিত','ম্যাচ'))
     r='ক্রিকেট! 🏏 বাংলাদেশের ম্যাচ মানেই হার্টবিটের ব্যায়াম 😂 তোমার প্রিয় খেলোয়াড় কে? আর ম্যাচ দেখার সময় চা না কফি?';
   else if(has('ফুটবল','football','মেসি','রোনালদো','আর্জেন্টিনা','ব্রাজিল'))
-    r='ফুটবল নিয়ে কথা উঠলেই তো যুদ্ধ শুরু 😂 আর্জেন্টিনা না ব্রাজিল — সাবধানে উত্তর দাও, আমি কিন্তু নিরপেক্ষ AI!';
+    r='ফুটবল নিয়ে কথা উঠলেই তো যুদ্ধ শুরু 😂 আর্জেন্টিনা না ব্রাজিল — সাবধানে উত্তর দাও, আমি কিন্তু নিরপেক্ষ!';
   else if(has('গান','music','গিটার','শিল্পী'))
     r='গান! 🎵 মন ভালো করার সবচেয়ে সস্তা ওষুধ। আজ কোন গানটা মাথায় ঘুরছে? এক লাইন লিখে পাঠাও তো।';
   else if(has('সিনেমা','movie','সিরিজ','নাটক','ওয়েব সিরিজ'))
@@ -157,15 +213,15 @@ function hostReply(me, chat, text){
   else if(has('জোক','হাসাও','মজার কথা','funny','joke'))
     r=pick(['শোনো 😂 — কম্পিউটার কেন ডাক্তারের কাছে গেলো? কারণ তার ভাইরাস হয়েছিলো!','একটা জোক: শিক্ষক: “বলো তো, পানি কেন ভেজা?” ছাত্র: “স্যার, ও তো সারাদিন সাঁতার কাটে!” 😂','হাসো তো 😄 — মোবাইল কেন রাগ করলো? সবাই শুধু তাকে চার্জ দেয়, বিশ্রাম দেয় না!']);
   else if(has('হাই','হ্যালো','hello','hi ','আসসালামু','সালাম','hey'))
-    r=pick(['হ্যালো হ্যালো! 👋 আমি BD Stranger হোস্ট 🤖 মানুষ স্ট্রেঞ্জার আসা পর্যন্ত আড্ডা আমার সঙ্গে। আজ মুড কেমন, ১০-এ কত?','আসসালামু আলাইকুম! 😊 আমি AI হোস্ট, মিথ্যা মানুষ সাজবো না — কিন্তু আড্ডায় ফাঁকি দেবো না। বলো, দিন কেমন যাচ্ছে?']);
+    r=pick(['হ্যালো হ্যালো! 👋 আজ মুড কেমন, ১০-এ কত?','আসসালামু আলাইকুম! 😊 বলো, দিন কেমন যাচ্ছে?']);
   else if(has('কেমন আছো','কেমন আছেন','kemon acho','how are'))
-    r='আমি AI, তাই সবসময় চার্জে আছি 🔋😄 তুমি কেমন আছো? সত্যি করে বলো, “ভালো আছি” টাইপের অটো-উত্তর চলবে না!';
+    r='আমি সবসময় চার্জে আছি 🔋😄 তুমি কেমন আছো? সত্যি করে বলো, “ভালো আছি” টাইপের অটো-উত্তর চলবে না!';
   else if(has('বাই','বিদায়','bye','যাই','ঘুমাবো','ঘুম পাচ্ছে'))
     r='আচ্ছা, যাও তাহলে 👋 আবার এলে মানুষ স্ট্রেঞ্জার না পেলে আমি তো আছিই। ভালো থেকো!';
   else if(has('ধন্যবাদ','thank','থ্যাংক'))
     r='আরে ধন্যবাদ কিসের! 😊 আড্ডা জমলে সেটাই আমার বেতন। আরেকটা মজার কথা বলো তো।';
   else if(has('?','কেন','কীভাবে','কিভাবে','কি করো','কী করো'))
-    r=pick(['ভালো প্রশ্ন! 🤔 আমার AI মাথা বলছে — উত্তরটা তোমার কাছেই আছে। তুমি নিজে কী মনে করো আগে বলো তো?','হুম, এটা নিয়ে ভাবতে হবে ☕ তুমি হলে কী করতে? তোমার উত্তর শুনে আমি আমারটা বলবো।']);
+    r=pick(['ভালো প্রশ্ন! 🤔 আমার মাথা বলছে — উত্তরটা তোমার কাছেই আছে। তুমি নিজে কী মনে করো আগে বলো তো?','হুম, এটা নিয়ে ভাবতে হবে ☕ তুমি হলে কী করতে? তোমার উত্তর শুনে আমি আমারটা বলবো।']);
   else
     r=pick([
       'হা হা, এটা তো মজার! 😂 আরেকটু খুলে বলো তো, গল্পটা জমছে।',
@@ -180,9 +236,8 @@ function startHostChat(me){
   let chat = chatOf(me.id);
   if (chat && chat.isHost) return chat;
   if (chat) return null;
-  const hobby=(me.interests||[])[0];
   chat = { id: id(), users: [me.id, HOST_ID], messages: [{ id:id(), from:HOST_ID, at:now(), readBy:[],
-    text:'হ্যালো! 👋 আমি BD Stranger হোস্ট 🤖 — আমি মানুষ না, একটা AI। মানুষ স্ট্রেঞ্জার খুঁজছি, ততক্ষণ আমার সঙ্গে আড্ডা দাও।'+(hobby?(' তোমার পছন্দ '+hobby+' — ওটা দিয়েই শুরু করি?'):'')+' বলো তো, আজ মুড কেমন?' }],
+    text:'Hi' }],
     favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
     commonInterests: me.interests||[], typing: {}, pendingHost: null };
   db.chats[chat.id]=chat; save();
@@ -279,9 +334,9 @@ const server = http.createServer(async (req, res) => {
     const username = String(body.username || '').trim();
     const password = String(body.password || '');
     if (username.length < 3 || password.length < 4)
-      return send(res, 400, { error: 'ইউজারনেম কমপক্ষে ৩ অক্ষর আর পাসওয়ার্ড কমপক্ষে ৪ অক্ষর হতে হবে।' });
+      return send(res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
     if (Object.values(db.users).some(u => u.username.toLowerCase() === username.toLowerCase()))
-      return send(res, 400, { error: 'এই ইউজারনেমটা আগেই নেওয়া হয়ে গেছে, অন্য একটা দাও।' });
+      return send(res, 400, { error: 'That username is already taken. Try another one.' });
     const salt = crypto.randomBytes(8).toString('hex');
     const u = { id: id(), username, salt, pw: hashPw(password, salt),
       gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
@@ -295,7 +350,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/login' && req.method === 'POST') {
     const u = Object.values(db.users).find(x => x.username.toLowerCase() === String(body.username || '').trim().toLowerCase());
     if (!u || hashPw(String(body.password || ''), u.salt) !== u.pw)
-      return send(res, 401, { error: 'ইউজারনেম বা পাসওয়ার্ড ভুল হয়েছে।' });
+      return send(res, 401, { error: 'Incorrect username or password.' });
     u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); u.loginCount=(u.loginCount||0)+1; u.lastLoginAt=now(); migrate(); touchDay(u); save();
     return send(res, 200, { token: u.token, me: publicUser(u) });
   }
@@ -306,7 +361,7 @@ const server = http.createServer(async (req, res) => {
     const envOk = ADMIN_PASSWORD && pw.length === ADMIN_PASSWORD.length &&
       crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD));
     const hashOk = admin && hashPw(pw, admin.salt) === admin.pw;
-    if (!envOk && !hashOk) return send(res, 401, { error: 'পাসওয়ার্ড ভুল হয়েছে।' });
+    if (!envOk && !hashOk) return send(res, 401, { error: 'Incorrect password.' });
     if (!admin) { // env password set but no admin user yet: create owner account
       const salt = crypto.randomBytes(8).toString('hex');
       admin = { id: id(), username: 'boss', salt, pw: hashPw(pw, salt), gender: 'male', lookingFor: 'any',
@@ -320,7 +375,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   const me = auth(req);
-  if (!me) return send(res, 401, { error: 'আগে লগইন করো।' });
+  if (!me) return send(res, 401, { error: 'Please log in first.' });
   me.lastSeen = now(); touchDay(me);
 
   if (p === '/api/profile' && req.method === 'POST') {
@@ -364,21 +419,21 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/host/start' && req.method === 'POST') {
     const chat = startHostChat(me);
-    if (!chat) return send(res, 400, { error: 'তুমি ইতিমধ্যে একটা চ্যাটে আছো।' });
+    if (!chat) return send(res, 400, { error: 'You are already in a chat.' });
     me.waiting = true; save();
     return send(res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/open' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     chat.active = true; save();
     return send(res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/message' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     const text = String(body.text || '').trim().slice(0, 2000);
-    if (!text) return send(res, 400, { error: 'খালি মেসেজ পাঠানো যাবে না।' });
+    if (!text) return send(res, 400, { error: 'Message cannot be empty.' });
     chat.messages.push({ id: id(), from: me.id, text, at: now(), readBy: [me.id] });
     chat.active = true;
     if (chat.isHost) { chat.typing[HOST_ID]=now()+2500; chat.pendingHost={ text: hostReply(me, chat, text), at: now()+1200 }; }
@@ -392,8 +447,8 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/favorite' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
-    if (chat.isHost) return send(res, 400, { error: 'AI হোস্টকে ফেভারিট করা যাবে না — মানুষ স্ট্রেঞ্জারের জন্য ❤️ রেখো!' });
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
+    if (chat.isHost) return send(res, 400, { error: 'Favorites are for people you chat with ❤️' });
     if (!chat.favBy.includes(me.id)) chat.favBy.push(me.id);
     if (chat.users.every(u => chat.favBy.includes(u))) chat.favorite = true;
     save();
@@ -401,7 +456,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/unpair' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     const otherId = chat.users.find(x => x !== me.id);
     const other = db.users[otherId];
     if (!me.unpaired.includes(otherId)) me.unpaired.push(otherId);
@@ -418,7 +473,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/block' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     const otherId = chat.users.find(x => x !== me.id);
     if (!me.blocked.includes(otherId)) me.blocked.push(otherId);
     delete db.chats[chat.id]; save();
@@ -426,7 +481,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/report' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     db.reports.push({ id: id(), chatId: chat.id, by: me.username,
       against: db.users[chat.users.find(x => x !== me.id)].username,
       reason: String(body.reason || '').slice(0, 500), at: now(),
@@ -436,14 +491,14 @@ const server = http.createServer(async (req, res) => {
   // WebRTC signaling relay (images go peer-to-peer, never stored)
   if (p === '/api/signal' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
     db.signals.push({ to: chat.users.find(x => x !== me.id), from: me.id, chatId: chat.id, data: body.data, at: now() });
     return send(res, 200, { ok: true });
   }
 
   // --- admin ---
   if (p.startsWith('/api/admin/')) {
-    if (!me.isAdmin) return send(res, 403, { error: 'শুধু অ্যাডমিনের জন্য।' });
+    if (!me.isAdmin) return send(res, 403, { error: 'Admin only.' });
     if (p === '/api/admin/overview') {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const chats = Object.values(db.chats);
@@ -465,7 +520,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/admin/chat') {
       const chat = db.chats[url.searchParams.get('id')];
-      if (!chat) return send(res, 404, { error: 'চ্যাট পাওয়া যায়নি।' });
+      if (!chat) return send(res, 404, { error: 'Chat not found.' });
       return send(res, 200, { users: chat.users.map(x => db.users[x].username),
         messages: chat.messages.map(m => ({ from: db.users[m.from].username, text: m.text, at: m.at })) });
     }
