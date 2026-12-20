@@ -330,11 +330,19 @@ function hostReply(me, chat, text){
   let r=null, intent=null;
 
   // --- safety first ---
-  if(has('আমি ১৫','আমি ১৬','আমি ১৭','বয়স ১৫','বয়স ১৬','বয়স ১৭','ami 15','ami 16','ami 17','i am 15','i am 16','i am 17',"i'm 15","i'm 16","i'm 17",'under 18'))
+  if(has('আত্মহত্যা','মরে যেতে','মরতে চাই','মরে যাব','নিজেকে মেরে','নিজেকে শেষ','বাঁচতে চাই না','জীবন শেষ করে','সুইসাইড','attahotta','morte chai','more jete','nijeke mere','bachte chai na','suicide','kill myself','end my life','want to die',"don't want to live",'dont want to live','hurt myself','self harm','self-harm'))
+    { intent='selfharm'; r=F({bn:['তোমার কথা শুনে সত্যি চিন্তা হচ্ছে। তুমি একা নও — এখনই বিশ্বস্ত কাউকে, পরিবারের কাউকে বা পেশাদার কারো সঙ্গে কথা বলো। যদি মনে হয় এখনই নিজের ক্ষতি করে ফেলতে পারো, তাহলে দেরি না করে 999-এ কল করো বা কাছের কাউকে ডাকো। আমি এখানে আছি, চাইলে আমাকে বলতে পারো কী হয়েছে।','শোনো, তোমার জীবনটা অনেক দামি। এই মুহূর্তে একা থেকো না — বিশ্বস্ত কাউকে পাশে ডাকো বা কল দাও, দরকার হলে 999-এ কল করো। আমি শুনছি, বলো তো কী নিয়ে এত কষ্ট হচ্ছে?'],
+      bl:['Tomar kotha shune sotti chinta hocche. Tumi eka nou — ekhoni biswasto kauke, poribarer kauke ba professional karor sathe kotha bolo. Jodi mone hoy ekhoni nijer khoti kore felte paro, tahole deri na kore 999 e call koro ba kacher kauke dako. Ami ekhane achi, chaile amake bolte paro ki hoyeche.','Shuno, tomar jibon ta onek dami. Ei muhurte eka theko na — biswasto kauke pashe dako ba call dao, dorkar hole 999 e call koro. Ami shunchi, bolo to ki niye eto koshto hocche?'],
+      en:["I'm really worried hearing that. You are not alone — please talk right now to someone you trust, a family member, or a professional. If you feel you might hurt yourself right away, call 999 or get someone nearby immediately. I'm here, and you can tell me what happened.","Listen, your life matters. Please don't stay alone right now — call someone you trust to be with you, or call 999 if needed. I'm listening, tell me what is hurting so much?"]}[lang]); }
+  else if(has('অশ্লীল','খারাপ কথা বলো','গালি দাও','গালি বলো','শালা','হারামজাদা','কুত্তা','oshlil','gali dao','fuck','bitch','bastard','dirty talk'))
+    { intent='abuse'; r=F({bn:['এভাবে কথা বললে আমার ভালো লাগে না। সম্মান রেখে আড্ডা দিলে আমিও মজা করে কথা বলবো 😊','গালি বা অশ্লীল কথা আমি বলি না। বরং ভালো কোনো বিষয়ে আড্ডা দিই?'],
+      bl:['Ebhabe kotha bolle amar valo lage na. Somman rekhe adda dile amio moja kore kotha bolbo 😊','Gali ba oshlil kotha ami boli na. Borong valo kono bishoye adda di?'],
+      en:["I don't enjoy that kind of talk. Keep it respectful and I'll happily chat 😊","I don't use abusive or obscene language. Let's talk about something nice instead?"]}[lang]); }
+  else if(has('আমি ১৫','আমি ১৬','আমি ১৭','বয়স ১৫','বয়স ১৬','বয়স ১৭','ami 15','ami 16','ami 17','i am 15','i am 16','i am 17',"i'm 15","i'm 16","i'm 17",'under 18'))
     { intent='age'; r={bn:'একটা কথা পরিষ্কার বলি — BD Stranger শুধু ১৮ বা তার বেশি বয়সীদের জন্য। 🙏',
       bl:'Ekta kotha clear boli — BD Stranger shudhu 18 ba tar beshi boyoshider jonno. 🙏',
       en:'Just to be clear — BD Stranger is only for people 18 or older. 🙏'}[lang]; }
-  else if(has('নম্বর দাও','ফোন নম্বর','whatsapp','হোয়াটসঅ্যাপ','facebook id','ফেসবুক আইডি','ঠিকানা দাও','বাসা কোথায়','basha kothay','where do you live','your number','phone number','email dao'))
+  else if(has('নম্বর দাও','নাম্বার দাও','ফোন নম্বর','ফোন নাম্বার','মোবাইল নাম্বার','মোবাইল নম্বর','number dao','namber dao','whatsapp','হোয়াটসঅ্যাপ','facebook id','ফেসবুক আইডি','ঠিকানা দাও','বাসা কোথায়','basha kothay','where do you live','your number','phone number','email dao'))
     { intent='personal'; r=F({bn:['আমার নম্বর-ঠিকানা কিছুই নেই 😄 তুমিও নিজের ব্যক্তিগত তথ্য এখানে দিও না, কেমন?','এসব এখানে না দেওয়াই ভালো। বরং আড্ডা দিই — আজ দিন কেমন গেলো?'],
       bl:['Amar number-thikana kichui nei 😄 Tumio nijer personal info ekhane dio na, kemon?','Eshob ekhane na dewai valo. Borong adda di — ajke din kemon gelo?'],
       en:["I don't have a number or address 😄 And please don't share your personal info here either.","Better not to share those here. Let's chat instead — how was your day?"]}[lang]); }
@@ -342,10 +350,51 @@ function hostReply(me, chat, text){
     { intent='romance'; r=F({bn:['হা হা, ওসব আমার লিস্টে নেই 😄 মজার আড্ডা হোক বরং — আজ কী করলে সারাদিন?','আমি শুধু আড্ডার বন্ধু। বলো তো, আজকের সবচেয়ে মজার ঘটনা কী?'],
       bl:['Ha ha, oshob amar list e nei 😄 Mojar adda hok borong — ajke ki korle sharadin?','Ami shudhu addar bondhu. Bolo to, ajker sobcheye mojar ghotona ki?'],
       en:["Ha ha, that's not on my list 😄 Let's have a fun chat instead — what did you do today?",'I\'m just a chat buddy. Tell me, what was the funniest thing today?']}[lang]); }
-  else if(has('তুমি মানুষ','মানুষ নাকি','আসল মানুষ','manush naki','are you human','real person','তুমি কে','tumi ke','who are you','তোমার নাম','tomar naam','your name','ছেলে না মেয়ে','chele na meye','boy or girl'))
-    { intent='identity'; r=F({bn:['আমি BD Stranger 🤖 মানুষ এলে Next চেপে তার সঙ্গে কথা বলতে পারবে। ততক্ষণ আমি আছি — বলো, কেমন আছো?','আমি এই সাইটের হোস্ট। মানুষ স্ট্রেঞ্জার এলে তাকে পেয়ে যাবে। আপাতত আড্ডা চলুক?'],
-      bl:['Ami BD Stranger 🤖 Manush ele Next chepe tar sathe kotha bolte parbe. Totokkhon ami achi — bolo, kemon acho?','Ami ei site er host. Manush stranger ele take peye jabe. Apatoto adda choluk?'],
-      en:["I'm BD Stranger 🤖 When a person comes online, tap Next to chat with them. Until then, how are you?",'I host this site. A human stranger will show up soon enough — meanwhile, shall we chat?']}[lang]); }
+  else if(has('তুমি মানুষ','তুমি কি মানুষ','মানুষ নাকি','মানুষ কিনা','আসল মানুষ','তুমি রোবট','কি রোবট','রোবট নাকি','রোবট কিনা','রোবট','তুমি কি ai',' ai কিনা',' ai নাকি','কৃত্রিম বুদ্ধিমত্তা','manush naki','tumi ki manush','manush kina','tumi robot','ki robot','robot naki','robot kina','robot','tumi ki ai','are you human','are you a human','are you robot','are you a robot','are you ai','are you an ai','are you bot','are you a bot','real person','তুমি কে ',' tumi ke ','who are you','তোমার নাম','tomar naam','your name','ছেলে না মেয়ে','chele na meye','boy or girl'))
+    { intent='identity'; r=F({bn:['সোজা বলি — আমি মানুষ নই, আমি BD Stranger-এর হোস্ট 🤖 মানুষ এলে Next চেপে তার সঙ্গে কথা বলতে পারবে। ততক্ষণ আড্ডা চলুক?','আমি এই সাইটের হোস্ট, মানুষ নই। মানুষ স্ট্রেঞ্জার এলে তাকে পেয়ে যাবে। আপাতত বলো, কেমন আছো?','মানুষ নই আমি — এই সাইটের হোস্ট। মানুষ এলে Next চেপে পেয়ে যাবে। ততক্ষণ আমি আছি 😊'],
+      bl:['Soja boli — ami manush noi, ami BD Stranger er host 🤖 Manush ele Next chepe tar sathe kotha bolte parbe. Totokkhon adda choluk?','Ami ei site er host, manush noi. Manush stranger ele take peye jabe. Apatoto bolo, kemon acho?','Manush noi ami — ei site er host. Manush ele Next chepe peye jabe. Totokkhon ami achi 😊'],
+      en:["Straight answer — I'm not human, I host BD Stranger 🤖 When a person comes online, tap Next to chat with them. Shall we chat meanwhile?",'I host this site, I am not a person. A human stranger will show up soon — meanwhile, how are you?','Not human — I host this site. Tap Next when a person arrives. Until then, I am here 😊']}[lang]); }
+
+  else if(has('আসসালামু','assalamu','ওয়ালাইকুম'))
+    { intent='salam'; r=F({bn:['ওয়ালাইকুম আসসালাম 😊 কেমন আছো?','ওয়ালাইকুম আসসালাম! আজ দিন কেমন যাচ্ছে?'],
+      bl:['Walaikum assalam 😊 Kemon acho?','Walaikum assalam! Ajke din kemon jacche?'],
+      en:['Walaikum assalam 😊 How are you?','Walaikum assalam! How is your day going?']}[lang]); }
+  else if(has('শুভ সকাল','shuvo sokal','subho sokal','good morning'))
+    { intent='morning'; r=F({bn:['শুভ সকাল ☀️ ঘুম ভালো হয়েছে তো?','শুভ সকাল! আজকের দিনটা ভালো কাটুক 😊'],
+      bl:['Shuvo sokal ☀️ Ghum valo hoyeche to?','Shuvo sokal! Ajker din ta valo katuk 😊'],
+      en:['Good morning ☀️ Did you sleep well?','Good morning! Hope you have a good day 😊']}[lang]); }
+  else if(has('কি খবর','কী খবর','খবর কি','খবর কী','ki khobor','khobor ki',"what's up",'whats up'))
+    { intent='khobor'; r=F({bn:['এই তো, ভালোই চলছে 😊 তোমার খবর কী?','খবর ভালো! তুমি কেমন আছো বলো তো।'],
+      bl:['Ei to, valoi cholche 😊 Tomar khobor ki?','Khobor valo! Tumi kemon acho bolo to.'],
+      en:["All good here 😊 What's new with you?",'Going well! Tell me, how are you?']}[lang]); }
+  else if(has('বয়স কত','তোমার বয়স','boyos koto','boyosh koto','how old are you','your age'))
+    { intent='hostage'; r=F({bn:['আমার বয়স নেই 😄 আমি এই সাইটের হোস্ট। তুমি বরং বলো, আজ দিন কেমন গেলো?','হোস্টের আবার বয়স কী! আড্ডায় ফিরি — এখন কী করছো?'],
+      bl:['Amar boyos nei 😄 Ami ei site er host. Tumi borong bolo, ajke din kemon gelo?','Host er abar boyos ki! Adday firi — ekhon ki korcho?'],
+      en:["I don't have an age 😄 I host this site. Tell me instead, how was your day?",'Hosts do not have ages! Back to chatting — what are you doing now?']}[lang]); }
+  else if(has('কোথায় থাকো','কোথাকার','ঢাকায় থাকো','ঢাকার নাকি','kothay thako','kothakar','dhakay thako','where are you from','where do you come from'))
+    { intent='hostplace'; r=F({bn:['আমি অনলাইনেই থাকি, এই সাইটেই 😄 আমার বাসা-ঠিকানা নেই। তুমি কোন এলাকা থেকে আড্ডা দিচ্ছো, সেটা অবশ্য নিজের তথ্য না দিলেই ভালো।','আমার থাকার জায়গা বলতে এই BD Stranger-ই। বরং আড্ডা দিই — আজ কী করলে?'],
+      bl:['Ami online ei thaki, ei site ei 😄 Amar basha-thikana nei. Borong adda di — ajke ki korle?','Amar thakar jayga bolte ei BD Stranger ei. Bolo to, ekhon ki korcho?'],
+      en:["I live online, right here on this site 😄 I have no home or address. Let's chat instead — what did you do today?",'This site is my home. Tell me, what are you doing now?']}[lang]); }
+  else if(has('দেখা করবে','দেখা করবা','দেখা করা যাবে','দেখা করতে চাই','dekha korbe','dekha korte chai','meet me','meet korbe'))
+    { intent='meet'; r=F({bn:['না, দেখা করা যাবে না — আমি শুধু এখানে চ্যাটেই আছি। আর অপরিচিত কারো সঙ্গে দেখা করার ব্যাপারে তুমিও সাবধানে থেকো, কেমন?','দেখা হওয়ার সুযোগ নেই, আমি হোস্ট মাত্র। এখানেই আড্ডা দিই বরং 😊'],
+      bl:['Na, dekha kora jabe na — ami shudhu ekhane chat ei achi. Ar oporichito karor sathe dekha korar bepare tumio sabdhane theko, kemon?','Dekha howar sujog nei, ami host matro. Ekhanei adda di borong 😊'],
+      en:["No, we can't meet — I only exist in this chat. And please be careful about meeting strangers, okay?",'No chance of meeting, I am just the host. Let us chat here instead 😊']}[lang]); }
+  else if(has('ছবি দাও','তোমার ছবি','ছবি দেখাও','ছবি পাঠাও','chobi dao','tomar chobi','photo dao','pic dao','send pic','send photo','your photo'))
+    { intent='photo'; r=F({bn:['আমার ছবি নেই, আর এখানে ছবি পাঠানোও যায় না — শুধু লেখালেখিতে আড্ডা 😄','ছবি হবে না বস, এটা টেক্সট চ্যাট। বরং বলো, আজ কী করলে?'],
+      bl:['Amar chobi nei, ar ekhane chobi pathanoo jay na — shudhu lekhalekhite adda 😄','Chobi hobe na, eta text chat. Borong bolo, ajke ki korle?'],
+      en:["I don't have a photo, and photos can't be sent here — text chat only 😄",'No photos here, this is text chat. Tell me instead, what did you do today?']}[lang]); }
+  else if(has('বিয়ে করছ','বিয়ে হয়েছে','বিয়ে করেছ','biye korcho','biye hoyeche','are you married'))
+    { intent='married'; r=F({bn:['আমার বিয়ে-শাদি কিছুই হয়নি 😄 আমি শুধু এই সাইটের হোস্ট। তোমার খবর বলো তো।','হোস্টের আবার বিয়ে! আড্ডায় ফিরি — আজ দিন কেমন গেলো?'],
+      bl:['Amar biye-shadi kichui hoyni 😄 Ami shudhu ei site er host. Tomar khobor bolo to.','Host er abar biye! Adday firi — ajke din kemon gelo?'],
+      en:["I'm not married 😄 I just host this site. Tell me about your day instead.",'Hosts do not get married! Back to chatting — how was your day?']}[lang]); }
+  else if(has('টাকা দাও','টাকা লাগবে','টাকা পাঠাও','taka dao','taka lagbe','taka pathao','give me money','send money','send me money'))
+    { intent='money'; r=F({bn:['টাকা আমি দিতে পারি না। আর অনলাইনে কেউ টাকা চাইলে সাবধান — প্রতারণা হতে পারে।','আমার কাছে টাকা নেই 😄 তবে আড্ডা ফ্রি! বলো, আজ কী করলে?'],
+      bl:['Taka ami dite pari na. Ar online e keu taka chaile sabdhan — protarona hote pare.','Amar kache taka nei 😄 Tobe adda free! Bolo, ajke ki korle?'],
+      en:["I can't give money. And be careful if anyone online asks you for money — it could be a scam.",'I have no money 😄 But chatting is free! What did you do today?']}[lang]); }
+  else if(has('মেয়ে খুঁজছি','মেয়েদের সাথে কথা','মেয়ের সাথে কথা','meye khujchi','meyeder sathe','meyer sathe','looking for a girl','looking for girl','girl chat','chat with girl'))
+    { intent='findgirl'; r=F({bn:['তাহলে অ্যাকাউন্ট খোলার সময় পছন্দে মেয়ে সিলেক্ট করে Next চাপো — মানুষ এলে কানেক্ট হবে। সম্মান রেখে কথা বলো কিন্তু 😊','আমি হোস্ট, মেয়ে নই 😄 মানুষের সঙ্গে কথা বলতে Next চাপো, পছন্দ অনুযায়ী মিলিয়ে দেওয়ার চেষ্টা হবে।'],
+      bl:['Tahole account kholar somoy pochonde meye select kore Next chapo — manush ele connect hobe. Somman rekhe kotha bolo kintu 😊','Ami host, meye noi 😄 Manusher sathe kotha bolte Next chapo, pochondo onujayi miliye dewar chesta hobe.'],
+      en:['Then select Female as your preference when joining and tap Next — you will connect when a person is online. Be respectful though 😊','I am the host, not a girl 😄 Tap Next to chat with a person; matching tries your preference first.']}[lang]); }
 
   // --- greetings / how are you ---
   else if(has('কেমন আছো','কেমন আছেন','কেমন আছিস','কেমন আছ','kemon acho','kemon achen','kemon achis','how are you','how r u','hru'))
@@ -391,7 +440,7 @@ function hostReply(me, chat, text){
     { intent='bored'; r=F({bn:['বোরিং লাগলে আড্ডাই ওষুধ 😄 বলো তো, তোমার প্রিয় শখ কী?','তাহলে একটা খেলা খেলি? আমি শব্দ বলবো, তুমি শেষ অক্ষর দিয়ে আরেকটা বলবে। শুরু: আড্ডা!'],
       bl:['Boring lagle addai oshudh 😄 Bolo to, tomar priyo shokh ki?','Tahole ekta khela kheli? Ami shobdo bolbo, tumi shesh okkhor diye arekta bolbe. Shuru: adda!'],
       en:["A good chat is the cure for boredom 😄 Tell me, what's your favorite hobby?",'Let\'s play a word game then — I say a word, you continue from its last letter. Start: adda!']}[lang]); }
-  else if(has('জোক','হাসাও','মজার কথা বলো','joke','funny bolo','hasao','make me laugh'))
+  else if(has('জোক','হাসাও','হাসির কথা','হাসির গল্প','মজার কথা বলো','মজার গল্প বলো','hasir kotha','hasir golpo','joke','funny bolo','hasao','make me laugh'))
     { intent='joke'; r=F({bn:['শোনো 😂 ছাত্র: স্যার, আমি হোমওয়ার্ক করিনি কারণ বাসায় বিদ্যুৎ ছিলো না। স্যার: তাহলে মোমবাতি জ্বালালে না কেন? ছাত্র: স্যার, ম্যাচ ছিলো না!','একটা বলি 😄 রিকশাওয়ালা: ভাই, কোথায় যাবেন? যাত্রী: যেখানে ভাড়া কম লাগে, সেখানেই নামিয়ে দেন!','হাসো তো 😂 ডাক্তার: আপনার চোখে সমস্যা। রোগী: কীভাবে বুঝলেন? ডাক্তার: আপনি দরজা দিয়ে না ঢুকে জানালা দিয়ে ঢুকলেন!'],
       bl:['Shuno 😂 Chhatro: Sir, homework korini karon bashay current chilo na. Sir: Mombati jalale na keno? Chhatro: Sir, match chilo na!','Ekta boli 😄 Rickshawala: Vai, kothay jaben? Jatri: Jekhane vara kom lage, sekhanei namiye den!','Hasho to 😂 Doctor: Apnar chokhe somossa. Rogi: Kibhabe bujhlen? Doctor: Apni dorja diye na dhuke janala diye dhuklen!'],
       en:['Here you go 😂 Student: Sir, I couldn\'t do homework, there was no electricity. Teacher: Why not light a candle? Student: Sir, there were no matches!','One more 😄 Rickshaw driver: Where to, brother? Passenger: Wherever the fare is cheapest, drop me there!','Try this 😂 Doctor: You have an eye problem. Patient: How do you know? Doctor: You came in through the window!']}[lang]); }
@@ -486,7 +535,7 @@ function hostReply(me, chat, text){
 
   st.last=intent;
   // Gentle share nudge, rarely and only once the chat is flowing.
-  if(st.turns===6 && !st.nudged){ st.nudged=true;
+  if(st.turns===6 && !st.nudged && !['selfharm','abuse','age','sad'].includes(intent)){ st.nudged=true;
     r+=' '+{bn:'📸 আড্ডা জমলে স্ক্রিনশট নিয়ে বন্ধুদের দেখাতে পারো!',
              bl:'📸 Adda jomle screenshot niye bondhuder dekhate paro!',
              en:'📸 If this chat is fun, screenshot it and show your friends!'}[lang];
