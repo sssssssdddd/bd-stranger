@@ -44,6 +44,13 @@
   .bar i{display:block;height:14px;background:#059669;border-radius:6px;min-width:2px}
   .hobby{display:inline-block;background:#fff;border:1.5px solid #cbd5e1;border-radius:999px;padding:7px 13px;margin:3px;font-size:15px;cursor:pointer}
   .hobby.on{background:#065f46;color:#fff;border-color:#065f46;font-weight:700}
+  #hobbyOverlay{position:fixed;inset:0;background:rgba(6,40,28,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  #hobbyOverlay.hidden{display:none}
+  .hobbySheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:24px}
+  @media(min-width:640px){#hobbyOverlay{align-items:center}.hobbySheet{border-radius:24px}}
+  .hobbySheet .hobby{font-size:17px;padding:11px 17px;margin:5px}
+  #hobbyOpenBtn{width:100%;text-align:left;background:#ecfdf5;border:1.5px dashed #059669;border-radius:14px;padding:13px 15px;font-size:15px;cursor:pointer;color:#065f46;font-weight:600}
+  .steps{text-align:center;color:#059669;font-weight:700;font-size:13px;letter-spacing:.5px}
   .chip{display:inline-block;background:#ecfdf5;border-radius:999px;padding:4px 10px;margin:3px;font-size:14px}
 </style>
 </head>
@@ -53,6 +60,7 @@
     <h1>💬 BD Stranger</h1>
     <p class="sub">অপরিচিত কারো সঙ্গে চ্যাট করো। দুজনেই ❤️ দিলে সে হারিয়ে যাবে না — ফেভারিটে সেভ থাকবে।<br>শুধু ১৮+ দের জন্য।</p>
     <div id="regFields">
+      <p class="steps">ধাপ ১ / ২</p>
       <label>প্রথমে জানাও — তুমি ছেলে নাকি মেয়ে?</label>
       <div class="row" id="genderRow">
         <button class="choice on" data-v="male">ছেলে</button>
@@ -65,12 +73,8 @@
         <button class="choice" data-v="female">মেয়েদের সঙ্গে</button>
         <button class="choice on" data-v="any">সবার সঙ্গেই</button>
       </div>
-      <label>তোমার হবি / পছন্দ বেছে নাও (যতগুলো খুশি ট্যাপ করো)</label>
-      <div id="hobbyChips"></div>
-      <div class="row" style="margin-top:8px">
-        <input id="customHobby" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
-        <button class="ghost" id="addHobby" style="flex:none">যোগ করো</button>
-      </div>
+      <label>হবি / পছন্দ (ইচ্ছে হলে)</label>
+      <button type="button" id="hobbyOpenBtn">🎯 হবি বেছে নাও <span id="hobbyCount"></span> ›</button>
     </div>
     <label>ইউজারনেম</label><input id="username" autocomplete="username">
     <label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password">
@@ -134,6 +138,20 @@
 
 </div>
 
+<div id="hobbyOverlay" class="hidden">
+  <div class="hobbySheet">
+    <p class="steps">ধাপ ২ / ২</p>
+    <h1 style="font-size:24px">🎯 তোমার হবি / পছন্দ</h1>
+    <p class="sub">যতগুলো খুশি ট্যাপ করো। মিল থাকলে সেই মানুষ আগে কানেক্ট হবে।</p>
+    <div id="hobbyChips" style="text-align:center;margin:14px 0"></div>
+    <div class="row" style="margin-top:8px">
+      <input id="customHobby" placeholder="নিজের হবি যোগ করো (সর্বোচ্চ ২টা)" maxlength="30">
+      <button class="ghost" id="addHobby" style="flex:none">যোগ করো</button>
+    </div>
+    <button class="main" id="hobbyDoneBtn">হয়ে গেছে ✓</button>
+    <p class="sub"><a href="#" id="hobbySkip">এখন না, পরে দেবো</a></p>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
@@ -179,6 +197,12 @@ function addCustom(inputId, selected, customs) {
   selected.add(v); $(inputId).value = ''; drawHobbies();
 }
 $('addHobby').onclick = () => addCustom('customHobby', selectedHobbies, customHobbies);
+function updateHobbyCount(){ const n=selectedHobbies.size; $('hobbyCount').textContent = n ? '— '+n+'টা বেছেছো' : ''; }
+const _draw=drawHobbies; drawHobbies=function(){_draw();updateHobbyCount();};
+$('hobbyOpenBtn').onclick=()=>{$('hobbyOverlay').classList.remove('hidden');drawHobbies();};
+$('hobbyDoneBtn').onclick=()=>$('hobbyOverlay').classList.add('hidden');
+$('hobbySkip').onclick=e=>{e.preventDefault();$('hobbyOverlay').classList.add('hidden');};
+$('hobbyOverlay').addEventListener('click',e=>{if(e.target.id==='hobbyOverlay')$('hobbyOverlay').classList.add('hidden');});
 $('addHobby2').onclick = () => addCustom('customHobby2', selectedHobbies2, customHobbies2);
 drawHobbies();
 
