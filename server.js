@@ -124,15 +124,19 @@ function rebuildUserIndexes() {
   tokenIndex.clear(); usernameIndex.clear();
   for (const u of Object.values(db.users)) {
     if (u.token) tokenIndex.set(u.token, u.id);
+    // Extra sessions (admin on phone + PC at once): each login used to
+    // rotate the single token and kick every other dashboard to the gate.
+    for (const t of (u.tokens || [])) if (t) tokenIndex.set(t, u.id);
     usernameIndex.set(u.username.toLowerCase(), u.id);
   }
 }
+function tokenOk(u, t) { return !!u && !!t && (u.token === t || (u.tokens || []).includes(t)); }
 function auth(req) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
   if (!t) return null;
   let u = db.users[tokenIndex.get(t)];
-  if (!u || u.token !== t) { rebuildUserIndexes(); u = db.users[tokenIndex.get(t)]; }
-  return (u && u.token === t) ? u : null;
+  if (!tokenOk(u, t)) { rebuildUserIndexes(); u = db.users[tokenIndex.get(t)]; }
+  return tokenOk(u, t) ? u : null;
 }
 function userByUsername(name) {
   const key = String(name || '').trim().toLowerCase();
@@ -906,6 +910,7 @@ const server = http.createServer(async (req, res) => { try {
       db.users[admin.id] = admin;
     }
     admin.token = crypto.randomBytes(24).toString('hex');
+    admin.tokens = [...(admin.tokens || []), admin.token].slice(-10); // keep other signed-in dashboards alive
     admin.lastSeen = now(); admin.loginCount = (admin.loginCount||0)+1; admin.lastLoginAt = now(); migrate(); touchDay(admin); save();
     return send(req, res, 200, { token: admin.token, me: { username: admin.username, emoji: admin.emoji } });
   }
@@ -913,7 +918,10 @@ const server = http.createServer(async (req, res) => { try {
   const me = auth(req);
   if (!me) return send(req, res, 401, { error: 'Please log in first.' });
   if (me.banned && !me.isAdmin) return send(req, res, 403, { error: 'This account has been banned.' });
-  me.lastSeen = now(); touchDay(me);
+  // Admin dashboard calls must not mark the owner "online" as a chatter:
+  // an open dashboard auto-refreshing kept demo_boss in the online list.
+  if (!p.startsWith('/api/admin/')) me.lastSeen = now();
+  touchDay(me);
 
   if (p === '/api/realtime/config' && req.method === 'GET') {
     const on = !!realtime();
@@ -955,7 +963,7 @@ const server = http.createServer(async (req, res) => { try {
       return send(req, res, 400, { error: 'New password must be at least 6 characters.' });
     me.salt = crypto.randomBytes(8).toString('hex');
     me.pw = hashPw(next, me.salt);
-    me.token = crypto.randomBytes(24).toString('hex'); // other sessions invalidated
+    me.token = crypto.randomBytes(24).toString('hex'); me.tokens = [me.token]; // other sessions invalidated
     save();
     return send(req, res, 200, { ok: true, token: me.token });
   }
@@ -1123,17 +1131,22 @@ const server = http.createServer(async (req, res) => { try {
     if (!me.isAdmin) return send(req, res, 403, { error: 'Admin only.' });
     if (p === '/api/admin/overview') {
       Object.values(db.chats).forEach(c=>materializeHost(c));
-      const today = new Date(); today.setHours(0, 0, 0, 0);
       const chats = Object.values(db.chats);
       return send(req, res, 200, {
-        stats: { users: Object.values(db.users).filter(u=>!u.isHost).length, online: onlineCount(),
+        // online from the same fresh breakdown as the gender counts:
+        // onlineCount() is 2s-cached for polls and could disagree with
+        // "Online male" on the same screen.
+        stats: { users: Object.values(db.users).filter(u=>!u.isHost).length, online: genderBreakdown().online,
           gender: genderBreakdown(),
           chats: chats.length, messages: chats.reduce((n, c) => n + c.messages.length, 0),
           reports: db.reports.length,
-          newToday: Object.values(db.users).filter(u => u.createdAt >= today.getTime()).length,
-          favoritePairs: chats.filter(c => c.favorite).length,
-          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
-        messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
+          // Same definition as analytics.newToday (Dhaka day, host excluded)
+          // — the card said 9 while "Today at a glance" said 8 because the
+          // host account, created today, was counted here only.
+          newToday: Object.values(db.users).filter(u => !u.isHost && dayKey(u.createdAt) === dayKey(now())).length,
+          favoritePairs: chats.filter(c => c.favorite && !c.isHost).length,
+          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned && !u.isHost).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
+        messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, online: isOnlineUser(u), createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), activeToday: (u.loginDays||[]).includes(dayKey(now())), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
@@ -1141,6 +1154,12 @@ const server = http.createServer(async (req, res) => { try {
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })),
         reports: db.reports.slice().reverse(),
         analytics: analytics() });
+    }
+    if (p === '/api/admin/logout' && req.method === 'POST') {
+      const t = (req.headers.authorization || '').replace('Bearer ', '');
+      me.tokens = (me.tokens || []).filter(x => x !== t);
+      if (me.token === t) me.token = me.tokens[me.tokens.length - 1] || '';
+      save(); return send(req, res, 200, { ok: true });
     }
     if (p === '/api/admin/chat') {
       const chat = db.chats[url.searchParams.get('id')];
@@ -1176,7 +1195,7 @@ const server = http.createServer(async (req, res) => { try {
         return send(req, res, 400, { error: 'New password must be at least 6 characters.' });
       me.salt = crypto.randomBytes(8).toString('hex');
       me.pw = hashPw(next, me.salt);
-      me.token = crypto.randomBytes(24).toString('hex'); // other admin sessions invalidated
+      me.token = crypto.randomBytes(24).toString('hex'); me.tokens = [me.token]; // other admin sessions invalidated
       db.settings = db.settings || {}; db.settings.adminPasswordChanged = true;
       save();
       return send(req, res, 200, { ok: true, token: me.token });
@@ -1190,7 +1209,7 @@ const server = http.createServer(async (req, res) => { try {
         return send(req, res, 400, { error: 'New password must be at least 6 characters.' });
       target.salt = crypto.randomBytes(8).toString('hex');
       target.pw = hashPw(next, target.salt);
-      target.token = crypto.randomBytes(24).toString('hex'); // user sessions invalidated
+      target.token = crypto.randomBytes(24).toString('hex'); target.tokens = []; // user sessions invalidated
       save();
       return send(req, res, 200, { ok: true, username: target.username });
     }
