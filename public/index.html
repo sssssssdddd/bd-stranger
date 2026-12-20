@@ -60,7 +60,6 @@
   #msgs{height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 2px;border-top:1px solid #e6f0ea;border-bottom:1px solid #e6f0ea}
   .msg{max-width:78%;padding:9px 13px;border-radius:18px 18px 18px 4px;background:#f1f5f9;align-self:flex-start;word-break:break-word;line-height:1.45}
   .msg.mine{background:#065f46;color:#fff;align-self:flex-end;border-radius:18px 18px 4px 18px}
-  .msg img{max-width:220px;border-radius:12px;display:block}
   .composer{display:flex;gap:6px;align-items:center;margin-top:10px}
   .composer input{flex:1;border-radius:999px;padding:12px 16px}
   .iconbtn{font-size:22px;background:none;border:0;cursor:pointer;padding:6px}
@@ -450,8 +449,6 @@
     <div id="emojiPanel"></div>
     <div class="composer">
       <button id="nextBtn" title="Next stranger">Next →</button>
-      <button class="iconbtn" id="imgBtn" title="Send a photo (directly to their device)">🖼️</button>
-      <input type="file" id="imgFile" accept="image/*" class="hidden">
       <input id="msgInput" placeholder="Type a message…">
       <button class="iconbtn" id="emojiBtn" title="Emoji">😀</button>
       <button class="iconbtn" id="sendBtn">➤</button>
@@ -471,7 +468,6 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, isLogin = false, pollTimer = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
-const imageMsgs = [];
 
 function pickRow(rowId, cb) {
   $(rowId).querySelectorAll('.choice').forEach(b => b.onclick = () => {
@@ -672,7 +668,6 @@ async function poll() {
     me = d.me;
     renderActiveCount(d.online); renderAnnouncement(d.announcement);
     renderFavs(d.favorites);
-    (d.signals || []).forEach(handleSignal);
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
     if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
         !$('chatView').classList.contains('hidden')) renderChat(d.chat);
@@ -717,7 +712,6 @@ function renderChat(chat) {
     : (chat.commonInterests && chat.commonInterests.length
     ? 'You both like: ' + chat.commonInterests.join(', ') : '');
   $('favBtn').style.display = chat.isHost ? 'none' : '';
-  $('imgBtn').style.display = chat.isHost ? 'none' : '';
   $('blockBtn').style.display = chat.isHost ? 'none' : '';
   $('reportBtn').style.display = chat.isHost ? 'none' : '';
   $('nextBtn').textContent = 'Next →'; $('nextBtn').disabled = false;
@@ -731,12 +725,6 @@ function renderChat(chat) {
     const d = document.createElement('div');
     d.className = 'msg' + (m.mine ? ' mine' : '');
     d.textContent = m.text; box.appendChild(d);
-  });
-  imageMsgs.filter(i => i.chatId === chat.chatId).forEach(i => {
-    const d = document.createElement('div');
-    d.className = 'msg' + (i.mine ? ' mine' : '');
-    const img = document.createElement('img'); img.src = i.url;
-    d.appendChild(img); box.appendChild(d);
   });
   if (atBottom) box.scrollTop = box.scrollHeight;
 }
@@ -813,67 +801,6 @@ EMOJIS.forEach(e => { const b = document.createElement('button'); b.textContent 
 $('emojiBtn').onclick = () => {
   const p = $('emojiPanel');
   p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
-};
-
-// peer-to-peer image via WebRTC — never saved on server
-let pc = null, dc = null;
-function newPC(chatId) {
-  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-  pc.onicecandidate = e => { if (e.candidate)
-    api('/api/signal', { chatId, data: { type: 'ice', candidate: e.candidate } }); };
-  pc.ondatachannel = e => { dc = e.channel; setupDC(chatId); };
-  return pc;
-}
-function setupDC(chatId) {
-  dc.binaryType = 'arraybuffer';
-  let chunks = [], meta = null;
-  dc.onmessage = e => {
-    if (typeof e.data === 'string') { meta = JSON.parse(e.data); chunks = []; return; }
-    chunks.push(e.data);
-    const size = chunks.reduce((n, c) => n + c.byteLength, 0);
-    if (meta && size >= meta.size) {
-      imageMsgs.push({ chatId, mine: false,
-        url: URL.createObjectURL(new Blob(chunks, { type: meta.mime })) });
-      if (currentChat && currentChat.chatId === chatId) renderChat(currentChat);
-    }
-  };
-}
-async function handleSignal(s) {
-  if (!currentChat || s.chatId !== currentChat.chatId) return;
-  const d = s.data;
-  if (d.type === 'offer') {
-    newPC(s.chatId);
-    await pc.setRemoteDescription(d.sdp);
-    const ans = await pc.createAnswer();
-    await pc.setLocalDescription(ans);
-    api('/api/signal', { chatId: s.chatId, data: { type: 'answer', sdp: pc.localDescription } });
-  } else if (d.type === 'answer' && pc) {
-    await pc.setRemoteDescription(d.sdp);
-  } else if (d.type === 'ice' && pc) {
-    try { await pc.addIceCandidate(d.candidate); } catch (e) {}
-  }
-}
-$('imgBtn').onclick = () => $('imgFile').click();
-$('imgFile').onchange = async () => {
-  const file = $('imgFile').files[0];
-  if (!file || !currentChat) return;
-  if (file.size > 5 * 1024 * 1024) return alert('Photos larger than 5 MB cannot be sent.');
-  const chatId = currentChat.chatId;
-  newPC(chatId);
-  dc = pc.createDataChannel('img'); setupDC(chatId);
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  await api('/api/signal', { chatId, data: { type: 'offer', sdp: pc.localDescription } });
-  dc.onopen = async () => {
-    const buf = await file.arrayBuffer();
-    dc.send(JSON.stringify({ size: buf.byteLength, mime: file.type }));
-    const CH = 16 * 1024;
-    for (let i = 0; i < buf.byteLength; i += CH) dc.send(buf.slice(i, i + CH));
-    imageMsgs.push({ chatId, url: URL.createObjectURL(file), mine: true });
-    renderChat(currentChat);
-  };
-  setTimeout(() => { if (!dc || dc.readyState !== 'open')
-    alert('Photo could not be sent — both of you need to be online, and some networks block direct connections.'); }, 12000);
 };
 
 if (token) {
