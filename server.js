@@ -12,7 +12,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 
 // ---------- state ----------
-let db = { users: {}, chats: {}, reports: [], signals: [], visits: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
+let db = { users: {}, chats: {}, reports: [], visits: [], seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0} };
 const DATA_FILE = path.join(__dirname, 'data.json');
 let pgPool = null, saveTimer = null;
 
@@ -63,7 +63,7 @@ function auth(req) {
 }
 const dayKey = t => new Date(t + 6*3600e3).toISOString().slice(0,10); // Asia/Dhaka
 function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stranger'; if(!db.users[HOST_ID]) db.users[HOST_ID]={id:HOST_ID,username:'BD Stranger',salt:'',pw:'',gender:'any',lookingFor:'any',interests:[],emoji:'🤖',token:'',waiting:false,waitingSince:0,lastSeen:0,blocked:[],unpaired:[],isAdmin:false,isHost:true,createdAt:now(),loginDays:[],loginCount:0,lastLoginAt:0}; }
-function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); db.signals=db.signals||[]; }
+function migrate(){ ensureHost(); db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps'])db.stats[k]=db.stats[k]||0; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; } db.chats=db.chats||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
 function onlineCount() { return Object.values(db.users).filter(isOnlineUser).length; }
@@ -731,12 +731,10 @@ const server = http.createServer(async (req, res) => {
     }
     materializeHost(chat);
     const hostOffer = false; // host auto-connects after the 2s search, no offer
-    const signals = db.signals.filter(s => s.to === me.id);
-    db.signals = db.signals.filter(s => s.to !== me.id && now() - s.at < 60000);
     save();
     return send(res, 200, { online: displayActiveCount(), hostOffer, me: publicUser(me),
       chat: chat ? chatView(chat, me) : null, waiting: !!me.waiting,
-      favorites: favoritesOf(me.id), signals, announcement:(db.settings&&db.settings.announcement)||'' });
+      favorites: favoritesOf(me.id), announcement:(db.settings&&db.settings.announcement)||'' });
   }
 
   if (p === '/api/host/start' && req.method === 'POST') {
@@ -812,14 +810,6 @@ const server = http.createServer(async (req, res) => {
       snapshot: chat.messages.slice(-50).map(m => ({ from: db.users[m.from].username, text: m.text, at: m.at })) });
     save(); return send(res, 200, { ok: true });
   }
-  // WebRTC signaling relay (images go peer-to-peer, never stored)
-  if (p === '/api/signal' && req.method === 'POST') {
-    const chat = db.chats[body.chatId];
-    if (!chat || !chat.users.includes(me.id)) return send(res, 404, { error: 'Chat not found.' });
-    db.signals.push({ to: chat.users.find(x => x !== me.id), from: me.id, chatId: chat.id, data: body.data, at: now() });
-    return send(res, 200, { ok: true });
-  }
-
   // --- admin ---
   if (p.startsWith('/api/admin/')) {
     if (!me.isAdmin) return send(res, 403, { error: 'Admin only.' });
