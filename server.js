@@ -583,7 +583,7 @@ function hostReplyLocal(me, chat, text){
     { intent='bot'; r='bot'; }
   else if(has('চা খাবো','চা খাই','চা খাচ্ছি','cha khabo','cha khai','tea khabo') && !has('বিরিয়ানি','খিচুড়ি'))
     { intent='tea'; r='tea'; }
-  else if(has('তোমার নাম','tomar naam','tomar nam','your name','নাম কি তোমার','nam ki tomar'))
+  else if(has('তোমার নাম','tomar naam','tomar nam','your name','নাম কি তোমার','nam ki tomar','who are you','who r u','তুমি কে','আপনি কে','কে তুমি','tumi ke','apni ke','ke tumi'))
     { intent='hostname'; r='host'; }
   else if(has('মেয়ে নাকি','ছেলে নাকি','ছেলে না মেয়ে','meye naki','chele naki','chele na meye','boy or girl','are you a girl','are you a boy','তুমি মেয়ে','তুমি ছেলে'))
     { intent='hostgender'; r='host'; }
@@ -611,7 +611,7 @@ function hostReplyLocal(me, chat, text){
     { intent='bot'; r=F({bn:['হা হা ঠিক ধরছো 😄 আমি হোস্ট বট, মানুষ না। রাগ কইরো না, মানুষ এলে Next চাপলেই পাবা। ততক্ষণ আড্ডা দেই, কেমন আছো','হ্যাঁ আমি বটই, লুকাবো না। মানুষ এলে Next চাপলেই হবে। আপাতত বলো, দিন কেমন যাচ্ছে','ঠিকই ধরছো, আমি এই সাইটের হোস্ট। মানুষ না হলেও আড্ডা মন দিয়েই দেই। তুমি কেমন আছো'],
       bl:['Ha ha thik dhorcho 😄 ami host bot, manush na. Rag koiro na, manush ele Next chaplei paba. Totokkhon adda dei, kemon acho','Ha ami bot ei, lukabo na. Manush ele Next chaplei hobe. Apatoto bolo, din kemon jacche','Thiki dhorcho, ami ei site er host. Manush na holeo adda mon diyei dei. Tumi kemon acho'],
       en:['Ha ha, you caught me 😄 I am the host bot, not human. When a person comes, tap Next. Chat with me meanwhile, how are you','Yes, I am a bot, no hiding it. Tap Next when a person arrives. How is your day going','Good catch, I host this site. Not human, but I chat properly. How are you']}[lang]); }
-  else if(has('তুমি মানুষ','তুমি কি মানুষ','মানুষ নাকি','মানুষ কিনা','আসল মানুষ','তুমি রোবট','কি রোবট','রোবট নাকি','রোবট কিনা','রোবট','তুমি কি ai',' ai কিনা',' ai নাকি','কৃত্রিম বুদ্ধিমত্তা','manush naki','tumi ki manush','manush kina','tumi robot','ki robot','robot naki','robot kina','robot','tumi ki ai','are you human','are you a human','are you robot','are you a robot','are you ai','are you an ai','are you bot','are you a bot','real person','তুমি কে ',' tumi ke ','who are you','তোমার নাম','tomar naam','your name','ছেলে না মেয়ে','chele na meye','boy or girl'))
+  else if(has('তুমি মানুষ','তুমি কি মানুষ','মানুষ নাকি','মানুষ কিনা','আসল মানুষ','তুমি রোবট','কি রোবট','রোবট নাকি','রোবট কিনা','রোবট','তুমি কি ai',' ai কিনা',' ai নাকি','কৃত্রিম বুদ্ধিমত্তা','manush naki','tumi ki manush','manush kina','tumi robot','ki robot','robot naki','robot kina','robot','tumi ki ai','are you human','are you a human','are you robot','are you a robot','are you ai','are you an ai','are you bot','are you a bot','real person'))
     { intent='identity'; r=F({bn:['সোজা বলি — আমি মানুষ নই, আমি BD Stranger-এর হোস্ট 🤖 মানুষ এলে Next চেপে তার সঙ্গে কথা বলতে পারবে। ততক্ষণ আড্ডা চলুক?','আমি এই সাইটের হোস্ট, মানুষ নই। মানুষ স্ট্রেঞ্জার এলে তাকে পেয়ে যাবে। আপাতত বলো, কেমন আছো?','মানুষ নই আমি — এই সাইটের হোস্ট। মানুষ এলে Next চেপে পেয়ে যাবে। ততক্ষণ আমি আছি 😊'],
       bl:['Soja boli — ami manush noi, ami BD Stranger er host 🤖 Manush ele Next chepe tar sathe kotha bolte parbe. Totokkhon adda choluk?','Ami ei site er host, manush noi. Manush stranger ele take peye jabe. Apatoto bolo, kemon acho?','Manush noi ami — ei site er host. Manush ele Next chepe peye jabe. Totokkhon ami achi 😊'],
       en:["Straight answer — I'm not human, I host BD Stranger 🤖 When a person comes online, tap Next to chat with them. Shall we chat meanwhile?",'I host this site, I am not a person. A human stranger will show up soon — meanwhile, how are you?','Not human — I host this site. Tap Next when a person arrives. Until then, I am here 😊']}[lang]); }
@@ -865,7 +865,7 @@ function hostReplyLocal(me, chat, text){
         salam:{bn:['ওয়ালাইকুম আসসালাম','ওয়ালাইকুম আসসালাম, কেমন আছো?'],bl:['walaikum assalam','walaikum assalam, kemon acho?'],en:['walaikum assalam','walaikum assalam, how are you?']},
         morning:{bn:['শুভ সকাল','শুভ সকাল, ঘুম হইছে?'],bl:['shuvo sokal','shuvo sokal, ghum hoiche?'],en:['good morning','morning, slept well?']},
         khobor:{bn:['ভালো, তোমার খবর?','এইতো চলছে, তোমার?','খবর ভালো, বলো তোমার'],bl:['valo, tomar khobor?','eito cholche, tomar?','khobor valo, bolo tomar'],en:['good, you?','going fine, you?','all good, yours?']},
-        hostname:{bn:['আমি BD Stranger হোস্ট','নাম নাই, হোস্ট আমি'],bl:['ami BD Stranger host','nam nai, host ami'],en:['BD Stranger host','no name, just host']},
+        hostname:{bn:['আমি BD Stranger হোস্ট, তুমি?','BD Stranger হোস্ট আমি, তুমি?'],bl:['ami BD Stranger host, tumi?','BD Stranger host ami, tumi?'],en:['I am BD Stranger host, you?','BD Stranger host, you?']},
         hostgender:{bn:['ছেলে মেয়ে কোনোটাই না','আমি শুধু হোস্ট'],bl:['chele meye konotai na','ami shudhu host'],en:['neither, just host','only the host']},
         hostage:{bn:['বয়স নাই আমার','হোস্টের বয়স হয় না'],bl:['boyos nai amar','host er boyos hoy na'],en:['no age','hosts have no age']},
         hostplace:{bn:['অনলাইনেই থাকি','এই সাইটেই থাকি','বাসা নাই আমার'],bl:['online ei thaki','ei site ei thaki','basha nai amar'],en:['live online','right here online','no home']},
