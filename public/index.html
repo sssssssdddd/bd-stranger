@@ -38,6 +38,10 @@
   .composer input{flex:1;border-radius:999px;padding:12px 16px}
   .iconbtn{font-size:22px;background:none;border:0;cursor:pointer;padding:6px}
   #sendBtn{background:#065f46;color:#fff;width:44px;height:44px;border-radius:50%;font-size:18px;flex:none}
+  #nextBtn{background:#065f46;color:#fff;border:0;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:800;cursor:pointer;flex:none;box-shadow:0 2px 8px rgba(6,95,70,.35)}
+  #nextBtn:active{background:#059669}
+  #nextBtn:disabled{opacity:.6;cursor:wait}
+  @media (max-width:480px){#nextBtn{padding:11px 13px;font-size:15px}.composer{gap:2px}.iconbtn{padding:4px}}
   #emojiPanel{display:none;flex-wrap:wrap;gap:4px;padding:10px;background:#f8fafc;border-radius:14px;margin:8px 0}
   #emojiPanel button{font-size:24px;background:none;border:0;cursor:pointer}
   .head{display:flex;align-items:center;gap:10px}
@@ -50,7 +54,7 @@
 </style>
 </head>
 <body>
-<header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span></header>
+<header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span><span class="tag hidden" id="activeCount"></span></header>
 <div class="wrap">
   <div id="authView" class="card">
     <h1>Talk to someone</h1>
@@ -125,15 +129,15 @@
     <p class="sub" id="typingInfo"></p>
     <div id="emojiPanel"></div>
     <div class="composer">
-      <button class="iconbtn" id="emojiBtn">😀</button>
+      <button id="nextBtn" title="Next stranger">Next →</button>
       <button class="iconbtn" id="imgBtn" title="Send a photo (directly to their device)">🖼️</button>
       <input type="file" id="imgFile" accept="image/*" class="hidden">
       <input id="msgInput" placeholder="Type a message…">
+      <button class="iconbtn" id="emojiBtn" title="Emoji">😀</button>
       <button class="iconbtn" id="sendBtn">➤</button>
     </div>
     <p class="sub" id="msgWarn" style="color:#b91c1c;text-align:left;min-height:18px"></p>
     <div class="row" style="margin-top:12px">
-      <button class="ghost" id="nextBtn">Next →</button>
       <button class="ghost hidden" id="unpairBtn">Unpair</button>
       <button class="ghost" id="blockBtn">Block</button>
       <button class="ghost" id="reportBtn">Report</button>
@@ -205,6 +209,23 @@ function show(view) {
   ['authView','homeView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
 }
 function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+// Header active count: shown only when the server reports >1000 real
+// active strangers; otherwise the header shows nothing at all.
+function renderActiveCount(n) {
+  const el = $('activeCount');
+  if (Number(n) > 1000) {
+    el.textContent = '🟢 ' + Number(n).toLocaleString('en-US') + ' active strangers';
+    el.classList.remove('hidden');
+  } else {
+    el.textContent = '';
+    el.classList.add('hidden');
+  }
+  $('onlineInfo').textContent = '';
+}
+async function refreshActiveCount() {
+  try { const r = await fetch('/api/active'); const d = await r.json(); renderActiveCount(d.active); } catch (e) {}
+}
+refreshActiveCount(); setInterval(refreshActiveCount, 10000);
 
 $('toggleAuth').onclick = e => { e.preventDefault(); isLogin = !isLogin;
   $('regFields').classList.toggle('hidden', isLogin);
@@ -253,7 +274,7 @@ async function poll() {
   try {
     const d = await api('/api/poll');
     me = d.me;
-    $('onlineInfo').textContent = '🟢 ' + d.online + ' online now';
+    renderActiveCount(d.online);
     renderFavs(d.favorites);
     (d.signals || []).forEach(handleSignal);
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
@@ -296,7 +317,7 @@ function renderChat(chat) {
   $('imgBtn').style.display = chat.isHost ? 'none' : '';
   $('blockBtn').style.display = chat.isHost ? 'none' : '';
   $('reportBtn').style.display = chat.isHost ? 'none' : '';
-  $('nextBtn').textContent = chat.isHost ? 'Find a stranger →' : 'Next →';
+  $('nextBtn').textContent = 'Next →'; $('nextBtn').disabled = false;
   $('favBtn').textContent = chat.favorite ? '❤️' : (chat.favByMe ? '💗' : '🤍');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
   $('typingInfo').textContent = chat.partnerTyping ? 'Typing…' : '';
@@ -344,10 +365,27 @@ $('favBtn').onclick = async () => {
   alert(d.mutual ? '❤️ You both favorited each other! Saved in your favorites.'
                  : '💗 You tapped the heart. If they tap it too, you will be saved in favorites.');
 };
+let nextBusy = false;
 $('nextBtn').onclick = async () => {
-  const d = await api('/api/next', { chatId: currentChat.chatId });
-  if (d.chat) openChat(d.chat);
-  else { currentChat = null; enterHome(); $('waitingInfo').classList.remove('hidden'); }
+  if (nextBusy) return;
+  if (!currentChat) { startChat(); return; }
+  nextBusy = true; $('nextBtn').disabled = true;
+  const oldChatId = currentChat.chatId;
+  // Change stranger immediately in the UI: clear the old chat right away,
+  // then the new stranger (or host after ~2s) replaces the placeholder.
+  currentChat = null;
+  $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
+  $('partnerInfo').textContent = ''; $('commonInfo').textContent = '';
+  $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
+  $('msgs').innerHTML = '<div class="msg">Looking for a stranger…</div>';
+  $('emojiPanel').style.display = 'none';
+  try {
+    const d = await api('/api/next', { chatId: oldChatId });
+    if (d.chat) openChat(d.chat);
+    else { enterHome(); $('waitingInfo').classList.remove('hidden'); }
+  } catch (e) {
+    $('msgs').innerHTML = '<div class="msg">Could not find a stranger. Tap Next again.</div>';
+  } finally { nextBusy = false; $('nextBtn').disabled = false; }
 };
 $('unpairBtn').onclick = async () => {
   if (!confirm('Unpairing removes each other from both lists, and you will not be able to find them again. OK?')) return;
