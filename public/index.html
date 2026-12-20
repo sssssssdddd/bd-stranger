@@ -268,6 +268,98 @@
     #chatView{border-radius:24px}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ===== Final clean professional (Facebook-style, minimal) ===== */
+  :root{--ink:#050505;--muted:#65676b;--line:#dddfe2;--field:#f0f2f5;--ring:0 0 0 3px rgba(6,95,70,.18);--shadow:0 1px 2px rgba(0,0,0,.12)}
+  body{background:#f0f2f5;color:#050505;font-family:"Segoe UI Historic","Segoe UI",Helvetica,Arial,system-ui,sans-serif}
+  .topbar{position:sticky;top:0;z-index:60;max-width:none;margin:0;padding:8px 16px;background:#fff;border-bottom:1px solid #dddfe2;box-shadow:0 1px 4px rgba(0,0,0,.08);gap:10px}
+  .topbar img{height:40px!important;width:40px;border-radius:8px;box-shadow:none;object-fit:contain}
+  .topbar .logo{font-size:22px;font-weight:700;letter-spacing:-.02em;color:#065f46;background:none;-webkit-text-fill-color:#065f46}
+  .topbar .tag{background:#e6f4ea;color:#065f46;font-weight:600}
+  #menuBtn{width:40px;height:40px;background:#e4e6eb;border:0;box-shadow:none;color:#050505}
+  #menuBtn:hover{background:#d8dadf}
+  #dotMenu{top:56px;right:12px;border:1px solid #dddfe2;border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.16),0 2px 4px rgba(0,0,0,.1);padding:8px}
+  #dotMenu button{border-radius:6px;font-weight:500;color:#050505}
+  #dotMenu button:hover{background:#f0f2f5}
+  .wrap{max-width:680px;padding:20px 12px 24px}
+  .card{background:#fff;border:0;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.12);backdrop-filter:none}
+  #authView{max-width:500px;margin:12px auto 0;padding:28px 28px 24px;border-radius:12px}
+  #authView h1{font-size:30px;font-weight:700;letter-spacing:-.02em;color:#050505}
+  #authView>.sub{color:#65676b;font-size:15px}
+  #authView label,#profilePanel label{color:#050505;font-weight:600}
+  #authView input,#profilePanel input{height:48px;background:#f5f6f7;border:1px solid #ccd0d5;border-radius:8px}
+  #authView input:focus,#profilePanel input:focus{background:#fff;border-color:#065f46;box-shadow:var(--ring)}
+  #authView .row,#profilePanel .row{background:#f0f2f5}
+  #authView .row .choice,#profilePanel .row .choice{color:#65676b}
+  #authView .row .choice.on,#profilePanel .row .choice.on{background:#fff;color:#065f46;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+  .hobby{background:#fff;border:1px solid #ccd0d5;color:#050505;font-weight:500}
+  .hobby:hover{border-color:#065f46;transform:none}
+  .hobby.on,.choice.on{background:#065f46;color:#fff;border-color:#065f46;box-shadow:none}
+  #hobbyToggle{background:#e6f4ea;border:0;color:#065f46}
+  button.main{height:50px;border-radius:8px;background:#065f46;box-shadow:none;font-weight:700}
+  button.main:hover{background:#054d3a;filter:none;transform:none;box-shadow:none}
+  button.ghost{background:#e4e6eb;border:0;color:#050505;font-weight:600}
+  button.ghost:hover{background:#d8dadf}
+  #chatView{border-radius:12px;overflow:hidden}
+  #chatView .head{top:57px;padding:10px 14px;background:#fff;color:#050505;border-bottom:1px solid #e4e6eb;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  #chatView .head .avatar{width:44px;height:44px;font-size:24px;background:#e6f4ea;border:0;box-shadow:none}
+  #partnerName{font-size:17px;font-weight:700;color:#050505}
+  #partnerInfo{color:#65676b!important;font-weight:500}
+  #chatView .head .ghost{background:#e4e6eb;border:0;color:#050505;backdrop-filter:none;border-radius:8px}
+  .heart{filter:none}
+  #commonInfo{color:#65676b;font-weight:500}
+  #msgs{background:#fff;border:0;padding:16px;gap:8px}
+  .msg{background:#f0f2f5;color:#050505;border:0;box-shadow:none;border-radius:18px 18px 18px 4px;animation:none;padding:9px 13px;font-size:15px}
+  .msg.mine{background:#065f46;color:#fff;box-shadow:none;border-radius:18px 18px 4px 18px}
+  #typingInfo{color:#65676b;font-weight:500}
+  .composer{margin:0;padding:8px 10px;background:#fff;border:0;border-top:1px solid #e4e6eb;border-radius:0;box-shadow:none}
+  .composer input{height:42px;background:#f0f2f5;border:0;border-radius:999px}
+  .composer input:focus{box-shadow:none;background:#e9ebee}
+  #nextBtn{height:42px;background:#065f46;box-shadow:none;font-weight:700}
+  #nextBtn:hover{background:#054d3a}
+  #sendBtn{width:42px;height:42px;background:#065f46;box-shadow:none}
+  .iconbtn:hover{background:#f0f2f5;transform:none}
+  #emojiPanel{background:#fff;border:1px solid #e4e6eb;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);margin:6px 10px}
+  #emojiPanel button:hover{background:#f0f2f5}
+  #chatView>.row{margin:8px 12px 12px!important}
+  #chatView>.row .ghost{color:#050505;background:#e4e6eb}
+  #chatView>.row .ghost:hover{background:#d8dadf;color:#050505;border:0}
+  #favPanel,#profilePanel{border-bottom:1px solid #e4e6eb}
+  .fav{border-radius:8px}.fav:hover{background:#f0f2f5}
+  .fav small{color:#65676b}
+  .avatar{background:#e6f4ea}
+  .foot{color:#65676b;max-width:680px}
+  #announceBar{border-radius:8px!important;box-shadow:none;background:#065f46}
+  a{color:#065f46}
+  /* Dark = Facebook dark */
+  html[data-theme="dark"]{--ink:#e4e6eb;--muted:#b0b3b8;--line:#3e4042;--field:#3a3b3c}
+  html[data-theme="dark"] body{background:#18191a;color:#e4e6eb}
+  html[data-theme="dark"] .topbar{background:#242526;border-bottom-color:#3e4042;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  html[data-theme="dark"] .topbar .logo{color:#42b883;-webkit-text-fill-color:#42b883}
+  html[data-theme="dark"] #menuBtn{background:#3a3b3c;color:#e4e6eb}
+  html[data-theme="dark"] .card{background:#242526;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+  html[data-theme="dark"] #authView h1{color:#e4e6eb}
+  html[data-theme="dark"] #authView label,html[data-theme="dark"] #profilePanel label{color:#e4e6eb}
+  html[data-theme="dark"] #authView input,html[data-theme="dark"] #profilePanel input{background:#3a3b3c;border-color:#3e4042;color:#e4e6eb}
+  html[data-theme="dark"] #authView .row,html[data-theme="dark"] #profilePanel .row{background:#3a3b3c}
+  html[data-theme="dark"] #authView .row .choice.on,html[data-theme="dark"] #profilePanel .row .choice.on{background:#242526;color:#42b883;box-shadow:none}
+  html[data-theme="dark"] .hobby{background:#3a3b3c;border-color:#3e4042;color:#e4e6eb}
+  html[data-theme="dark"] .hobby.on{background:#065f46;color:#fff}
+  html[data-theme="dark"] #chatView .head{background:#242526;border-bottom-color:#3e4042;color:#e4e6eb}
+  html[data-theme="dark"] #partnerName{color:#e4e6eb}
+  html[data-theme="dark"] #partnerInfo{color:#b0b3b8!important}
+  html[data-theme="dark"] #msgs{background:#242526}
+  html[data-theme="dark"] .msg{background:#3a3b3c;color:#e4e6eb;border:0}
+  html[data-theme="dark"] .msg.mine{background:#065f46;color:#fff}
+  html[data-theme="dark"] .composer{background:#242526;border-top-color:#3e4042}
+  html[data-theme="dark"] .composer input{background:#3a3b3c;color:#e4e6eb}
+  html[data-theme="dark"] #dotMenu{background:#242526;border-color:#3e4042}
+  html[data-theme="dark"] #dotMenu button{color:#e4e6eb}
+  html[data-theme="dark"] #dotMenu button:hover{background:#3a3b3c}
+  html[data-theme="dark"] button.ghost,html[data-theme="dark"] #chatView>.row .ghost,html[data-theme="dark"] #chatView .head .ghost{background:#3a3b3c;color:#e4e6eb}
+  html[data-theme="dark"] #emojiPanel{background:#242526;border-color:#3e4042}
+  html[data-theme="dark"] .fav:hover{background:#3a3b3c}
+  @media (max-width:600px){.wrap{padding:12px 8px 16px}#authView{padding:24px 18px 20px;border-radius:12px}#chatView{border-radius:12px}#msgs{padding:14px 12px}.topbar{padding:8px 12px}}
 </style>
 </head>
 <body>
