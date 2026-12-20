@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const ADMIN_CODE = process.env.ADMIN_CODE || '';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const EMOJIS = ['🦊','🐼','🌸','🎮','🐯','🦁','🐸','🦋','🌻','⭐','🍀','🎧','📚','⚽','🎨','🚀','🐰','🦉','🌙','🔥'];
 
 // ---------- state ----------
@@ -51,7 +51,7 @@ function emojiFor(username) {
   return EMOJIS[h % EMOJIS.length];
 }
 function publicUser(u) {
-  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, isAdmin: !!u.isAdmin };
+  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, };
 }
 function auth(req) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
@@ -162,9 +162,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  if (p === '/' || p === '/index.html') {
+  if (p === '/' || p === '/index.html' || p === '/admin-boss') {
+    const file = p === '/admin-boss' ? 'admin.html' : 'index.html';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
+    return res.end(fs.readFileSync(path.join(__dirname, 'public', file)));
   }
   if (!p.startsWith('/api/')) { res.writeHead(404); return res.end('Not found'); }
 
@@ -182,7 +183,7 @@ const server = http.createServer(async (req, res) => {
     const u = { id: id(), username, salt, pw: hashPw(password, salt),
       gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
-      interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 10),
+      interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20),
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
@@ -196,6 +197,25 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { token: u.token, me: publicUser(u) });
   }
 
+  if (p === '/api/admin/login' && req.method === 'POST') {
+    const pw = String(body.password || '');
+    let admin = Object.values(db.users).find(u => u.isAdmin);
+    const envOk = ADMIN_PASSWORD && pw.length === ADMIN_PASSWORD.length &&
+      crypto.timingSafeEqual(Buffer.from(pw), Buffer.from(ADMIN_PASSWORD));
+    const hashOk = admin && hashPw(pw, admin.salt) === admin.pw;
+    if (!envOk && !hashOk) return send(res, 401, { error: 'পাসওয়ার্ড ভুল হয়েছে।' });
+    if (!admin) { // env password set but no admin user yet: create owner account
+      const salt = crypto.randomBytes(8).toString('hex');
+      admin = { id: id(), username: 'boss', salt, pw: hashPw(pw, salt), gender: 'male', lookingFor: 'any',
+        interests: [], emoji: '👑', token: '', waiting: false, waitingSince: 0, lastSeen: now(),
+        blocked: [], unpaired: [], isAdmin: true, createdAt: now(), loginDays: [dayKey(now())], loginCount: 0, lastLoginAt: now() };
+      db.users[admin.id] = admin;
+    }
+    admin.token = crypto.randomBytes(24).toString('hex');
+    admin.lastSeen = now(); admin.loginCount = (admin.loginCount||0)+1; admin.lastLoginAt = now(); migrate(); touchDay(admin); save();
+    return send(res, 200, { token: admin.token, me: { username: admin.username, emoji: admin.emoji } });
+  }
+
   const me = auth(req);
   if (!me) return send(res, 401, { error: 'আগে লগইন করো।' });
   me.lastSeen = now(); touchDay(me);
@@ -204,24 +224,10 @@ const server = http.createServer(async (req, res) => {
     if (['male','female'].includes(body.gender)) me.gender = body.gender;
     if (['male','female','any'].includes(body.lookingFor)) me.lookingFor = body.lookingFor;
     if (Array.isArray(body.interests))
-      me.interests = body.interests.map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 10);
+      me.interests = body.interests.map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20);
     save(); return send(res, 200, { me: publicUser(me) });
   }
 
-  if (p === '/api/change-password' && req.method === 'POST') {
-    const currentPassword = String(body.currentPassword || '');
-    const newPassword = String(body.newPassword || '');
-    if (hashPw(currentPassword, me.salt) !== me.pw)
-      return send(res, 401, { error: 'বর্তমান পাসওয়ার্ড ভুল হয়েছে।' });
-    if (newPassword.length < 8)
-      return send(res, 400, { error: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে।' });
-    if (newPassword === currentPassword)
-      return send(res, 400, { error: 'নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা দাও।' });
-    me.salt = crypto.randomBytes(8).toString('hex');
-    me.pw = hashPw(newPassword, me.salt);
-    me.token = crypto.randomBytes(24).toString('hex');
-    save(); return send(res, 200, { ok: true, token: me.token, me: publicUser(me) });
-  }
 
   if (p === '/api/queue' && req.method === 'POST') {
     let chat = chatOf(me.id);
@@ -318,13 +324,6 @@ const server = http.createServer(async (req, res) => {
   }
 
   // --- admin ---
-  if (p === '/api/admin/claim' && req.method === 'POST') {
-    if (!ADMIN_CODE) return send(res, 400, { error: 'সার্ভারে ADMIN_CODE সেট করা নেই।' });
-    if (Object.values(db.users).some(u => u.isAdmin)) return send(res, 400, { error: 'অ্যাডমিন আগেই সেট করা আছে।' });
-    if (String(body.code || '') !== ADMIN_CODE) return send(res, 401, { error: 'কোড ভুল হয়েছে।' });
-    me.isAdmin = true; save();
-    return send(res, 200, { me: publicUser(me) });
-  }
   if (p.startsWith('/api/admin/')) {
     if (!me.isAdmin) return send(res, 403, { error: 'শুধু অ্যাডমিনের জন্য।' });
     if (p === '/api/admin/overview') {
@@ -337,7 +336,7 @@ const server = http.createServer(async (req, res) => {
           newToday: Object.values(db.users).filter(u => u.createdAt >= today.getTime()).length,
           favoritePairs: chats.filter(c => c.favorite).length,
           waiting: Object.values(db.users).filter(u => u.waiting).length },
-        users: Object.values(db.users).map(u => ({ ...publicUser(u), online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
+        users: Object.values(db.users).map(u => ({ ...publicUser(u), isAdmin: !!u.isAdmin, online: now() - u.lastSeen < 20000, createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, createdAt: c.createdAt,
           users: c.users.map(x => db.users[x].username), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
