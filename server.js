@@ -9,7 +9,8 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const HOST_ID='bd-stranger-host';
 const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
-const HOST_HI_TYPING_MS=1750; // typing indicator shows ~1.5-2s before the host "Hi" appears
+const HOST_HI_TYPING_MS=1750; // typing indicator shows ~1.5-2s before the host greeting appears
+const HOST_NUDGE_MS=Number(process.env.HOST_NUDGE_MS||45000); // one light nudge if guest goes silent after a host message
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // --- DeepSeek host-reply engine (optional, env-gated) ---
 // Dedicated ONLY to generating host chat replies. Set DEEPSEEK_API_KEY in
@@ -616,6 +617,50 @@ function hostTopicOf(t, lang){
   return null;
 }
 
+
+// --- host engagement: games / easy choices (host-v2) ---
+// Goal: a guest who gets no human still has something to do in the first
+// minute. No name/age/place/gender questions anywhere here.
+const HOST_TRUTH_Q={
+  bn:['চা ছাড়া দিন চলে তোমার?','শেষ কবে হাসতে হাসতে পেট ব্যথা হইছে?','বৃষ্টির দিনে কি করতে ভালো লাগে?','প্রিয় খাবার কোনটা?','ঘুম থেকে উঠে আগে কি করো?','একটা সুপারপাওয়ার পাইলে কোনটা নিবা?','শেষ কোন গানটা বারবার শুনছো?','সকালের মানুষ না রাতের?'],
+  bl:['cha chara din chole tomar?','shesh kobe hashte hashte pet betha hoiche?','brishtir dine ki korte valo lage?','priyo khabar konta?','ghum theke uthe age ki koro?','ekta superpower paile konta niba?','shesh kon gaan ta barbar shuncho?','sokaler manush na raater?'],
+  en:['can you go a day without tea?','when did you last laugh till it hurt?','what do you like on a rainy day?','favorite food?','first thing after waking up?','one superpower, which one?','last song on repeat?','morning person or night owl?']};
+const HOST_DARE={
+  bn:['dare: পরের মেসেজ শুধু ইমোজি দিয়ে লিখো 😀','dare: একটা জোক বলো, হাসাইতে হবে 😂','dare: "কাঁচা কলা পাকা কলা" ৩ বার লিখো','dare: আজকের দিন এক লাইনে কবিতা বানাও','dare: নিজেকে মজার একটা ডাকনাম দাও 🤪'],
+  bl:['dare: porer message shudhu emoji diye likho 😀','dare: ekta joke bolo, hashaite hobe 😂','dare: "kacha kola paka kola" 3 bar likho','dare: ajker din ek line e kobita banao','dare: nijeke mojar ekta daknam dao 🤪'],
+  en:['dare: next message only emojis 😀','dare: tell a joke, make me laugh 😂','dare: type "red lorry yellow lorry" 3 times','dare: today in one line of poetry','dare: give yourself a funny nickname 🤪']};
+const HOST_CHOICE_Q={
+  bn:['চা না কফি?','পাহাড় না সমুদ্র?','বিরিয়ানি না খিচুড়ি?','বৃষ্টি না রোদ?','গান না সিনেমা?','ক্রিকেট না ফুটবল?','সকাল না রাত?','ফুচকা না চটপটি?'],
+  bl:['cha na coffee?','pahar na somudro?','biriyani na khichuri?','brishti na rod?','gaan na cinema?','cricket na football?','sokal na raat?','fuchka na chotpoti?'],
+  en:['tea or coffee?','mountain or sea?','biryani or khichuri?','rain or sunshine?','music or movie?','cricket or football?','morning or night?','fuchka or chotpoti?']};
+const HOST_GAME_MENU={
+  bn:'খেলা বাছো: truth, dare, tic-tac-toe, নাকি এটা-না-ওটা?',
+  bl:'game bacho: truth, dare, tic-tac-toe, naki eta-na-ota?',
+  en:'pick a game: truth, dare, tic-tac-toe, or this-or-that?'};
+const TTT_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function tttWinner(b){ for(const l of TTT_LINES){ if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]]) return b[l[0]]; } return b.every(x=>x)?'draw':null; }
+function tttRender(b){ const c=i=>b[i]||String(i+1); return [0,3,6].map(r=>c(r)+' | '+c(r+1)+' | '+c(r+2)).join('\n--+---+--\n'); }
+function tttHostMove(b){
+  const empty=b.map((x,i)=>x?null:i).filter(x=>x!==null);
+  const tryWin=mark=>{ for(const i of empty){ b[i]=mark; const w=tttWinner(b); b[i]=''; if(w===mark) return i; } return null; };
+  let m=tryWin('O'); if(m===null) m=tryWin('X');
+  if(m===null && !b[4]) m=4;
+  if(m===null){ const corners=[0,2,6,8].filter(i=>!b[i]); if(corners.length) m=pick(corners); }
+  if(m===null) m=pick(empty);
+  if(m!==null && m!==undefined) b[m]='O';
+  return m;
+}
+function hostGameStart(chat, st, kind, lang){
+  const F=arr=>pickFresh(chat,arr);
+  st.awaitTruth=false; st.awaitDare=false; st.awaitChoice=false;
+  if(kind==='ttt'){ st.game={type:'ttt',board:Array(9).fill('')};
+    return tttRender(st.game.board)+'\n'+{bn:'তুমি X, 1-9 নম্বর বলো',bl:'tumi X, 1-9 number bolo',en:'you are X, say 1-9'}[lang]; }
+  st.game=null;
+  if(kind==='truth'){ st.awaitTruth=true; return F(HOST_TRUTH_Q[lang]); }
+  if(kind==='dare'){ st.awaitDare=true; return F(HOST_DARE[lang]); }
+  st.awaitChoice=true; return F(HOST_CHOICE_Q[lang]);
+}
+
 function hostReplyLocal(me, chat, text){
   const raw=String(text||'').trim();
   let lang=hostLang(raw);
@@ -624,7 +669,7 @@ function hostReplyLocal(me, chat, text){
   const t=' '+raw.toLowerCase().replace(/[?!.,।…]+/g,' ')+' ';
   const has=(...ws)=>ws.some(w=>t.includes(w));
   const st=chat.hostState=chat.hostState||{topic:null,last:null,turns:0};
-  st.turns++;
+  st.turns++; st.nudgeSent=false; st.lastUserAt=now();
   const hobby=(me.interests||[])[0];
   const F=arr=>pickFresh(chat,arr);
   let r=null, intent=null;
@@ -662,7 +707,7 @@ function hostReplyLocal(me, chat, text){
     { intent='joke'; r=F({bn:['আরেকটা শোনো 😂 শিক্ষক: বলো তো, পানির সংকেত কী? ছাত্র: H2O। শিক্ষক: আর বরফের? ছাত্র: H2O, শুধু ঠান্ডা!','ঠিক আছে 😄 রোগী: ডাক্তার, আমি সব ভুলে যাই। ডাক্তার: কবে থেকে? রোগী: কী কবে থেকে?'],
       bl:['Arekta shuno 😂 Shikkhok: Bolo to, panir shongket ki? Chhatro: H2O. Shikkhok: Ar borof er? Chhatro: H2O, shudhu thanda!','Thik ache 😄 Rogi: Doctor, ami shob vule jai. Doctor: Kobe theke? Rogi: Ki kobe theke?'],
       en:['One more 😂 Teacher: What is the formula for water? Student: H2O. Teacher: And ice? Student: H2O, just cold!','Okay 😄 Patient: Doctor, I forget everything. Doctor: Since when? Patient: Since when what?']}[lang]); }
-  else if(/^[\s\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+$/u.test(raw) && !has('😂','🤣'))
+  else if(/^[\s\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]+$/u.test(raw) && !has('😂','🤣') && !st.awaitDare && !st.awaitTruth && !st.awaitChoice)
     { intent=has('😢','😭','😔','😞')?'sad':has('❤️','❤','🥰','😍')?'love':has('👍','👌')?'okemoji':'fallback'; r='emoji'; }
   else if(has('ঘুম আসে না','ঘুম আসছে না','রাত জেগে','ghum ashe na','ghum asche na','raat jege','cant sleep',"can't sleep",'cannot sleep','তুমি ঘুমাও না'))
     { intent='night'; r='night'; }
@@ -739,10 +784,47 @@ function hostReplyLocal(me, chat, text){
     { intent='money'; r=F({bn:['টাকা আমি দিতে পারি না। আর অনলাইনে কেউ টাকা চাইলে সাবধান — প্রতারণা হতে পারে।','আমার কাছে টাকা নেই 😄 তবে আড্ডা ফ্রি! বলো, আজ কী করলে?'],
       bl:['Taka ami dite pari na. Ar online e keu taka chaile sabdhan — protarona hote pare.','Amar kache taka nei 😄 Tobe adda free! Bolo, ajke ki korle?'],
       en:["I can't give money. And be careful if anyone online asks you for money — it could be a scam.",'I have no money 😄 But chatting is free! What did you do today?']}[lang]); }
-  else if(has('মেয়ে খুঁজছি','মেয়েদের সাথে কথা','মেয়ের সাথে কথা','meye khujchi','meyeder sathe','meyer sathe','looking for a girl','looking for girl','girl chat','chat with girl'))
-    { intent='findgirl'; r=F({bn:['তাহলে অ্যাকাউন্ট খোলার সময় পছন্দে মেয়ে সিলেক্ট করে Next চাপো — মানুষ এলে কানেক্ট হবে। সম্মান রেখে কথা বলো কিন্তু 😊','আমি হোস্ট, মেয়ে নই 😄 মানুষের সঙ্গে কথা বলতে Next চাপো, পছন্দ অনুযায়ী মিলিয়ে দেওয়ার চেষ্টা হবে।'],
-      bl:['Tahole account kholar somoy pochonde meye select kore Next chapo — manush ele connect hobe. Somman rekhe kotha bolo kintu 😊','Ami host, meye noi 😄 Manusher sathe kotha bolte Next chapo, pochondo onujayi miliye dewar chesta hobe.'],
-      en:['Then select Female as your preference when joining and tap Next — you will connect when a person is online. Be respectful though 😊','I am the host, not a girl 😄 Tap Next to chat with a person; matching tries your preference first.']}[lang]); }
+  else if(has('মেয়ে খুঁজছি','মেয়েদের সাথে','মেয়ের সাথে কথা','মেয়ে চাই','মেয়ে লাগবে','gf চাই','gf লাগবে','girlfriend চাই','girlfriend লাগবে','ছেলে চাই','ছেলে লাগবে','meye khujchi','meyeder sathe','meyer sathe','meye chai','meye lagbe','gf lagbe','gf chai','girlfriend lagbe','girlfriend chai','bf lagbe','bf chai','boyfriend lagbe','boyfriend chai','chele chai','chele lagbe','female lagbe','female chai','looking for a girl','looking for girl','girl chat','chat with girl'))
+    { intent='findgirl'; r=F({bn:['মানুষ এলে Next-এ পাবা, ততক্ষণ খেলা খেলি?','পছন্দ সিলেক্ট করে Next চাপো, আপাতত আড্ডা দেই?'],
+      bl:['manush ele Next e paba, totokkhon game kheli?','pochondo select kore Next chapo, apatoto adda dei?'],
+      en:['tap Next when a person comes, game meanwhile?','select preference and tap Next, chat meanwhile?']}[lang]); }
+
+
+  // --- games: something to do while waiting for a human ---
+  else if(has('খেলা বন্ধ','আর খেলবো না','khela bondho','ar khelbo na','stop game','game stop','no game'))
+    { intent='stopgame'; st.game=null; st.awaitTruth=st.awaitDare=st.awaitChoice=false;
+      r={bn:'ঠিক আছে, আড্ডাই দেই। আজ দিন কেমন গেলো?',bl:'thik ache, addai dei. ajke din kemon gelo?',en:'okay, just chat. how was your day?'}[lang]; }
+  else if(st.game && st.game.type==='ttt' && /^[১-৯1-9]$/.test(raw.replace(/[১-৯]/g,c=>'১২৩৪৫৬৭৮৯'.indexOf(c)+1)))
+    { intent='ttt'; const pos=Number(raw.replace(/[১-৯]/g,c=>'১২৩৪৫৬৭৮৯'.indexOf(c)+1))-1; const b=st.game.board;
+      if(b[pos]) r=tttRender(b)+'\n'+{bn:'ওই ঘর ভরা, আরেকটা বলো',bl:'oi ghor bhora, arekta bolo',en:'taken, pick another'}[lang];
+      else { b[pos]='X'; let w=tttWinner(b);
+        if(!w){ tttHostMove(b); w=tttWinner(b); }
+        if(w){ st.game=null;
+          r=tttRender(b)+'\n'+(w==='X'?{bn:'তুমি জিতলা! 🎉 আবার খেলবা? tic-tac-toe লিখো',bl:'tumi jitla! 🎉 abar khelba? tic-tac-toe likho',en:'you win! 🎉 again? type tic-tac-toe'}[lang]
+            :w==='O'?{bn:'আমি জিতলাম 😄 আবার খেলবা? tic-tac-toe লিখো',bl:'ami jitlam 😄 abar khelba? tic-tac-toe likho',en:'I win 😄 again? type tic-tac-toe'}[lang]
+            :{bn:'ড্র! আবার খেলবা? tic-tac-toe লিখো',bl:'draw! abar khelba? tic-tac-toe likho',en:'draw! again? type tic-tac-toe'}[lang]);
+        } else r=tttRender(b)+'\n'+{bn:'তোমার চাল, নম্বর বলো',bl:'tomar chal, number bolo',en:'your move, say a number'}[lang];
+      } }
+  else if(has('tic tac','tic-tac','টিক ট্যাক','টিক-ট্যাক','xo game'))
+    { intent='ttt'; r=hostGameStart(chat,st,'ttt',lang); }
+  else if(has('truth or dare','truth/dare','সত্যি না সাহস','sotti na sahos'))
+    { intent='game'; r={bn:'truth নাকি dare, কোনটা?',bl:'truth naki dare, konta?',en:'truth or dare, which one?'}[lang]; }
+  else if(/^(truth|সত্যি|shotti|sotti)[.!।\s]*$/i.test(raw) || has('truth dao','truth দাও'))
+    { intent='truth'; r=hostGameStart(chat,st,'truth',lang); }
+  else if(/^(dare|সাহস|sahos)[.!।\s]*$/i.test(raw) || has('dare dao','dare দাও'))
+    { intent='dare'; r=hostGameStart(chat,st,'dare',lang); }
+  else if(has('this or that','এটা না ওটা','eta na ota','choice game'))
+    { intent='choice'; r=hostGameStart(chat,st,'choice',lang); }
+  else if(/^(game|খেলা|khela|play)[.!।\s]*$/i.test(raw) || has('খেলা খেলি','game kheli','play a game','খেলতে চাই','khelte chai','game khelo'))
+    { intent='game'; r=HOST_GAME_MENU[lang]; }
+  else if(has('আড্ডা দেই','আড্ডা দাও','adda dei','adda dao','chat kori','আড্ডা') && raw.length<30 && st.last==='greet')
+    { intent='choice'; r=hostGameStart(chat,st,'choice',lang); }
+  else if((st.awaitTruth||st.awaitDare||st.awaitChoice) && !raw.includes('?') && raw.length>0 && !has('bored','বোরিং','বিরক্ত','মন খারাপ','mon kharap','sad','কষ্ট','খারাপ আছি','kharap achi'))
+    { const was=st.awaitTruth?'truth':st.awaitDare?'dare':'choice';
+      st.awaitTruth=st.awaitDare=st.awaitChoice=false; intent=was;
+      const react={bn:['বাহ! ','আচ্ছা! ','হা হা, ভালো! ','ওহ তাই নাকি! '],bl:['bah! ','accha! ','ha ha, valo! ','oh tai naki! '],en:['nice! ','oh! ','ha ha, good! ','really! ']}[lang];
+      const nextQ=pickFresh(chat,HOST_CHOICE_Q[lang]); st.awaitChoice=true;
+      r=F(react)+nextQ; }
 
   // --- greetings / how are you ---
   else if(has('কেমন আছো','কেমন আছেন','কেমন আছিস','কেমন আছ','kemon acho','kemon achen','kemon achis','how are you','how r u','hru'))
@@ -784,8 +866,8 @@ function hostReplyLocal(me, chat, text){
     { intent='ate'; r=F({bn:['আমার এখনো খাওয়া হয়নি 😄 তুমি খেয়েছো? কী খেলে?','এখনো খাইনি। তোমার খাওয়া হয়েছে?'],
       bl:['Amar ekhono khawa hoyni 😄 Tumi kheyecho? Ki khele?','Ekhono khaini. Tomar khawa hoyeche?'],
       en:["I haven't eaten yet 😄 Have you? What did you have?",'Not yet. Have you had your meal?']}[lang]); }
-  else if(has('বোরিং','বিরক্ত লাগছে','boring','birokto','সময় কাটে না','somoy kate na','কিছু ভালো লাগে না'))
-    { intent='bored'; r=F({bn:['বোরিং লাগলে আড্ডাই ওষুধ 😄 বলো তো, তোমার প্রিয় শখ কী?','তাহলে একটা খেলা খেলি? আমি শব্দ বলবো, তুমি শেষ অক্ষর দিয়ে আরেকটা বলবে। শুরু: আড্ডা!'],
+  else if(has('বোরিং','বিরক্ত লাগছে','boring','bored','bore lagche','birokto','সময় কাটে না','somoy kate na','কিছু ভালো লাগে না'))
+    { intent='bored'; st.awaitTruth=st.awaitDare=st.awaitChoice=false; st.game=null; r=F({bn:['বোরিং লাগলে আড্ডাই ওষুধ 😄 বলো তো, তোমার প্রিয় শখ কী?','তাহলে একটা খেলা খেলি? আমি শব্দ বলবো, তুমি শেষ অক্ষর দিয়ে আরেকটা বলবে। শুরু: আড্ডা!'],
       bl:['Boring lagle addai oshudh 😄 Bolo to, tomar priyo shokh ki?','Tahole ekta khela kheli? Ami shobdo bolbo, tumi shesh okkhor diye arekta bolbe. Shuru: adda!'],
       en:["A good chat is the cure for boredom 😄 Tell me, what's your favorite hobby?",'Let\'s play a word game then — I say a word, you continue from its last letter. Start: adda!']}[lang]); }
   else if(has('জোক','হাসাও','হাসির কথা','হাসির গল্প','মজার কথা বলো','মজার গল্প বলো','hasir kotha','hasir golpo','joke','funny bolo','hasao','make me laugh'))
@@ -913,8 +995,8 @@ function hostReplyLocal(me, chat, text){
           ? {bn:'বট মনে হলে Next চাপো',bl:'bot mone hole Next chapo',en:'if I seem a bot, tap Next'}[lang]
           : {bn:'হ্যাঁ, হোস্ট বট',bl:'ha, host bot',en:'yes, host bot'}[lang];
   } else if(intent==='greet'){
-    r={bn:'হ্যালো',bl:'hello',en:'hello'}[lang];
-  } else if(intent && intent!=='selfharm' && intent!=='joke'){
+    r={bn:'হ্যালো, আড্ডা নাকি খেলা?',bl:'hello, adda naki game?',en:'hello, chat or game?'}[lang];
+  } else if(intent && !['selfharm','joke','game','ttt','truth','dare','choice','stopgame'].includes(intent)){
     const words=String(r||'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').trim().split(/\s+/).filter(Boolean);
     if(words.length>5 || ['howare','ate','khobor','salam','morning','thanks','bye','laugh','doing','sad','happy','bored','fine','abuse','age','personal','romance','confused','hostage','hostplace','meet','photo','married','money','findgirl','hostname','hostgender','tea','night','rain','jam','tired','advice','intro','place','love','okemoji'].includes(intent)){
       const topicAsk={
@@ -936,7 +1018,7 @@ function hostReplyLocal(me, chat, text){
         salam:{bn:['ওয়ালাইকুম আসসালাম','ওয়ালাইকুম আসসালাম, কেমন আছো?'],bl:['walaikum assalam','walaikum assalam, kemon acho?'],en:['walaikum assalam','walaikum assalam, how are you?']},
         morning:{bn:['শুভ সকাল','শুভ সকাল, ঘুম হইছে?'],bl:['shuvo sokal','shuvo sokal, ghum hoiche?'],en:['good morning','morning, slept well?']},
         khobor:{bn:['ভালো, তোমার খবর?','এইতো চলছে, তোমার?','খবর ভালো, বলো তোমার'],bl:['valo, tomar khobor?','eito cholche, tomar?','khobor valo, bolo tomar'],en:['good, you?','going fine, you?','all good, yours?']},
-        hostname:{bn:['আমি BD Stranger হোস্ট, তুমি?','BD Stranger হোস্ট আমি, তুমি?'],bl:['ami BD Stranger host, tumi?','BD Stranger host ami, tumi?'],en:['I am BD Stranger host, you?','BD Stranger host, you?']},
+        hostname:{bn:['আমি BD Stranger হোস্ট','BD Stranger হোস্ট, আড্ডা দেই?'],bl:['ami BD Stranger host','BD Stranger host, adda dei?'],en:['I am BD Stranger host','BD Stranger host, chat?']},
         hostgender:{bn:['আমি স্ট্রেঞ্জার','স্ট্রেঞ্জার আমি'],bl:['ami stranger','stranger ami'],en:['I am stranger','just a stranger']},
         hostage:{bn:['বয়স নাই আমার','হোস্টের বয়স হয় না'],bl:['boyos nai amar','host er boyos hoy na'],en:['no age','hosts have no age']},
         hostplace:{bn:['অনলাইনেই থাকি','এই সাইটেই থাকি','বাসা নাই আমার'],bl:['online ei thaki','ei site ei thaki','basha nai amar'],en:['live online','right here online','no home']},
@@ -944,14 +1026,14 @@ function hostReplyLocal(me, chat, text){
         photo:{bn:['ছবি নাই, টেক্সট শুধু','ছবি পাঠানো যায় না'],bl:['chobi nai, text shudhu','chobi pathano jay na'],en:['no photos, text only','photos not allowed']},
         married:{bn:['বিয়ে হয় নাই','হোস্টের বিয়ে হয় না'],bl:['biye hoy nai','host er biye hoy na'],en:['not married','hosts do not marry']},
         money:{bn:['টাকা নাই আমার','টাকা চাইলে সাবধান'],bl:['taka nai amar','taka chaile sabdhan'],en:['no money','beware money requests']},
-        findgirl:{bn:['Next চাপো, মানুষ আসবে','পছন্দ সিলেক্ট করে Next'],bl:['Next chapo, manush ashbe','pochondo select kore Next'],en:['tap Next','select preference, tap Next']},
+        findgirl:{bn:['মানুষ এলে Next-এ পাবা, খেলা খেলি?','Next চাপো, ততক্ষণ আড্ডা?'],bl:['manush ele Next e paba, game kheli?','Next chapo, totokkhon adda?'],en:['tap Next, game meanwhile?','Next for people, chat meanwhile?']},
         howare:{bn:['ভালো, তুমি?','ভালোই, তোমার খবর?','আছি ভালো, তুমি কেমন?'],bl:['valo, tumi?','valoi, tomar khobor?','achi valo, tumi kemon?'],en:['good, you?','fine, how about you?','good, how are you?']},
-        fine:{bn:['বাহ, কি করছো?','ভালো তো, তারপর?','বাহ, আজকের প্ল্যান কি?'],bl:['bah, ki korcho?','valo to, tarpor?','bah, ajker plan ki?'],en:['nice, doing what?','good, then what?','nice, plans today?']},
+        fine:{bn:['বাহ, কি করছো?','ভালো তো, তারপর?','বাহ, চা না কফি?','আড্ডা নাকি খেলা?'],bl:['bah, ki korcho?','valo to, tarpor?','bah, cha na coffee?','adda naki game?'],en:['nice, doing what?','good, then what?','tea or coffee?','chat or game?']},
         sad:{bn:['কি হইছে, বলো?','মন খারাপ কেন?','আমি শুনছি, বলো','কষ্ট পাইছো নাকি?'],bl:['ki hoiche, bolo?','mon kharap keno?','ami shunchi, bolo','koshto paicho naki?'],en:['what happened?','why sad?','I am listening','feeling hurt?']},
         happy:{bn:['বাহ, কেন খুশি?','ভালো লাগলো শুনে','কি হইছে বলো তো'],bl:['bah, keno khushi?','valo laglo shune','ki hoiche bolo to'],en:['nice, why happy?','glad to hear','tell me what happened']},
         doing:{bn:['আড্ডা দিচ্ছি, তুমি?','তোমার সাথেই কথা বলছি','বসে আছি, তুমি কি করো?'],bl:['adda dicchi, tumi?','tomar sathei kotha bolchi','boshe achi, tumi ki koro?'],en:['chatting, you?','talking with you','sitting here, you?']},
         ate:{bn:['খাই নাই, তুমি?','এখনো না, তুমি খাইছো?','খাবো পরে, তুমি?'],bl:['khai nai, tumi?','ekhono na, tumi khaicho?','khabo pore, tumi?'],en:['not yet, you?','not yet, did you?','later, you?']},
-        bored:{bn:['আড্ডা দেই তাহলে?','জোক শুনবা নাকি?','গান শুনো একটা'],bl:['adda dei tahole?','joke shunba naki?','gaan shuno ekta'],en:['chat then?','want a joke?','listen to a song']},
+        bored:{bn:['খেলা খেলি? truth না tic-tac-toe?','জোক শুনবা নাকি?','এটা না ওটা খেলি?'],bl:['game kheli? truth na tic-tac-toe?','joke shunba naki?','eta na ota kheli?'],en:['play truth or tic-tac-toe?','want a joke?','this or that?']},
         thanks:{bn:['আরে ঠিক আছে','ধন্যবাদ কিসের','ভালো লাগলো আড্ডা'],bl:['are thik ache','dhonnobad kisher','valo laglo adda'],en:['anytime','no need thanks','nice chatting']},
         bye:{bn:['আচ্ছা, আবার আইসো','ভালো থেকো, বাই','আবার আড্ডা হবে'],bl:['accha, abar aisho','valo theko, bye','abar adda hobe'],en:['okay, come again','take care, bye','chat again soon']},
         laugh:{bn:['হা হা হা','হাসলা তাহলে','মজা পাইছো দেখি'],bl:['ha ha ha','hashla tahole','moja paicho dekhi'],en:['ha ha ha','you laughed','funny, right?']},
@@ -967,7 +1049,7 @@ function hostReplyLocal(me, chat, text){
         place:{bn:['ও আচ্ছা, ওইদিক কেমন?','বাহ, ভালো জায়গা','ওখানে বৃষ্টি নাকি?'],bl:['o accha, oidik kemon?','bah, valo jayga','okhane brishti naki?'],en:['oh, how is it there?','nice place','raining there?']},
         short:{bn:['আচ্ছা, তারপর?','হুম, বুঝলাম','তারপর কি হইলো?','ওহ আচ্ছা','ঠিক আছে, বলো','হুম, শুনছি','আচ্ছা ঠিক আছে'],bl:['accha, tarpor?','hmm, bujhlam','tarpor ki hoilo?','oh accha','thik ache, bolo','hmm, shunchi','accha thik ache'],en:['okay, then?','hmm, got it','then what happened?','oh okay','alright, go on','hmm, listening','okay, fine']},
         question:{bn:['জানি না তো','এটা জানি না','হুম, জানি না'],bl:['jani na to','eta jani na','hmm, jani na'],en:["don't know",'not sure','hmm, no idea']},
-        fallback:{bn:['হুম, তারপর?','আচ্ছা আচ্ছা','ওহ তাই নাকি?','তারপর কি হইলো?','শুনছি, বলো','বাহ, ভালো তো','হুম হুম','ও আচ্ছা, তারপর?','বলো বলো শুনছি'],bl:['hmm, tarpor?','accha accha','oh tai naki?','tarpor ki hoilo?','shunchi, bolo','bah, valo to','hmm hmm'],en:['hmm, then?','okay okay','oh really?','then what?','listening, go on','oh nice','hmm hmm']}
+        fallback:{bn:['হুম, তারপর?','আচ্ছা আচ্ছা','ওহ তাই নাকি?','তারপর কি হইলো?','শুনছি, বলো','বাহ, ভালো তো','চা না কফি?','পাহাড় না সমুদ্র?','খেলা খেলি নাকি?'],bl:['hmm, tarpor?','accha accha','oh tai naki?','tarpor ki hoilo?','shunchi, bolo','bah, valo to','cha na coffee?','pahar na somudro?','game kheli naki?'],en:['hmm, then?','okay okay','oh really?','then what?','listening, go on','oh nice','tea or coffee?','mountain or sea?','play a game?']}
       };
       // context: short answer to the host's last question
       if(intent==='short' && st.last==='ate')
@@ -994,7 +1076,7 @@ function hostReplyEn(me, chat, text){ return hostReply(me, chat, text); }
 
 // Intents always answered locally, never via DeepSeek: safety, abuse and
 // the bot/identity sequence (plus age/personal/romance boundaries).
-const HOST_LOCAL_ONLY=new Set(['selfharm','abuse','age','personal','romance','bot','identity','hostname','hostgender','hostage','hostplace','meet','photo','married','money','findgirl']);
+const HOST_LOCAL_ONLY=new Set(['selfharm','abuse','age','personal','romance','bot','identity','hostname','hostgender','hostage','hostplace','meet','photo','married','money','findgirl','game','ttt','truth','dare','choice','stopgame','greet']);
 
 async function deepseekReply(me, chat, text, lang){
   const history=(chat.messages||[]).slice(-8).map(m=>({
@@ -1010,6 +1092,8 @@ async function deepseekReply(me, chat, text, lang){
     'Style notes from real Bangladeshi texting: short fragments are normal, one thought per message. Common small words: কি, তো, না, আচ্ছা, ঠিক আছে, হুম. Address words like ভাই only rarely. Do not start every reply the same way; vary openings.',
     'Match the guest language and script exactly. Guest is writing in: '+langName+'. If the guest writes Banglish, reply in Banglish, often starting lowercase. If English, keep it simple broken-casual English, not formal sentences.',
     'Answer directly first, never dodge a question with another question. Sometimes end with one short question to keep adda going.',
+    'Engagement: follow the guest thread and ask about what they just said. If they only greet, say hi back and offer adda or a game. If bored or short replies, offer truth, dare, tic-tac-toe or a this-or-that choice. Easy either-or questions work best.',
+    'NEVER ask the guest name, age, address, school or gender. NEVER claim a gender for yourself: if asked M/F or boy/girl, the answer is only that you are a stranger. Never act as a girlfriend/boyfriend or romantic partner for anyone; if they want a girl/boy/gf/bf, calmly say tap Next when a person comes and offer adda or a game meanwhile.',
     'Examples: "hi" -> "hello"; "কেমন আছো" -> "ভালো, তুমি?"; "খাইছো" -> "খাই নাই, তুমি?"; "মন খারাপ" -> "কি হইছে, বলো?"; "ki koro" -> "adda dicchi, tumi?"',
     'Never claim to be human. Never share links, numbers, addresses or social IDs. No abusive, sexual or romantic talk; keep it respectful.',
     'Output ONLY the reply text, nothing else.'
@@ -1028,9 +1112,11 @@ async function deepseekReply(me, chat, text, lang){
     let out=String(data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'')
       .trim().split('\n')[0].replace(/^["'“”]+|["'“”]+$/g,'').trim();
     if(!out || blockedShare(out)) return null;
+    // Reject model output that breaks host rules (name-asking, gender
+    // claim, romance) — local reply is used instead.
+    if(/(তোমার নাম|নাম কি|tomar nam|your name|বয়স কত|boyos koto|how old|কোথায় থাকো|kothay thako|where do you live|আমি মেয়ে|আমি ছেলে|ami meye|ami chele|i am a girl|i am a boy|i'm a girl|i'm a boy|love you|ভালোবাসি)/i.test(out)) return null;
     const words=out.split(/\s+/).filter(Boolean);
-    if(words.length>7) return null;               // too long: local fallback
-    if(words.length>5) out=words.slice(0,5).join(' ');
+    if(words.length>8) return null;               // too long: local fallback
     return out;
   }finally{ clearTimeout(timer); }
 }
@@ -1071,13 +1157,40 @@ function startHostChat(me){
   if (chat) return null;
   // "Hi" is not instant: typing indicator first, greeting lands after
   // HOST_HI_TYPING_MS via the same pendingHost path as host replies.
+  const _hobby=String((me.interests||[])[0]||'').slice(0,24);
+  const _greet=_hobby ? {text:'Hi! '+_hobby+' niye adda, naki game?',lang:'bl'}
+    : pick([{text:'Hi 👋 adda naki game?',lang:'bl'},{text:'Hi! adda naki ekta game?',lang:'bl'},{text:'হাই 👋 আড্ডা নাকি খেলা?',lang:'bn'}]);
   chat = { id: id(), users: [me.id, HOST_ID], messages: [],
     favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
     commonInterests: me.interests||[], typing: { [HOST_ID]: now() },
-    pendingHost: { text:'Hi', greeting:true, at: now()+HOST_HI_TYPING_MS } };
+    hostState:{topic:null,last:'greet',turns:0,lang:_greet.lang},
+    pendingHost: { text:_greet.text, greeting:true, at: now()+HOST_HI_TYPING_MS } };
   db.chats[chat.id]=chat; db.stats.hostChatCount=(db.stats.hostChatCount||0)+1; save();
   setTimeout(()=>materializeHost(chat), HOST_HI_TYPING_MS+50);
   return chat;
+}
+const hostNudgeTimers=new Map(); // timers live outside db (never serialized)
+function scheduleHostNudge(chat){
+  if(!chat || !chat.isHost) return;
+  const old=hostNudgeTimers.get(chat.id); if(old) clearTimeout(old);
+  const timer=setTimeout(()=>{
+    hostNudgeTimers.delete(chat.id);
+    try{
+      if(!chat.active || !chat.isHost || chat.pendingHost) return;
+      const msgs=chat.messages||[]; const last=msgs[msgs.length-1];
+      if(!last || last.from!==HOST_ID) return;
+      if(now()-last.at < HOST_NUDGE_MS-500){ scheduleHostNudge(chat); return; }
+      const st=chat.hostState=chat.hostState||{};
+      if(st.nudgeSent) return;            // once per silence, reset on guest reply
+      st.nudgeSent=true;
+      const lang=['bn','bl','en'].includes(st.lang)?st.lang:'bl';
+      const text=pickFresh(chat,{bn:['আছো নাকি? একটা খেলা খেলি?','চুপ কেন? চা না কফি, বলো তো'],bl:['acho naki? ekta game kheli?','chup keno? cha na coffee, bolo to'],en:['still there? play a game?','quiet? tea or coffee, tell me']}[lang]);
+      chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text,at:now(),readBy:[]}));
+      save(); notifyChat(chat,'message',HOST_ID);
+    }catch(e){ console.error('host nudge failed:',e&&e.message); }
+  }, HOST_NUDGE_MS);
+  if(timer.unref) timer.unref();
+  hostNudgeTimers.set(chat.id,timer);
 }
 function materializeHost(chat, forceGreeting){
   // While DeepSeek is still working (before deadline), hold the local
@@ -1088,7 +1201,7 @@ function materializeHost(chat, forceGreeting){
      (now()>=chat.pendingHost.at || (forceGreeting && chat.pendingHost.greeting))){
     chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text:chat.pendingHost.text,at:now(),readBy:[]}));
     chat.pendingHost=null; if(chat.typing) delete chat.typing[HOST_ID];
-    save(); notifyChat(chat,'message',HOST_ID);
+    save(); notifyChat(chat,'message',HOST_ID); scheduleHostNudge(chat);
   }
 }
 // Clicking "find stranger": search for a human for ~HOST_WAIT_MS (2s).
