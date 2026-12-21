@@ -33,7 +33,7 @@
 {"@context":"https://schema.org","@type":"WebSite","name":"BD Stranger","alternateName":"BD Stranger Chat Bangladesh","url":"https://bd-stranger.onrender.com/","inLanguage":["en","bn"],"description":"Free anonymous stranger chat for Bangladesh. Chat with random strangers online in Bangla, Banglish or English with only a username and password.","publisher":{"@type":"Organization","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","logo":"https://bd-stranger.onrender.com/logo.png","sameAs":["https://www.facebook.com/bdstrangerbd/","https://www.facebook.com/groups/bdstranger/"]}}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Anonymous random stranger chat for Bangladesh with hobby matching and mutual-heart favorites.","featureList":["Anonymous stranger chat","No email or phone signup","Hobby-based matching","Mutual favorite saving","Text-only chat","Block and report","Emoji chat"]}
+{"@context":"https://schema.org","@type":"WebApplication","name":"BD Stranger","url":"https://bd-stranger.onrender.com/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Anonymous random stranger chat for Bangladesh with hobby matching and mutual-heart favorites.","featureList":["Anonymous stranger chat","No email or phone signup","Hobby-based matching","Mutual favorite saving","Text chat","Optional voice call when both users turn it on","Block and report","Emoji chat"]}
 </script>
 <script>/* Boot state before first paint: if a saved session exists, mark it now
    so CSS shows the chat skeleton immediately instead of flashing the
@@ -619,6 +619,23 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   html[data-theme="dark"] #dotMenu a{color:#e6f2ec}
   html[data-theme="dark"] #dotMenu a:hover{background:#1e3a2e}
 </style>
+<style>
+#callBtn{flex:none;white-space:nowrap;height:36px;background:rgba(16,185,129,.16)!important;color:#a7f3d0!important;border:1px solid rgba(167,243,208,.4)!important;border-radius:999px;padding:0 14px;font-size:13px;font-weight:700;line-height:1;cursor:pointer}
+#callBtn:hover{background:rgba(16,185,129,.28)!important}
+html[data-theme="light"] #callBtn{background:#ecfdf5!important;color:#065f46!important;border-color:#a7d8bf!important}
+#callBar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 12px 0;padding:12px 14px;border-radius:16px;background:#0a2e22;border:1px solid rgba(167,243,208,.35);color:#e6f2ec}
+#callBar.open{display:flex}
+html[data-theme="light"] #callBar{background:#ecfdf5;color:#123528;border-color:#a7d8bf}
+#callBar .callStatus{flex:1;min-width:140px;font-weight:700;font-size:14.5px}
+#callBar button{border:0;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;font-size:14px}
+#callAccept{background:#10b981;color:#fff}
+#callDecline,#callEnd{background:#e11d48;color:#fff}
+#callMute{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(167,243,208,.4)}
+#callMute.muted{background:#f59e0b;color:#111}
+.callPulse{width:11px;height:11px;border-radius:50%;background:#10b981;flex:none;animation:callPulse 1s infinite}
+@keyframes callPulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}100%{box-shadow:0 0 0 12px rgba(16,185,129,0)}}
+@media (max-width:600px){#callBtn{height:34px;padding:0 11px;font-size:12px}#callBar{margin:8px 4px 0}}
+</style>
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -627,6 +644,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
     <button id="menuFav">Favorite list</button>
     <button id="menuProfile">🎯 Change hobbies / profile</button>
     <button id="menuPassword">🔑 Change password</button>
+    <button id="menuUpgrade" class="hidden">❤️ Create account (save favorites)</button>
     <div class="sep" id="menuSep1"></div>
     <button id="menuTheme">☀️ Light mode</button>
     <button id="menuSound">🔊 Sound: On</button>
@@ -642,7 +660,12 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
 <div class="wrap">
   <div id="authView" class="card">
     <h1>Talk to someone</h1>
-    <p class="sub">Chat with a stranger. If you both add each other as favorites, they stay saved in your favorite list.</p>
+    <p class="sub">Chat with a stranger instantly — no signup needed. Create a free account only when you want to save favorites.</p>
+    <div id="regFieldsTop"></div>
+    <button class="main" id="guestBtn" style="margin-top:16px">Start chatting as guest →</button>
+    <p class="sub" style="font-size:13px">No username, no password. Pick male/female below if you like, then tap start.</p>
+    <hr style="border:0;border-top:1px solid #e5e7eb;margin:20px 0 4px">
+    <p class="sub" style="text-align:left;font-weight:700">Already have an account? Or want favorites saved?</p>
     <label>Username</label><input id="username" autocomplete="username">
     <div id="regFields">
       <label>Are you male or female?</label>
@@ -667,6 +690,12 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
       <div class="moodRow" id="moodRow"></div>
       <label>Short bio (optional)</label>
       <input id="bioInput" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
+      <label style="display:none">🎙️ Voice call with strangers?</label>
+      <div class="row" id="voiceRow" style="display:none">
+        <button type="button" class="choice" data-v="on">🎙️ Voice ON</button>
+        <button type="button" class="choice on" data-v="off">🔇 Voice OFF</button>
+      </div>
+      
     </div>
     <label>Password</label><input id="password" type="password" autocomplete="current-password">
     <p class="err" id="authErr"></p>
@@ -683,8 +712,17 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
       <span class="avatar" id="partnerEmoji">🐼</span>
       <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div><div id="partnerBio"></div></div>
       <span style="flex:1"></span>
+      <button class="ghost hidden" id="callBtn" title="Voice call">🎙️ Call</button>
       <button class="ghost" id="favBtn" title="Add favorite">Add favorite</button>
     </div>
+    <div id="callBar" role="status" aria-live="polite">
+      <span class="callPulse"></span><span class="callStatus" id="callStatus">Voice call</span>
+      <button id="callAccept" class="hidden">✅ Accept</button>
+      <button id="callDecline" class="hidden">✕ Decline</button>
+      <button id="callMute" class="hidden">🎙️ Mute</button>
+      <button id="callEnd" class="hidden">📴 End call</button>
+    </div>
+    <audio id="remoteAudio" autoplay playsinline></audio>
     <p class="sub" id="commonInfo"></p>
     <p class="sub hidden" id="favNotice" style="text-align:center;font-weight:700;color:#e11d48"></p>
     <p class="sub hidden" id="waitingInfo" aria-hidden="true"></p>
@@ -696,7 +734,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
     <div id="favPanel" class="hidden">
       <h3>Favorite list<span id="favBadge"></span></h3>
       <button class="ghost" id="notifyBtn" style="margin-bottom:8px">🔔 Notify me when a favorite comes online</button>
-      <p class="sub" style="text-align:left">People you both added as favorites are saved here. Tap a name to chat again.</p>
+      <p class="sub" style="text-align:left" id="favPanelSub">Your saved favorites are here. Tap one to chat again. 🟢 online · ⚪ offline.</p>
       <div id="favList"></div>
     </div>
     <div id="profilePanel" class="hidden">
@@ -715,6 +753,11 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
       <div class="moodRow" id="moodRow2"></div>
       <label>Short bio</label>
       <input id="bioInput2" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
+      <label style="display:none">🎙️ Voice call with strangers?</label>
+      <div class="row" id="voiceRow2" style="display:none">
+        <button type="button" class="choice" data-v="on">🎙️ Voice ON</button>
+        <button type="button" class="choice" data-v="off">🔇 Voice OFF</button>
+      </div>
       <button class="main" id="saveProfile">Save</button>
     </div>
     <div id="passwordPanel" class="hidden">
@@ -724,6 +767,15 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
       <label>Confirm new password</label><input id="newPw2" type="password" autocomplete="new-password">
       <p class="err" id="pwErr"></p>
       <button class="main" id="savePassword">Change password</button>
+    </div>
+    <div id="upgradePanel" class="hidden" style="background:#0a1f17;border-radius:18px;margin-top:12px;padding:20px 22px;color:#e6f2ec">
+      <h3 style="margin:0 0 8px">❤️ Save this favorite</h3>
+      <p class="sub" style="text-align:left">Create a free account so your favorite list is saved and you can chat again later. Your current chat stays open.</p>
+      <label>Username</label><input id="upUsername" autocomplete="username">
+      <label>Password</label><input id="upPassword" type="password" autocomplete="new-password">
+      <p class="err" id="upErr"></p>
+      <button class="main" id="upgradeBtn">Create account &amp; save favorite</button>
+      <button class="ghost" id="upgradeCancel" style="margin-top:8px;width:100%">Not now</button>
     </div>
     <div id="msgs"></div>
     <p class="sub" id="typingInfo"></p>
@@ -750,12 +802,13 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
 
 </div>
 <div id="toasts"></div>
-<footer class="foot">Username and password only · No email or phone needed · Both add favorite to save each other<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.<br><a href="/about" style="color:inherit">About</a> · <a href="/faq" style="color:inherit">FAQ</a> · <a href="/stranger-chat-bangladesh" style="color:inherit">Stranger Chat Bangladesh</a> · <a href="/anonymous-chat-bangladesh" style="color:inherit">Anonymous Chat</a> · <a href="/chat-with-strangers" style="color:inherit">Chat with Strangers</a></footer>
+<footer class="foot">Guest chat needs no signup · Free account only to save favorites · No email or phone needed<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.<br><a href="/about" style="color:inherit">About</a> · <a href="/faq" style="color:inherit">FAQ</a> · <a href="/stranger-chat-bangladesh" style="color:inherit">Stranger Chat Bangladesh</a> · <a href="/anonymous-chat-bangladesh" style="color:inherit">Anonymous Chat</a> · <a href="/chat-with-strangers" style="color:inherit">Chat with Strangers</a></footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
+let voiceChoice = localStorage.getItem('bds_voice') === 'on' ? 'on' : 'off', voiceChoice2 = 'off';
 let mood = '', mood2 = '', replyTo = null;
 const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
 function renderMoods(){
@@ -776,6 +829,9 @@ function pickRow(rowId, cb) {
 }
 pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
+pickRow('voiceRow', v => { voiceChoice = v; try{ localStorage.setItem('bds_voice', v); }catch(e){} });
+pickRow('voiceRow2', v => voiceChoice2 = v);
+document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
 
 
 const HOBBIES = ['🎵 Music','🎬 Movies','🏏 Cricket','⚽ Football','📚 Reading','✈️ Travel','🍳 Cooking','🎮 Gaming','📸 Photography','✍️ Poetry','💻 Technology','☕ Chatting','💃 Dancing','🎨 Drawing','🎸 Guitar','🏸 Badminton','🚴 Cycling','🏊 Swimming','🌱 Gardening','🐾 Pets','🍔 Food','👗 Fashion','💄 Makeup','🏋️ Gym','🧘 Yoga','🎭 Acting','📺 Series','🎙️ Podcasts','🕌 Religion','💼 Business','🎓 Studying','🌙 Night owl'];
@@ -818,7 +874,7 @@ async function api(path, body) {
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
     body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || 'Something went wrong.');
+  if (!r.ok) { const e = new Error(data.error || 'Something went wrong.'); e.code = data.code; throw e; }
   return data;
 }
 function show(view) {
@@ -869,14 +925,43 @@ if(!sessionStorage.getItem('bds_visit_sent')){sessionStorage.setItem('bds_visit_
 $('authBtn').onclick = async () => {
   try {
     const payload = { username: $('username').value, password: $('password').value, sourceInfo };
-    Object.assign(payload, { gender, lookingFor,
+    Object.assign(payload, { gender, lookingFor, voiceCall: voiceChoice === 'on',
       interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
     const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
 };
-$('logoutBtn').onclick = () => { try{ rtClient && rtClient.disconnect(); }catch(e){} rtClient=null; rtConnected=false; currentChat=null; cancelMatchSequence(); token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
+$('guestBtn').onclick = async () => {
+  try {
+    const d = await api('/api/guest', { gender, lookingFor, interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
+    token = d.token; localStorage.setItem('bds_token', token); me = d.me;
+    enterChat();
+  } catch (e) { $('authErr').textContent = e.message; }
+};
+function showUpgrade(){ $('upgradePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); $('upErr').textContent=''; setTimeout(()=>$('upUsername').focus(),50); }
+$('upgradeCancel').onclick = () => $('upgradePanel').classList.add('hidden');
+$('upgradeBtn').onclick = async () => {
+  try {
+    const d = await api('/api/upgrade', { username: $('upUsername').value, password: $('upPassword').value });
+    me = d.me; token = d.token; localStorage.setItem('bds_token', token);
+    $('myEmoji').textContent = me.emoji; $('myName').textContent = me.isGuest ? 'Guest' : me.username; syncGuestUI();
+    $('upgradePanel').classList.add('hidden');
+    if (d.favorites) renderFavs(d.favorites);
+    if (d.chat) renderChat(d.chat);
+    syncGuestUI();
+    alert(d.favoriteSaved ? (d.mutual ? 'Account created ❤️ You both favorited each other — saved in your favorite list.' : 'Account created ❤️ Saved in your favorite list. Tap Favorite list anytime to chat again.') : 'Account created ❤️ Your favorites will now be saved.');
+    openFavs(false);
+  } catch (e) { $('upErr').textContent = e.message; }
+};
+function syncGuestUI(){
+  const g = !!(me && me.isGuest);
+  $('menuUpgrade').classList.toggle('hidden', !g);
+  $('menuPassword').style.display = g ? 'none' : '';
+  $('favPanelSub').textContent = g ? 'You are chatting as a guest. Create a free account to save favorites and chat again later.' : 'Your saved favorites are here. Tap one to chat again. 🟢 online · ⚪ offline.';
+}
+$('menuUpgrade').onclick = () => { closeMenu(); showUpgrade(); };
+$('logoutBtn').onclick = () => { endVoiceCall('ended'); try{ rtClient && rtClient.disconnect(); }catch(e){} rtClient=null; rtConnected=false; currentChat=null; cancelMatchSequence(); token=''; localStorage.removeItem('bds_token'); clearInterval(pollTimer); show('authView'); };
 
 // ---- Three-dot menu: theme + sound persist in localStorage ----
 let soundOn = localStorage.getItem('bds_sound') !== '0';
@@ -1048,6 +1133,8 @@ function enterChat() {
   // No intermediate page: login/register goes straight into chat.
   $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
   gender2 = me.gender; lookingFor2 = me.lookingFor;
+  voiceChoice2 = me.voiceCall ? 'on' : 'off';
+  document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
   mood2 = me.mood || ''; $('bioInput2').value = me.bio || ''; renderMoods();
   selectedHobbies2 = new Set(me.interests || []);
   customHobbies2 = (me.interests || []).filter(i => !HOBBIES.map(hobbyName).includes(i)).slice(0,2);
@@ -1065,7 +1152,7 @@ function enterChat() {
 }
 $('saveProfile').onclick = async () => {
   try {
-    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2,
+    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: voiceChoice2 === 'on',
       interests: [...selectedHobbies2], mood: mood2, bio: $('bioInput2').value.trim() });
     me = d.me; alert('Saved ✅');
   } catch(e) { alert('⚠️ ' + e.message); }
@@ -1104,7 +1191,7 @@ async function poll() {
       (d.chat.messages || []).forEach(m => byId.set(m.id, m));
       d.chat.messages = [...byId.values()].sort((a, b) => a.at - b.at);
     }
-    me = d.me;
+    me = d.me; syncGuestUI();
     renderActiveCount(d.online); renderAnnouncement(d.announcement);
     renderFavs(d.favorites);
     (d.notifications || []).forEach(showFavOnline);
@@ -1119,13 +1206,14 @@ async function poll() {
 }
 function renderFavs(favs) {
   $('favList').innerHTML = favs.length ? '' :
-    '<p class="sub">No one yet. If you both add each other as favorites in a chat, they will be saved here.</p>';
+    '<p class="sub">' + (me && me.isGuest ? 'No favorites yet. Tap Add favorite in a chat and create a free account to save them here.' : 'No one yet. Tap Add favorite in a chat and they will be saved here.') + '</p>';
   favs.forEach(f => {
     const b = document.createElement('button'); b.className = 'fav';
     b.innerHTML = '<span class="avatar">' + f.emoji + '</span><span style="flex:1"><b>' +
-      esc(f.username) + '</b> ' + (f.online ? '🟢' : '⚪') +
+      esc(f.username) + '</b> ' + (f.online ? '🟢 Online' : '⚪ Offline') +
+      (f.mutual ? ' ❤️' : ' <small>(waiting for them)</small>') +
       (f.mood ? ' <small>' + esc(f.mood) + '</small>' : '') + '<br><small>' +
-      esc(f.lastMessage || '') + '</small></span>' +
+      esc(f.lastMessage || 'Tap to chat again') + '</small></span>' +
       (f.unread ? '<span class="badge">' + f.unread + '</span>' : '');
     b.onclick = async () => {
       const d = await api('/api/open', { chatId: f.chatId });
@@ -1194,7 +1282,7 @@ function renderChat(chat) {
     fn.textContent = 'You both favorited each other — saved in favorite list.';
     fn.classList.remove('hidden');
   } else if (!chat.isHost && chat.favByMe) {
-    fn.textContent = 'Favorite request sent. If they add you too, you will be saved in favorite list.';
+    fn.textContent = 'Saved in your favorite list ❤️ If they add you too, you will see each other\'s username.';
     fn.classList.remove('hidden');
   } else fn.classList.add('hidden');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
@@ -1243,6 +1331,7 @@ function renderChat(chat) {
     box.appendChild(wrap);
   });
   if (atBottom) box.scrollTop = box.scrollHeight;
+  syncCallUI(chat);
 }
 async function reactTo(messageId, emoji){
   if (!currentChat) return;
@@ -1287,14 +1376,22 @@ $('msgInput').addEventListener('input', () => {
 });
 $('favBtn').onclick = async () => {
   if (!currentChat || pendingMatch) return;
-  const d = await api('/api/favorite', { chatId: currentChat.chatId });
-  renderChat(d.chat);
-  alert(d.mutual ? 'You both favorited each other! Saved in your favorite list.'
-                 : 'Favorite request sent. If they add you too, you will be saved in favorite list.');
+  if (me && me.isGuest) {
+    // Record pending favorite server-side, then prompt for account.
+    try { await api('/api/favorite', { chatId: currentChat.chatId }); } catch(e) {}
+    showUpgrade(); return;
+  }
+  try {
+    const d = await api('/api/favorite', { chatId: currentChat.chatId });
+    renderChat(d.chat); if (d.favorites) renderFavs(d.favorites);
+    alert(d.mutual ? 'You both favorited each other! Saved in your favorite list.'
+                   : 'Saved in your favorite list ❤️ Tap Favorite list anytime to chat again.');
+  } catch(e) { if (e.code === 'need_account') showUpgrade(); else alert('⚠️ ' + e.message); }
 };
 let nextBusy = false;
 $('nextBtn').onclick = async () => {
   if (nextBusy) return;
+  endVoiceCall('ended');
   if (!currentChat) { startChat(); return; }
   nextBusy = true; $('nextBtn').disabled = true;
   const oldChatId = currentChat.chatId;
@@ -1319,11 +1416,13 @@ $('nextBtn').onclick = async () => {
 };
 $('unpairBtn').onclick = async () => {
   if (!confirm('Unpairing removes each other from both lists, and you will not be able to find them again. OK?')) return;
+  endVoiceCall('ended');
   await api('/api/unpair', { chatId: currentChat.chatId });
   currentChat = null; startChat();
 };
 $('blockBtn').onclick = async () => {
   if (!confirm('Block this person?')) return;
+  endVoiceCall('ended');
   await api('/api/block', { chatId: currentChat.chatId });
   currentChat = null; startChat();
 };
@@ -1379,6 +1478,196 @@ function renderEmojiGrid(){
   renderEmojiGrid();
 })();
 $('emojiBtn').onclick = () => { $('emojiPanel').classList.toggle('open'); };
+
+
+// ---------- Voice call (WebRTC audio only, peer-to-peer) ----------
+// Audio flows directly between the two browsers; the server only relays
+// tiny signaling JSON. The Call button shows only when BOTH users turned
+// voice ON (signup/profile choice) — enforced again on the server.
+const vc = { state:'idle', callId:null, chatId:null, pc:null, stream:null,
+  seq:0, pollT:null, ringT:null, timerT:null, muted:false, connectedAt:0, pendingIce:[], role:null };
+function vcBar(status, buttons){
+  $('callStatus').textContent = status;
+  $('callBar').classList.add('open');
+  ['callAccept','callDecline','callMute','callEnd'].forEach(id =>
+    $(id).classList.toggle('hidden', !buttons.includes(id)));
+}
+function vcHideBar(){ $('callBar').classList.remove('open'); }
+function vcTeardown(statusText){
+  clearInterval(vc.pollT); clearInterval(vc.ringT); clearInterval(vc.timerT);
+  vc.pollT = vc.ringT = vc.timerT = null;
+  try{ vc.pc && vc.pc.close(); }catch(e){}
+  try{ vc.stream && vc.stream.getTracks().forEach(t => t.stop()); }catch(e){}
+  $('remoteAudio').srcObject = null;
+  Object.assign(vc, { state:'idle', callId:null, chatId:null, pc:null, stream:null,
+    seq:0, muted:false, connectedAt:0, pendingIce:[], role:null });
+  $('callMute').textContent = '🎙️ Mute'; $('callMute').classList.remove('muted');
+  if (statusText) { vcBar(statusText, []); setTimeout(() => { if (vc.state==='idle') vcHideBar(); }, 3500); }
+  else vcHideBar();
+  if (currentChat) syncCallUI(currentChat);
+}
+async function vcMic(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    throw new Error('Voice call is not supported in this browser.');
+  return navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true }, video:false });
+}
+function vcPeer(){
+  const pc = new RTCPeerConnection({ iceServers:[
+    { urls:'stun:stun.l.google.com:19302' }, { urls:'stun:stun1.l.google.com:19302' } ] });
+  vc.stream.getTracks().forEach(t => pc.addTrack(t, vc.stream));
+  pc.ontrack = e => { $('remoteAudio').srcObject = e.streams[0]; };
+  pc.onicecandidate = e => {
+    if (e.candidate) api('/api/call/signal', { chatId:vc.chatId, callId:vc.callId,
+      type:'ice', data:e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }).catch(()=>{});
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') {
+      vc.state = 'connected'; vc.connectedAt = vc.connectedAt || Date.now();
+      clearInterval(vc.timerT);
+      vc.timerT = setInterval(() => {
+        const s = Math.floor((Date.now()-vc.connectedAt)/1000);
+        vcBar('🎙️ Voice call · ' + Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'), ['callMute','callEnd']);
+      }, 500);
+    } else if (['failed','closed'].includes(pc.connectionState) && vc.state !== 'idle') {
+      endVoiceCall('disconnected');
+    } else if (pc.connectionState === 'disconnected' && vc.state === 'connected') {
+      vcBar('Reconnecting…', ['callMute','callEnd']);
+    }
+  };
+  return pc;
+}
+async function vcSignal(type, data){
+  await api('/api/call/signal', { chatId:vc.chatId, callId:vc.callId, type, data });
+}
+async function vcApplyIce(cand){
+  try { await vc.pc.addIceCandidate(cand); } catch(e) { vc.pendingIce.push(cand); }
+}
+async function vcFlushIce(){
+  const q = vc.pendingIce.splice(0);
+  for (const c of q) { try{ await vc.pc.addIceCandidate(c); }catch(e){} }
+}
+async function vcMakeOffer(){
+  vc.pc = vcPeer();
+  const offer = await vc.pc.createOffer({ offerToReceiveAudio:true });
+  await vc.pc.setLocalDescription(offer);
+  await vcSignal('offer', vc.pc.localDescription);
+  vcBar('Connecting voice…', ['callMute','callEnd']);
+}
+async function vcHandleSignal(sg){
+  if (sg.type === 'offer' && vc.role === 'callee') {
+    if (!vc.pc) vc.pc = vcPeer();
+    await vc.pc.setRemoteDescription(sg.data); await vcFlushIce();
+    const answer = await vc.pc.createAnswer();
+    await vc.pc.setLocalDescription(answer);
+    await vcSignal('answer', vc.pc.localDescription);
+    vcBar('Connecting voice…', ['callMute','callEnd']);
+  } else if (sg.type === 'answer' && vc.role === 'caller' && vc.pc) {
+    await vc.pc.setRemoteDescription(sg.data); await vcFlushIce();
+  } else if (sg.type === 'ice' && vc.pc) {
+    if (vc.pc.remoteDescription) await vcApplyIce(sg.data); else vc.pendingIce.push(sg.data);
+  } else if (sg.type === 'ice') vc.pendingIce.push(sg.data);
+}
+function vcStartPoll(){
+  clearInterval(vc.pollT);
+  vc.pollT = setInterval(async () => {
+    if (vc.state === 'idle' || !vc.chatId) return;
+    try {
+      const d = await api('/api/call/poll?chatId=' + encodeURIComponent(vc.chatId) + '&since=' + vc.seq);
+      if (!d.call) { vcTeardown('Call ended'); return; }
+      vc.seq = Math.max(vc.seq, d.seq || 0);
+      for (const sg of (d.signals || [])) { vc.seq = Math.max(vc.seq, sg.seq); await vcHandleSignal(sg); }
+      if (d.call.state === 'ended') {
+        const r = d.call.endReason;
+        vcTeardown(r === 'declined' ? 'Call declined' : r === 'missed' ? 'No answer'
+          : r === 'cancelled' ? 'Call cancelled' : 'Call ended');
+      } else if (d.call.state === 'active' && vc.role === 'caller' && vc.state === 'ringing-out') {
+        vc.state = 'connecting'; vcMakeOffer().catch(() => endVoiceCall('disconnected'));
+      }
+    } catch(e) {}
+  }, 700);
+}
+async function startVoiceCall(){
+  if (!currentChat || vc.state !== 'idle') return;
+  const chatId = currentChat.chatId;
+  try {
+    vc.stream = await vcMic();
+    const d = await api('/api/call/start', { chatId });
+    Object.assign(vc, { state:'ringing-out', callId:d.call.callId, chatId, role:'caller', seq:0 });
+    vcBar('📞 Calling stranger…', ['callEnd']);
+    vcStartPoll(); syncCallUI(currentChat);
+  } catch(e) {
+    try{ vc.stream && vc.stream.getTracks().forEach(t => t.stop()); }catch(err){}
+    vc.stream = null;
+    alert('⚠️ ' + (e.name === 'NotAllowedError' ? 'Microphone permission is needed for voice call.' : e.message));
+  }
+}
+async function acceptVoiceCall(){
+  if (!currentChat || !currentChat.call) return;
+  const chatId = currentChat.chatId, callId = currentChat.call.callId;
+  clearInterval(vc.ringT); vc.ringT = null;
+  try {
+    vc.stream = await vcMic();
+    await api('/api/call/respond', { chatId, callId, accept:true });
+    Object.assign(vc, { state:'connecting', callId, chatId, role:'callee', seq:0 });
+    vcBar('Connecting voice…', ['callMute','callEnd']);
+    vcStartPoll(); syncCallUI(currentChat);
+  } catch(e) {
+    try{ vc.stream && vc.stream.getTracks().forEach(t => t.stop()); }catch(err){}
+    vc.stream = null;
+    api('/api/call/respond', { chatId, callId, accept:false }).catch(()=>{});
+    vcTeardown('Call declined');
+    if (e.name === 'NotAllowedError') alert('⚠️ Microphone permission is needed for voice call.');
+  }
+}
+function declineVoiceCall(){
+  if (currentChat && currentChat.call)
+    api('/api/call/respond', { chatId:currentChat.chatId, callId:currentChat.call.callId, accept:false }).catch(()=>{});
+  vcTeardown('Call declined');
+}
+function endVoiceCall(reason){
+  if (vc.state === 'idle') { clearInterval(vc.ringT); vc.ringT = null; return; }
+  const { chatId, callId } = vc;
+  vcTeardown('Call ended');
+  if (chatId) api('/api/call/end', { chatId, callId, reason: reason || 'ended' }).catch(()=>{});
+}
+function syncCallUI(chat){
+  const btn = $('callBtn');
+  const bothOn = false; // voice paused
+  btn.classList.toggle('hidden', !(bothOn && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
+  if (!chat || chat.isHost) return;
+  const c = chat.call;
+  // Incoming ring (only possible when both opted in; server enforces too)
+  if (c && c.state === 'ringing' && c.incoming && vc.state === 'idle') {
+    vcBar('📞 Stranger is calling you…', ['callAccept','callDecline']);
+    if (!vc.ringT) {
+      playMsgSound(); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+      vc.ringT = setInterval(() => { playMsgSound();
+        try{ navigator.vibrate && navigator.vibrate(200); }catch(e){} }, 3000);
+    }
+  } else if (vc.state === 'idle' && (!c || c.state === 'ended')) {
+    clearInterval(vc.ringT); vc.ringT = null;
+    if (!vc.timerT) vcHideBar();
+  }
+  // Partner left / chat changed while a call was live
+  if (vc.state !== 'idle' && vc.chatId && vc.chatId !== chat.chatId) endVoiceCall('ended');
+}
+$('callBtn').onclick = startVoiceCall;
+$('callAccept').onclick = acceptVoiceCall;
+$('callDecline').onclick = declineVoiceCall;
+$('callEnd').onclick = () => endVoiceCall('ended');
+$('callMute').onclick = () => {
+  vc.muted = !vc.muted;
+  if (vc.stream) vc.stream.getAudioTracks().forEach(t => t.enabled = !vc.muted);
+  $('callMute').textContent = vc.muted ? '🔇 Unmute' : '🎙️ Mute';
+  $('callMute').classList.toggle('muted', vc.muted);
+};
+window.addEventListener('beforeunload', () => {
+  if (vc.state !== 'idle' && vc.chatId) {
+    try { fetch(API_BASE + '/api/call/end', { method:'POST', keepalive:true,
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + token },
+      body: JSON.stringify({ chatId:vc.chatId, callId:vc.callId, reason:'ended' }) }); } catch(e) {}
+  }
+});
 
 if (token) {
   api('/api/poll').then(d => { me = d.me; enterChat(); }).catch(() => show('authView'));
