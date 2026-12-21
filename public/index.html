@@ -648,6 +648,7 @@ html[data-theme="light"] #callBar{background:#ecfdf5;color:#123528;border-color:
     <div class="sep" id="menuSep1"></div>
     <button id="menuTheme">☀️ Light mode</button>
     <button id="menuSound">🔊 Sound: On</button>
+    <button id="menuVoice">🎙️ Voice call: Off</button>
     <div class="sep" id="menuSep2"></div>
     <button id="menuUnpair">Unpair</button>
     <button id="menuBlock">🚫 Block</button>
@@ -682,10 +683,12 @@ html[data-theme="light"] #callBar{background:#ecfdf5;color:#123528;border-color:
     <label>Your mood</label>
     <div class="moodRow" id="moodRow"></div>
     <input id="bioInput" type="hidden" value="">
-    <div class="row" id="voiceRow" style="display:none">
-      <button type="button" class="choice" data-v="on">🎙️ Voice ON</button>
-      <button type="button" class="choice on" data-v="off">🔇 Voice OFF</button>
+    <label>🎙️ Voice call?</label>
+    <div class="row" id="voiceRow">
+      <button type="button" class="choice" data-v="on">🎙️ Yes</button>
+      <button type="button" class="choice on" data-v="off">🔇 No</button>
     </div>
+    <p class="sub" style="text-align:left;font-size:13px">The call button appears only if <b>both</b> of you choose Yes. You can change this anytime in the chat menu or your profile.</p>
     <button class="main" id="guestBtn" style="margin-top:16px;font-size:19px;padding:16px">Start chatting as guest →</button>
     <p class="err" id="authErr"></p>
     <p class="sub" style="font-size:13px">Free account only when you save a favorite.</p>
@@ -747,11 +750,12 @@ html[data-theme="light"] #callBar{background:#ecfdf5;color:#123528;border-color:
       <div class="moodRow" id="moodRow2"></div>
       <label>Short bio</label>
       <input id="bioInput2" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
-      <label style="display:none">🎙️ Voice call with strangers?</label>
-      <div class="row" id="voiceRow2" style="display:none">
-        <button type="button" class="choice" data-v="on">🎙️ Voice ON</button>
-        <button type="button" class="choice" data-v="off">🔇 Voice OFF</button>
+      <label>🎙️ Voice call with strangers?</label>
+      <div class="row" id="voiceRow2">
+        <button type="button" class="choice" data-v="on">🎙️ Yes</button>
+        <button type="button" class="choice" data-v="off">🔇 No</button>
       </div>
+      <p class="sub" style="text-align:left;font-size:13px">If No, nobody can call you. The call button shows only when both of you choose Yes.</p>
       <button class="main" id="saveProfile">Save</button>
     </div>
     <div id="passwordPanel" class="hidden">
@@ -802,7 +806,7 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
-let voiceChoice = localStorage.getItem('bds_voice') === 'on' ? 'on' : 'off', voiceChoice2 = 'off';
+let voiceChoice = 'off', voiceChoice2 = 'off', voiceTouched = false; // opening page always defaults to No
 let mood = '', mood2 = '', replyTo = null;
 const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
 function renderMoods(){
@@ -823,7 +827,7 @@ function pickRow(rowId, cb) {
 }
 pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
-pickRow('voiceRow', v => { voiceChoice = v; try{ localStorage.setItem('bds_voice', v); }catch(e){} });
+pickRow('voiceRow', v => { voiceChoice = v; voiceTouched = true; });
 pickRow('voiceRow2', v => voiceChoice2 = v);
 document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
 
@@ -919,8 +923,9 @@ if(!sessionStorage.getItem('bds_visit_sent')){sessionStorage.setItem('bds_visit_
 $('authBtn').onclick = async () => {
   try {
     const payload = { username: $('username').value, password: $('password').value, sourceInfo };
-    Object.assign(payload, { gender, lookingFor, voiceCall: voiceChoice === 'on',
+    Object.assign(payload, { gender, lookingFor,
       interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
+    if (voiceTouched) payload.voiceCall = voiceChoice === 'on'; // untouched = keep saved account choice
     const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
@@ -929,7 +934,7 @@ $('authBtn').onclick = async () => {
 $('loginToggle').onclick = () => { const f=$('loginForm'); f.classList.toggle('hidden'); if(!f.classList.contains('hidden')) setTimeout(()=>$('username').focus(),50); };
 $('guestBtn').onclick = async () => {
   try {
-    const d = await api('/api/guest', { gender, lookingFor, interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
+    const d = await api('/api/guest', { gender, lookingFor, voiceCall: voiceChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
     token = d.token; localStorage.setItem('bds_token', token); me = d.me;
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
@@ -998,6 +1003,8 @@ function refreshMenu(){
   $('menuBlock').style.display = human ? '' : 'none';
   $('menuReport').style.display = human ? '' : 'none';
   $('menuSep2').style.display = human ? '' : 'none';
+  $('menuVoice').style.display = inChat ? '' : 'none';
+  $('menuVoice').textContent = (me && me.voiceCall) ? '🎙️ Voice call: On (tap to turn off)' : '🔇 Voice call: Off (tap to turn on)';
   $('menuLogout').style.display = token ? '' : 'none';
   $('menuSep3').style.display = token ? '' : 'none';
 }
@@ -1010,6 +1017,20 @@ $('menuBtn').onclick = e => {
 document.addEventListener('click', e => { if (!$('dotMenu').contains(e.target)) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 $('menuTheme').onclick = () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); closeMenu(); };
+$('menuVoice').onclick = async () => {
+  closeMenu();
+  if (!me) return;
+  const next = !me.voiceCall;
+  try {
+    const d = await api('/api/profile', { voiceCall: next });
+    me = d.me;
+    voiceChoice2 = me.voiceCall ? 'on' : 'off';
+    document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
+    if (!me.voiceCall) endVoiceCall('ended'); // OFF = nobody can call, live call ends
+    alert(me.voiceCall ? '🎙️ Voice call ON — the Call button shows when your stranger also chose Yes.' : '🔇 Voice call OFF — nobody can call you now.');
+    poll();
+  } catch(e) { alert('⚠️ ' + e.message); }
+};
 $('menuSound').onclick = () => {
   soundOn = !soundOn;
   try{ localStorage.setItem('bds_sound', soundOn ? '1' : '0'); }catch(e){}
@@ -1627,7 +1648,7 @@ function endVoiceCall(reason){
 }
 function syncCallUI(chat){
   const btn = $('callBtn');
-  const bothOn = false; // voice paused
+  const bothOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.enabled);
   btn.classList.toggle('hidden', !(bothOn && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
   if (!chat || chat.isHost) return;
   const c = chat.call;

@@ -15,7 +15,7 @@
 - Signup needs only a username and password; no email address or phone number is needed.
 - Users choose gender, who they are comfortable talking to, and hobbies for matching.
 - If both people add each other as favorite, they are saved and can chat again later.
-- Chat is text only. Photo sending is not available.
+- Chat is text, with an optional voice call only when both users choose Yes for voice call on the opening page (default No) or turn it on in profile/chat menu. Photo sending is not available.
 - Links, social-media IDs, email addresses, and phone numbers are blocked in chat.
 - Users can block or report strangers and can unpair favorites.
 - You must be 18 or older to use the site.
