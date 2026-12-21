@@ -346,8 +346,11 @@ onlineMale:g.onlineMale!=null?g.onlineMale:us.filter(u=>u.gender==='male'&&on(u)
 onlineFemale:g.onlineFemale!=null?g.onlineFemale:us.filter(u=>u.gender==='female'&&on(u)).length};}
 function genderBadge(g){return g==='female'?'<span class="gbadge f">♀ Female</span>':'<span class="gbadge m">♂ Male</span>';}
 function genderPanel(){const g=genderOf();const tot=g.totalMale+g.totalFemale,on=g.onlineMale+g.onlineFemale;
+const us2=adminData.users||[];const act=u=>!u.banned&&(u.activeToday!=null?u.activeToday:(u.online||u.isNewToday));
+const actMale=us2.filter(u=>u.gender==='male'&&act(u)).length,actFemale=us2.filter(u=>u.gender==='female'&&act(u)).length;
 const pc=(a,b)=>b?Math.round(a/b*100):0;const btn=(f,label,n)=>'<button class="gbtn'+(viewFilter===f?' on':'')+'" onclick="gotoView(\'users\',\''+f+'\')">'+label+' <b>'+n+'</b></button>';
-return '<div class="panel"><h3>👫 Male / Female — total &amp; online now</h3>'+
+return '<div class="panel" style="border:2px solid #059669"><h3>👫 Male / Female — active today, online now &amp; total</h3>'+
+'<p style="font-size:20px">📅 Active today <b>'+(actMale+actFemale)+'</b> &nbsp;·&nbsp; ♂ Active male <b>'+actMale+'</b> &nbsp;·&nbsp; ♀ Active female <b>'+actFemale+'</b></p>'+
 '<p>👥 Total users <b>'+tot+'</b> &nbsp;·&nbsp; ♂ Male <b>'+g.totalMale+'</b> ('+pc(g.totalMale,tot)+'%) &nbsp;·&nbsp; ♀ Female <b>'+g.totalFemale+'</b> ('+pc(g.totalFemale,tot)+'%)</p>'+
 '<p>🟢 Online now <b>'+on+'</b> &nbsp;·&nbsp; ♂ Online male <b>'+g.onlineMale+'</b> ('+pc(g.onlineMale,on)+'%) &nbsp;·&nbsp; ♀ Online female <b>'+g.onlineFemale+'</b> ('+pc(g.onlineFemale,on)+'%)</p>'+
 '<div>'+btn('','👥 All users',tot)+btn('male','♂ Male users',g.totalMale)+btn('female','♀ Female users',g.totalFemale)+
