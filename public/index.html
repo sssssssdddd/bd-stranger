@@ -660,48 +660,42 @@ html[data-theme="light"] #callBar{background:#ecfdf5;color:#123528;border-color:
 <div class="wrap">
   <div id="authView" class="card">
     <h1>Talk to someone</h1>
-    <p class="sub">Chat with a stranger instantly — no signup needed. Create a free account only when you want to save favorites.</p>
-    <div id="regFieldsTop"></div>
-    <button class="main" id="guestBtn" style="margin-top:16px">Start chatting as guest →</button>
-    <p class="sub" style="font-size:13px">No username, no password. Pick male/female below if you like, then tap start.</p>
-    <hr style="border:0;border-top:1px solid #e5e7eb;margin:20px 0 4px">
-    <p class="sub" style="text-align:left;font-weight:700">Already have an account? Or want favorites saved?</p>
-    <label>Username</label><input id="username" autocomplete="username">
-    <div id="regFields">
-      <label>Are you male or female?</label>
-      <div class="row" id="genderRow">
-        <button class="choice on" data-v="male">Male</button>
-        <button class="choice" data-v="female">Female</button>
-      </div>
-      <label>Who are you comfortable talking to?</label>
-      <div class="row" id="lookRow">
-        <button class="choice" data-v="male">Male</button>
-        <button class="choice" data-v="female">Female</button>
-        <button class="choice on" data-v="any">Everyone</button>
-      </div>
-      <label>Your hobbies</label>
-      <div id="hobbyChips"></div>
-      <button type="button" class="ghost" id="hobbyToggle" style="margin-top:6px">Show more hobbies ▾</button>
-      <div class="row hidden" id="customRow" style="margin-top:8px">
-        <input id="customHobby" placeholder="Add your own hobby (max 2)" maxlength="30">
-        <button class="ghost" id="addHobby" style="flex:none">Add</button>
-      </div>
-      <label>Your mood</label>
-      <div class="moodRow" id="moodRow"></div>
-      <label>Short bio (optional)</label>
-      <input id="bioInput" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
-      <label style="display:none">🎙️ Voice call with strangers?</label>
-      <div class="row" id="voiceRow" style="display:none">
-        <button type="button" class="choice" data-v="on">🎙️ Voice ON</button>
-        <button type="button" class="choice on" data-v="off">🔇 Voice OFF</button>
-      </div>
-      
+    <p class="sub">Chat with a stranger instantly — no signup, no username, no password.</p>
+    <label>Are you male or female?</label>
+    <div class="row" id="genderRow">
+      <button class="choice on" data-v="male">Male</button>
+      <button class="choice" data-v="female">Female</button>
     </div>
-    <label>Password</label><input id="password" type="password" autocomplete="current-password">
+    <label>Who do you want to talk to?</label>
+    <div class="row" id="lookRow">
+      <button class="choice" data-v="male">Male</button>
+      <button class="choice" data-v="female">Female</button>
+      <button class="choice on" data-v="any">Everyone</button>
+    </div>
+    <label>Your hobbies</label>
+    <div id="hobbyChips"></div>
+    <button type="button" class="ghost" id="hobbyToggle" style="margin-top:6px">Show more hobbies ▾</button>
+    <div class="row hidden" id="customRow" style="margin-top:8px">
+      <input id="customHobby" placeholder="Add your own hobby (max 2)" maxlength="30">
+      <button class="ghost" id="addHobby" style="flex:none">Add</button>
+    </div>
+    <label>Your mood</label>
+    <div class="moodRow" id="moodRow"></div>
+    <input id="bioInput" type="hidden" value="">
+    <div class="row" id="voiceRow" style="display:none">
+      <button type="button" class="choice" data-v="on">🎙️ Voice ON</button>
+      <button type="button" class="choice on" data-v="off">🔇 Voice OFF</button>
+    </div>
+    <button class="main" id="guestBtn" style="margin-top:16px;font-size:19px;padding:16px">Start chatting as guest →</button>
     <p class="err" id="authErr"></p>
-    <button class="main" id="authBtn">Start chatting →</button>
-    <p class="sub">New here? Your account is created. Already joined before? Use the same username and password to come back.</p>
-    <p class="sub" style="font-size:13px">No email or phone number needed. If you forget your password, it cannot be recovered.</p>
+    <p class="sub" style="font-size:13px">Free account only when you save a favorite.</p>
+    <button type="button" class="ghost" id="loginToggle" style="width:100%;margin-top:10px">Already have an account? Log in</button>
+    <div id="loginForm" class="hidden">
+      <label>Username</label><input id="username" autocomplete="username">
+      <label>Password</label><input id="password" type="password" autocomplete="current-password">
+      <button class="main" id="authBtn" style="margin-top:12px">Log in →</button>
+      <p class="sub" style="font-size:13px">No email or phone number needed. If you forget your password, it cannot be recovered.</p>
+    </div>
   </div>
 
   <div id="chatView" class="card hidden">
@@ -932,6 +926,7 @@ $('authBtn').onclick = async () => {
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
 };
+$('loginToggle').onclick = () => { const f=$('loginForm'); f.classList.toggle('hidden'); if(!f.classList.contains('hidden')) setTimeout(()=>$('username').focus(),50); };
 $('guestBtn').onclick = async () => {
   try {
     const d = await api('/api/guest', { gender, lookingFor, interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
