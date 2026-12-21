@@ -618,6 +618,16 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   #dotMenu a:hover{background:#ecfdf5}
   html[data-theme="dark"] #dotMenu a{color:#e6f2ec}
   html[data-theme="dark"] #dotMenu a:hover{background:#1e3a2e}
+
+  /* Favorite list polish */
+  #favPanel h3{font-size:20px;display:flex;align-items:center;gap:8px}
+  #favList{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  #favList .fav{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:16px;border:1px solid rgba(16,185,129,.35);background:rgba(16,185,129,.10);color:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  #favList .fav:hover{background:rgba(16,185,129,.20)}
+  #favList .fav .avatar{font-size:28px;flex:none}
+  #favList .fav small{opacity:.75}
+  #favList .badge{background:#e11d48;color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;flex:none}
+  html[data-theme="light"] #favList .fav{background:#ecfdf5;color:#123528}
 </style>
 <style>
 #callBtn{flex:none;white-space:nowrap;height:36px;background:rgba(16,185,129,.16)!important;color:#a7f3d0!important;border:1px solid rgba(167,243,208,.4)!important;border-radius:999px;padding:0 14px;font-size:13px;font-weight:700;line-height:1;cursor:pointer}
@@ -710,7 +720,7 @@ html[data-theme="light"] #callBar{background:#ecfdf5;color:#123528;border-color:
       <div><b id="partnerName">Stranger</b><div class="sub" id="partnerInfo" style="text-align:left"></div><div id="partnerBio"></div></div>
       <span style="flex:1"></span>
       <button class="ghost hidden" id="callBtn" title="Voice call">🎙️ Call</button>
-      <button class="ghost" id="voiceTopBtn" title="Voice call on/off" style="flex:none;white-space:nowrap;height:36px;border-radius:999px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(16,185,129,.16);color:#065f46;border:1px solid rgba(16,185,129,.45)">🔇 Call: Off</button><button class="ghost" id="favBtn" title="Add favorite">Add favorite</button>
+      <button class="ghost" id="voiceTopBtn" title="Voice call on/off" style="flex:none;white-space:nowrap;height:36px;border-radius:999px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(16,185,129,.16);color:#065f46;border:1px solid rgba(16,185,129,.45)">🔇 Call: Off</button><span id="partnerVoiceStatus" style="flex:none;white-space:nowrap;font-size:12px;font-weight:700;padding:7px 10px;border-radius:999px;background:#374151;color:#d1d5db">Stranger call: Off</span><button class="ghost" id="favBtn" title="Add favorite">Add favorite</button>
     </div>
     <div id="callBar" role="status" aria-live="polite">
       <span class="callPulse"></span><span class="callStatus" id="callStatus">Voice call</span>
@@ -832,7 +842,10 @@ pickRow('voiceRow2', v => voiceChoice2 = v);
 document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
 function syncVoiceTopBtn(){
   const on = me ? !!me.voiceCall : voiceChoice === 'on';
-  $('voiceTopBtn').textContent = on ? '🎙️ Call: On' : '🔇 Call: Off';
+  $('voiceTopBtn').textContent = on ? '🎙️ My call: On' : '🔇 My call: Off';
+  $('voiceTopBtn').style.background = on ? '#059669' : '#374151';
+  $('voiceTopBtn').style.color = on ? '#ffffff' : '#d1d5db';
+  $('voiceTopBtn').style.borderColor = on ? '#059669' : '#4b5563';
 }
 syncVoiceTopBtn();
 $('voiceTopBtn').onclick = async () => {
@@ -1668,6 +1681,14 @@ function endVoiceCall(reason){
   if (chatId) api('/api/call/end', { chatId, callId, reason: reason || 'ended' }).catch(()=>{});
 }
 function syncCallUI(chat){
+  const ps = $('partnerVoiceStatus');
+  if (ps) {
+    const pOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.partner);
+    ps.textContent = chat && chat.isHost ? 'Stranger call: —' : (pOn ? '🎙️ Stranger call: On' : '🔇 Stranger call: Off');
+    ps.style.background = pOn ? '#059669' : '#374151';
+    ps.style.color = pOn ? '#ffffff' : '#d1d5db';
+  }
+  if (typeof syncVoiceTopBtn === 'function') syncVoiceTopBtn();
   const btn = $('callBtn');
   const bothOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.enabled);
   btn.classList.toggle('hidden', !(bothOn && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
