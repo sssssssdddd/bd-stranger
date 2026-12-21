@@ -256,7 +256,7 @@ function emojiFor(username) {
   return EMOJIS[h % EMOJIS.length];
 }
 function publicUser(u) {
-  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'', voiceCall: false, isGuest: !!u.isGuest };
+  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'', voiceCall: !!u.voiceCall, isGuest: !!u.isGuest };
 }
 // Lookup indexes (scale): auth/username/chat lookups were linear scans
 // over every user/chat on every request. Maps are validated on hit and
@@ -463,7 +463,8 @@ function chatView(chat, me, sinceRev) {
     partnerTyping: chat.isHost ? !!chat.pendingHost
       : !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
     rev: chat.rev || 0, delta: sinceRev != null, call: chat.isHost ? null : callView(chat, me),
-    partnerIsGuest: !chat.isHost && !!other.isGuest, voiceCall: { me: false, partner: false, enabled: false }, // voice paused
+    partnerIsGuest: !chat.isHost && !!other.isGuest,
+    voiceCall: { me: !!me.voiceCall, partner: !chat.isHost && !!other.voiceCall, enabled: !chat.isHost && !!me.voiceCall && !!other.voiceCall },
     messages: (sinceRev != null ? chat.messages.filter(m => (m.rev || 0) > sinceRev) : chat.messages).map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'',
       replyTo: m.replyTo ? { id: m.replyTo.id, text: m.replyTo.text, mine: m.replyTo.from === me.id } : null,
       reactions: REACTIONS.map(e => { const who=(m.reactions&&m.reactions[e])||[]; return who.length?{emoji:e,count:who.length,mine:who.includes(me.id)}:null; }).filter(Boolean) })) };
@@ -1412,7 +1413,7 @@ const server = http.createServer(async (req, res) => { try {
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20),
       source:i.source, lastSource:i.source, referrer:i.referrer, utm_source:i.utm_source, utm_medium:i.utm_medium, utm_campaign:i.utm_campaign,
-      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: false,
+      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true,
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false,
       createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now(), pendingFavoriteChatId: null };
@@ -1737,7 +1738,6 @@ const server = http.createServer(async (req, res) => { try {
   }
   // --- voice call signaling (audio is peer-to-peer, never via server) ---
   if (p.startsWith('/api/call/')) {
-    return send(req, res, 403, { error: 'Voice call is not available yet.' }); // paused by owner
     const chatId = String(body.chatId || url.searchParams.get('chatId') || '');
     const chat = db.chats[chatId];
     if (!chat || chat.isHost || !chat.users.includes(me.id))
@@ -1769,6 +1769,10 @@ const server = http.createServer(async (req, res) => { try {
       if (call.state !== 'ringing' || call.callee !== me.id)
         return send(req, res, 409, { error: 'No incoming call to answer.', call: callView(chat, me) });
       if (!body.accept) { finishCall(call, 'declined', me.id); return send(req, res, 200, { call: callView(chat, me) }); }
+      if (!me.voiceCall || !(db.users[otherId] && db.users[otherId].voiceCall)) {
+        finishCall(call, 'voice-off', me.id);
+        return send(req, res, 403, { error: 'Voice call is available only when both of you turn it on.' });
+      }
       call.state = 'active'; call.acceptedAt = now();
       db.stats.callAccepted = (db.stats.callAccepted || 0) + 1;
       logCallEvent(call, 'accepted', me.id, '');
