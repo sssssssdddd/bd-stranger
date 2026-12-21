@@ -11,6 +11,8 @@ const HOST_ID='bd-stranger-host';
 const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
 const HOST_HI_TYPING_MS=1750; // typing indicator shows ~1.5-2s before the host greeting appears
 const HOST_NUDGE_MS=Number(process.env.HOST_NUDGE_MS||45000); // one light nudge if guest goes silent after a host message
+const HOST_AUTO_NEXT_AFTER=5; // বস rule: host/AI 5 replies -> auto Next
+const HOST_AUTO_NEXT_MS=Number(process.env.HOST_AUTO_NEXT_MS||1500); // grace so guest sees the 5th reply
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // --- DeepSeek host-reply engine (optional, env-gated) ---
 // Dedicated ONLY to generating host chat replies. Set DEEPSEEK_API_KEY in
@@ -1122,9 +1124,42 @@ async function deepseekReply(me, chat, text, lang){
   }finally{ clearTimeout(timer); }
 }
 
+// Host auto-next: count ONLY host-sent messages (greeting, replies and
+// nudge are all host-sent; guest messages never count). At exactly 5 the
+// host chat ends after a short grace (so the guest sees the 5th reply),
+// the guest is requeued searching for a human, and the existing
+// HOST_WAIT_MS (2s) poll path reconnects the host as a NEW chat only if
+// no human appears. A human arriving meanwhile matches via tryMatch.
+const hostAutoNextTimers=new Map();
+function hostMessageCount(chat){ return (chat.messages||[]).filter(m=>m.from===HOST_ID).length; }
+function scheduleHostAutoNext(chat){
+  if(!chat || !chat.isHost || !chat.active) return;
+  if(hostMessageCount(chat)<HOST_AUTO_NEXT_AFTER) return;
+  if(hostAutoNextTimers.has(chat.id)) return;
+  const guest=db.users[chat.users.find(u=>u!==HOST_ID)];
+  if(!guest || isAdminAccount(guest)) return; // admin host-test exempt
+  const timer=setTimeout(()=>{
+    hostAutoNextTimers.delete(chat.id);
+    try{
+      if(!chat.active || !chat.isHost) return; // already nexted/matched
+      if(hostMessageCount(chat)<HOST_AUTO_NEXT_AFTER) return;
+      const g=db.users[chat.users.find(u=>u!==HOST_ID)];
+      archiveChat(chat);
+      db.stats.nextCount=(db.stats.nextCount||0)+1;
+      if(g && !g.banned && now()-(g.lastSeen||0)<20000){
+        g.waiting=true; g.waitingSince=now(); // searching; host after HOST_WAIT_MS via poll
+      } else if(g){ g.waiting=false; }
+      save(); notifyChat(chat,'ended',HOST_ID);
+    }catch(e){ console.error('host auto-next failed:',e&&e.message); }
+  }, HOST_AUTO_NEXT_MS);
+  if(timer.unref) timer.unref();
+  hostAutoNextTimers.set(chat.id,timer);
+}
+
 // Schedule a host reply: local reply computed first (preserves botAsks /
 // host state), DeepSeek may replace the text before it materializes.
 function scheduleHostReply(me, chat, text){
+  if(hostMessageCount(chat)>=HOST_AUTO_NEXT_AFTER){ scheduleHostAutoNext(chat); return; } // no 6th host reply
   const local=hostReplyLocal(me, chat, text);
   const hd=2400+Math.floor(Math.random()*1800);
   chat.typing[HOST_ID]=now()+hd+800;
@@ -1173,6 +1208,7 @@ function startHostChat(me){
 const hostNudgeTimers=new Map(); // timers live outside db (never serialized)
 function scheduleHostNudge(chat){
   if(!chat || !chat.isHost) return;
+  if(hostMessageCount(chat)>=HOST_AUTO_NEXT_AFTER){ scheduleHostAutoNext(chat); return; }
   const old=hostNudgeTimers.get(chat.id); if(old) clearTimeout(old);
   const timer=setTimeout(()=>{
     hostNudgeTimers.delete(chat.id);
@@ -1187,7 +1223,7 @@ function scheduleHostNudge(chat){
       const lang=['bn','bl','en'].includes(st.lang)?st.lang:'bl';
       const text=pickFresh(chat,{bn:['আছো নাকি? একটা খেলা খেলি?','চুপ কেন? চা না কফি, বলো তো'],bl:['acho naki? ekta game kheli?','chup keno? cha na coffee, bolo to'],en:['still there? play a game?','quiet? tea or coffee, tell me']}[lang]);
       chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text,at:now(),readBy:[]}));
-      save(); notifyChat(chat,'message',HOST_ID);
+      save(); notifyChat(chat,'message',HOST_ID); scheduleHostAutoNext(chat);
     }catch(e){ console.error('host nudge failed:',e&&e.message); }
   }, HOST_NUDGE_MS);
   if(timer.unref) timer.unref();
@@ -1202,7 +1238,7 @@ function materializeHost(chat, forceGreeting){
      (now()>=chat.pendingHost.at || (forceGreeting && chat.pendingHost.greeting))){
     chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text:chat.pendingHost.text,at:now(),readBy:[]}));
     chat.pendingHost=null; if(chat.typing) delete chat.typing[HOST_ID];
-    save(); notifyChat(chat,'message',HOST_ID); scheduleHostNudge(chat);
+    save(); notifyChat(chat,'message',HOST_ID); scheduleHostNudge(chat); scheduleHostAutoNext(chat);
   }
 }
 // Clicking "find stranger": search for a human for ~HOST_WAIT_MS (2s).
