@@ -639,7 +639,7 @@ html[data-theme="light"] #callBar{background:#ecfdf5;color:#123528;border-color:
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
-<header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span><span class="tag hidden" id="activeCount"></span><button id="menuBtn" title="Menu" aria-haspopup="menu" aria-expanded="false">⋮</button>
+<header class="topbar"><img src="/favicon.png" alt="" style="height:34px;vertical-align:middle;margin-right:8px"><span class="logo">BD Stranger</span><span class="tag hidden" id="activeCount"></span><button id="voiceTopBtn" title="Voice call on/off" style="margin-left:auto;flex:none;white-space:nowrap;height:36px;border-radius:999px;padding:0 12px;font-size:13px;font-weight:700;cursor:pointer;background:rgba(16,185,129,.16);color:#065f46;border:1px solid rgba(16,185,129,.45)">🔇 Call: Off</button><button id="menuBtn" style="margin-left:6px" title="Menu" aria-haspopup="menu" aria-expanded="false">⋮</button>
   <div id="dotMenu" class="hidden" role="menu">
     <button id="menuFav">Favorite list</button>
     <button id="menuProfile">🎯 Change hobbies / profile</button>
@@ -827,9 +827,28 @@ function pickRow(rowId, cb) {
 }
 pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
-pickRow('voiceRow', v => { voiceChoice = v; voiceTouched = true; });
+pickRow('voiceRow', v => { voiceChoice = v; voiceTouched = true; syncVoiceTopBtn(); });
 pickRow('voiceRow2', v => voiceChoice2 = v);
 document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
+function syncVoiceTopBtn(){
+  const on = me ? !!me.voiceCall : voiceChoice === 'on';
+  $('voiceTopBtn').textContent = on ? '🎙️ Call: On' : '🔇 Call: Off';
+}
+syncVoiceTopBtn();
+$('voiceTopBtn').onclick = async () => {
+  if (!token || !me) {
+    voiceChoice = voiceChoice === 'on' ? 'off' : 'on'; voiceTouched = true;
+    document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
+    syncVoiceTopBtn(); return;
+  }
+  try {
+    const d = await api('/api/profile', { voiceCall: !me.voiceCall });
+    me = d.me; voiceChoice2 = me.voiceCall ? 'on' : 'off';
+    document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
+    if (!me.voiceCall && typeof endVoiceCall === 'function') endVoiceCall('ended');
+    syncVoiceTopBtn(); poll();
+  } catch(e) { alert('⚠️ ' + e.message); }
+};
 
 
 const HOBBIES = ['🎵 Music','🎬 Movies','🏏 Cricket','⚽ Football','📚 Reading','✈️ Travel','🍳 Cooking','🎮 Gaming','📸 Photography','✍️ Poetry','💻 Technology','☕ Chatting','💃 Dancing','🎨 Drawing','🎸 Guitar','🏸 Badminton','🚴 Cycling','🏊 Swimming','🌱 Gardening','🐾 Pets','🍔 Food','👗 Fashion','💄 Makeup','🏋️ Gym','🧘 Yoga','🎭 Acting','📺 Series','🎙️ Podcasts','🕌 Religion','💼 Business','🎓 Studying','🌙 Night owl'];
@@ -876,16 +895,17 @@ async function api(path, body) {
   return data;
 }
 function show(view) {
+  if (typeof syncVoiceTopBtn === 'function') syncVoiceTopBtn();
   document.documentElement.classList.remove('has-session');
   ['authView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
   document.body.classList.toggle('in-chat', view === 'chatView');
   const head = document.querySelector('#chatView .head');
   if (view === 'chatView') {
     $('partnerName').parentElement.appendChild($('activeCount'));
-    head.appendChild($('menuBtn')); head.appendChild($('dotMenu'));
+    head.appendChild($('voiceTopBtn')); head.appendChild($('menuBtn')); head.appendChild($('dotMenu'));
   } else {
     const bar = document.querySelector('.topbar');
-    bar.appendChild($('activeCount')); bar.appendChild($('menuBtn')); bar.appendChild($('dotMenu'));
+    bar.appendChild($('activeCount')); bar.appendChild($('voiceTopBtn')); bar.appendChild($('menuBtn')); bar.appendChild($('dotMenu'));
   }
 }
 function esc(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
@@ -1027,6 +1047,7 @@ $('menuVoice').onclick = async () => {
     voiceChoice2 = me.voiceCall ? 'on' : 'off';
     document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
     if (!me.voiceCall) endVoiceCall('ended'); // OFF = nobody can call, live call ends
+    syncVoiceTopBtn();
     alert(me.voiceCall ? '🎙️ Voice call ON — the Call button shows when your stranger also chose Yes.' : '🔇 Voice call OFF — nobody can call you now.');
     poll();
   } catch(e) { alert('⚠️ ' + e.message); }
