@@ -865,6 +865,8 @@ html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel,html[d
 .bdsSocial a:focus-visible{outline:3px solid #a7f3d0;outline-offset:3px}
 .bdsSocialPage{background:linear-gradient(135deg,#2b8cff 0%,#1877f2 48%,#0b4fd6 100%)}
 .bdsSocialGroup{background:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 52%,#4338ca 100%)}
+.bdsSocialYT{background:linear-gradient(135deg,#ff4d4d,#e62117 55%,#b91c1c)}
+.bdsSocialTT{background:linear-gradient(135deg,#111827,#000 55%,#164e63)}
 .bdsSocialIcon{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .bdsSocialIcon svg{width:20px;height:20px;display:block}
 @media (min-width:768px){
@@ -952,6 +954,64 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
 #videoWarn{position:absolute;left:10px;top:10px;max-width:75%;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;font-weight:700;border-radius:10px;padding:6px 9px;line-height:1.35}
 @media (max-width:600px){#videoStage{margin:8px 4px 0;max-height:46dvh}#callBar button{padding:9px 12px;font-size:13px}}
 </style>
+<style>/* phone full-interface video */
+@media (max-width:767px){
+  body.in-chat:has(#videoStage.open) .wrap{padding:0;margin:0 auto;height:100dvh}
+  body.in-chat:has(#videoStage.open) #announceBar{display:none!important}
+  #chatView:has(#videoStage.open){position:relative;margin:0;border:0!important;border-radius:0!important;background:#000!important}
+  /* Partner video: puro interface */
+  #chatView:has(#videoStage.open) #videoStage.open{position:absolute;inset:0;z-index:1;margin:0;border-radius:0;aspect-ratio:auto;max-height:none;height:100%}
+  #chatView:has(#videoStage.open) #remoteVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #chatView:has(#videoStage.open) #remoteCamOff{z-index:2}
+  /* Own preview: chhoto corner overlay (header-er niche, dan dike) */
+  #chatView:has(#videoStage.open) #localVideo{top:calc(env(safe-area-inset-top) + 118px);right:12px;bottom:auto;width:92px;max-width:92px;aspect-ratio:3/4;border-radius:14px;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+  /* 18+/record warning: preview-r biporit corner-e, chhoto */
+  #chatView:has(#videoStage.open) #videoWarn{top:calc(env(safe-area-inset-top) + 118px);left:12px;max-width:52%;z-index:5}
+  /* Header (logo, partner, hearts, menu, Call On/Off, call icons):
+     video-r upore overlay, nijer jaygay-i */
+  #chatView:has(#videoStage.open) .head{position:absolute;top:0;left:0;right:0;z-index:10;border-bottom:0;background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.28) 70%,transparent);padding-top:calc(14px + env(safe-area-inset-top))}
+  #chatView:has(#videoStage.open) .chatBrandName,
+  #chatView:has(#videoStage.open) #partnerName{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  #chatView:has(#videoStage.open) .partnerLine,
+  #chatView:has(#videoStage.open) #partnerInfo,
+  #chatView:has(#videoStage.open) #partnerBio{color:rgba(255,255,255,.82)}
+  /* Text-chat ongsho video cholar somoy lukano — full video interface */
+  #chatView:has(#videoStage.open) #msgs,
+  #chatView:has(#videoStage.open) .composer,
+  #chatView:has(#videoStage.open) .iceRow,
+  #chatView:has(#videoStage.open) #quickPanel,
+  #chatView:has(#videoStage.open) #emojiPanel,
+  #chatView:has(#videoStage.open) #replyBar,
+  #chatView:has(#videoStage.open) #commonInfo,
+  #chatView:has(#videoStage.open) #typingInfo,
+  #chatView:has(#videoStage.open) #matchBanner,
+  #chatView:has(#videoStage.open) #msgWarn{display:none!important}
+  /* Controls + timer: niche overlay, boro tap target */
+  #chatView:has(#videoStage.open) #callBar.open{position:absolute;left:0;right:0;bottom:0;z-index:10;margin:0;padding:34px 12px calc(14px + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(0deg,rgba(0,0,0,.72),rgba(0,0,0,.34) 65%,transparent);color:#fff;justify-content:center;column-gap:8px;row-gap:8px}
+  #chatView:has(#videoStage.open) #callBar .callPulse{display:none}
+  #chatView:has(#videoStage.open) #callBar .callStatus{flex:0 0 100%;min-width:0;text-align:center;font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.65)}
+  #chatView:has(#videoStage.open) #callBar button{min-height:50px;padding:12px 16px;font-size:14px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  #chatView:has(#videoStage.open) #callMute,
+  #chatView:has(#videoStage.open) #callCam,
+  #chatView:has(#videoStage.open) #callUpgrade{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(6px)}
+  #chatView:has(#videoStage.open) #callBlock,
+  #chatView:has(#videoStage.open) #callReport{background:rgba(225,29,72,.32);color:#ffe4e6;border:1px solid rgba(253,164,175,.6);backdrop-filter:blur(6px)}
+}
+</style>
+<style>
+#partnerVoiceStatus{display:none!important}
+#callBtn,#videoCallBtn{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;cursor:pointer;padding:0;font-size:19px;line-height:1;justify-self:center;align-self:center}
+#callBtn{grid-row:2;grid-column:4;display:grid!important}
+#videoCallBtn{grid-row:2;grid-column:5;display:grid!important}
+#callBtn.hidden,#videoCallBtn.hidden{display:grid!important}
+#callBtn.call-ready,#videoCallBtn.call-ready{background:rgba(43,217,143,.22)!important;border:1px solid #2bd98f!important;color:#2bd98f!important;box-shadow:0 0 0 3px rgba(43,217,143,.15)}
+#callBtn.call-off,#videoCallBtn.call-off{background:rgba(248,113,113,.10)!important;border:1px solid rgba(248,113,113,.5)!important;color:#f87171!important;opacity:.75}
+#callGate{position:fixed;inset:0;z-index:99;background:rgba(3,7,14,.72);display:grid;place-items:center;padding:16px}
+#callGate.hidden{display:none!important}
+#callGate .gateCard{width:min(420px,100%);max-height:92dvh;overflow:auto;background:#0e1622;color:#e6f2ec;border:1px solid rgba(167,243,208,.25);border-radius:20px;padding:22px}
+#callGate label{display:block;margin:12px 0 6px;font-weight:700;font-size:13.5px}
+#callGate input{width:100%;box-sizing:border-box}
+</style>
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -964,8 +1024,7 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
     <div class="sep" id="menuSep1"></div>
     <button id="menuTheme">☀️ Light mode</button>
     <button id="menuSound">🔊 Sound: On</button>
-    <button id="menuVoice">🎙️ Voice call: Off</button>
-    <button id="menuVideo">📹 Video call: Off</button>
+    <button id="menuCall">📞 Call: Off</button>
     <div class="sep" id="menuSep2"></div>
     <button id="menuUnpair">Unpair</button>
     <button id="menuBlock">🚫 Block</button>
@@ -986,8 +1045,7 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
     <nav class="bdsSocial" aria-label="BD Stranger on Facebook">
       <a class="bdsSocialPage" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Page" aria-label="BD Stranger Facebook Page"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.71c0-.81.23-1.36 1.39-1.36h1.48V5.85c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.31-3.61 3.71v2.05H8.18v2.8h2.42v7.2h2.9z"/></svg></span><span>Facebook Page</span></a>
       <a class="bdsSocialGroup" href="https://www.facebook.com/groups/bdstranger/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Group" aria-label="BD Stranger Facebook Group"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M3.2 19.4c.6-3 2.8-4.7 5.8-4.7s5.2 1.7 5.8 4.7"/><circle cx="17.2" cy="9" r="2.5" fill="currentColor" stroke="none"/><path d="M15.9 14.8c2.5.2 4.3 1.8 4.9 4.6"/></svg></span><span>Facebook Group</span></a>
-    </nav>
-    
+    <a class="bdsSocialYT" href="https://www.youtube.com/@bdstrangerbd" target="_blank" rel="noopener noreferrer" title="BD Stranger YouTube" aria-label="BD Stranger YouTube"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8ZM10 15.2V8.8L15.5 12Z"/></svg></span><span>YouTube</span></a><a class="bdsSocialTT" href="https://www.tiktok.com/@bdstranger1234" target="_blank" rel="noopener noreferrer" title="BD Stranger TikTok" aria-label="BD Stranger TikTok"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2 1.8 3.6 3.9 3.9v3c-1.5 0-2.9-.5-3.9-1.3v6.6c0 3.5-2.5 5.8-5.7 5.8A5.6 5.6 0 0 1 5.2 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.6 2.5 1.6 0 2.7-1.2 2.7-3.1V3h3.1Z"/></svg></span><span>TikTok</span></a></nav>
     </div>
     <div class="landingForm">
     <div class="groupHead">Needed to start</div>
@@ -1003,12 +1061,12 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
       <button class="choice on" data-v="any">Anyone</button>
     </div>
       <div class="optionalGroup" id="optionalGroup">
-      <button type="button" class="optionalToggle" id="optionalToggle" aria-expanded="false" aria-controls="optionalBody">
+      <button type="button" class="optionalToggle" id="optionalToggle" aria-expanded="true" aria-controls="optionalBody">
         <span class="optTitle">Optional</span>
         <span class="optSummary" id="optionalSummary">Hobbies &amp; mood</span>
         <span class="optChev" aria-hidden="true">▾</span>
       </button>
-      <div class="optionalBody hidden" id="optionalBody">
+      <div class="optionalBody" id="optionalBody">
     <label>Hobbies</label>
     <div id="hobbyChips"></div>
     <button type="button" class="ghost" id="hobbyToggle" style="margin-top:6px">Show more hobbies ▾</button>
@@ -1021,27 +1079,21 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
       <input id="bioInput" type="hidden" value="">
       </div>
     </div>
-    <label>Voice call</label>
-    <div class="row" id="voiceRow">
-      <button type="button" class="choice on" data-v="off">No — text only</button>
-      <button type="button" class="choice" data-v="on">Yes — voice call</button>
+    <label>Call</label>
+    <div class="row" id="callRow">
+      <button type="button" class="choice on" data-v="off">Off — text only</button>
+      <button type="button" class="choice" data-v="on">On — voice / video</button>
     </div>
-    <p class="sub voiceHint">The call button appears only if <b>both</b> of you choose Yes. You can change this anytime in the chat.</p>
-    <label>Video call</label>
-    <div class="row" id="videoRow">
-      <button type="button" class="choice on" data-v="off">No — no video</button>
-      <button type="button" class="choice" data-v="on">Yes — video call</button>
-    </div>
-    <p class="sub voiceHint">📹 18+ only. The video button appears only if <b>both</b> of you choose Yes. Camera opens only when a video call is accepted. ⚠️ The other person can record or screenshot — turn your camera on only if you understand that.</p>
+    <p class="sub voiceHint">One Call On/Off for both. In chat, tap 📞 for voice or 📹 for video — buttons turn green only if <b>both</b> of you have Call On. 📹 Video is 18+ only; camera opens only when a video call is accepted. ⚠️ The other person can record or screenshot.</p>
     <button class="main" id="guestBtn">Start chatting as guest <span aria-hidden="true">→</span></button>
     <p class="err" id="authErr"></p>
     <button type="button" class="loginBtn" id="loginToggle">Login / Register</button>
     <div id="loginForm" class="hidden">
       <label>Username</label><input id="username" autocomplete="username">
       <label>Password</label><input id="password" type="password" autocomplete="current-password">
-      <label>Phone or email (optional)</label><input id="contact" autocomplete="email" inputmode="email" placeholder="01XXXXXXXXX or you@example.com" maxlength="120">
+      <label>Phone number (for calling)</label><input id="regPhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="32"><label>Email (for calling)</label><input id="regEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="120"><label>Phone or email (optional)</label><input id="contact" autocomplete="email" inputmode="email" placeholder="01XXXXXXXXX or you@example.com" maxlength="120">
       <p class="sub" style="font-size:12px;margin:4px 0 0">Your phone number or email will not be shared with anyone.</p>
-      <button class="main" id="authBtn" style="margin-top:12px">Login / Register →</button>
+      <button class="main" id="authBtn" style="margin-top:12px">Login →</button><button type="button" class="ghost" id="callRegisterBtn" style="margin-top:8px;width:100%">Register for calling (phone + email)</button><p class="sub" id="regMsg" style="font-size:13px"></p>
         <p class="sub" style="font-size:13px">Phone or email is optional. If you forget your password, it cannot be recovered.</p>
     </div>
     </div>
@@ -1060,9 +1112,9 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
     <button type="button" id="favListBtn" title="Favorite list" aria-label="Favorite list"><span class="doubleHeart" aria-hidden="true"><svg class="heartBack" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg><svg class="heartFront" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg></span></button>
     <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
     <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
-    <button class="ghost hidden" id="callBtn" title="Voice call">🎙️ Call</button>
-    <button class="ghost" id="voiceTopBtn" title="Voice call on/off">🔇 Call: Off</button>
-    <button type="button" id="videoCallBtn" class="hidden" title="Video call" aria-label="Video call">📹</button>
+    <button type="button" id="callBtn" class="call-off" title="Voice call" aria-label="Voice call">📞</button>
+    <button class="ghost" id="voiceTopBtn" title="Call on/off">🔇 Call: Off</button>
+    <button type="button" id="videoCallBtn" class="call-off" title="Video call" aria-label="Video call">📹</button>
     <button type="button" id="partnerVoiceStatus" title="Stranger call: Off" aria-label="Stranger call: Off">Stranger call: Off</button>
   </div>
   <div id="callBar" role="status" aria-live="polite">
@@ -1114,18 +1166,12 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
       <div class="moodRow" id="moodRow2"></div>
       <label>Short bio</label>
       <input id="bioInput2" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
-      <label>🎙️ Voice call with strangers?</label>
-      <div class="row" id="voiceRow2">
-        <button type="button" class="choice" data-v="on">🎙️ Yes</button>
-        <button type="button" class="choice" data-v="off">🔇 No</button>
+      <label>📞 Call with strangers?</label>
+      <div class="row" id="callRow2">
+        <button type="button" class="choice" data-v="on">On</button>
+        <button type="button" class="choice" data-v="off">Off</button>
       </div>
-      <p class="sub" style="text-align:left;font-size:13px">If No, nobody can call you. The call button shows only when both of you choose Yes.</p>
-      <label>📹 Video call with strangers?</label>
-      <div class="row" id="videoRow2">
-        <button type="button" class="choice" data-v="on">📹 Yes</button>
-        <button type="button" class="choice" data-v="off">🚫 No</button>
-      </div>
-      <p class="sub" style="text-align:left;font-size:13px">18+ only. Video shows only when both choose Yes, and resets to No every time the page reloads. The other person can record — understand that before choosing Yes.</p>
+      <p class="sub" style="text-align:left;font-size:13px">One Call On/Off for voice and video. If Off, nobody can call you. Voice/video is chosen in chat; video is 18+ only and the other person can record.</p>
       <button class="main" id="saveProfile">Save</button>
     </div>
     <div id="passwordPanel" class="hidden">
@@ -1185,6 +1231,18 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
   </div>
 
 </div>
+<div id="callGate" class="hidden" role="dialog" aria-modal="true" aria-label="Register for calling"><div class="gateCard">
+<h3 style="margin:0 0 6px">📞 Register to use calling</h3>
+<p class="sub" style="text-align:left">Text chat is free as guest. Voice &amp; video calling need an account: register with phone number + email, then log in.</p>
+<label>Username</label><input id="gateUsername" autocomplete="username">
+<label>Password</label><input id="gatePassword" type="password" autocomplete="new-password">
+<label>Phone number</label><input id="gatePhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX">
+<label>Email</label><input id="gateEmail" autocomplete="email" inputmode="email" placeholder="you@example.com">
+<p class="err" id="gateErr"></p><p class="sub" id="gateMsg" style="text-align:left;font-size:13px"></p>
+<button class="main" id="gateRegister" style="width:100%">Register</button>
+<button class="ghost" id="gateLogin" style="width:100%;margin-top:8px">Already registered? Log in</button>
+<button class="ghost" id="gateClose" style="width:100%;margin-top:8px">Not now — keep text chat</button>
+</div></div>
 <div id="toasts"></div>
 <footer class="foot">Guest chat needs no signup · Free account only to save favorites · No email or phone needed<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.<br><a href="/about" style="color:inherit">About</a> · <a href="/faq" style="color:inherit">FAQ</a> · <a href="/stranger-chat-bangladesh" style="color:inherit">Stranger Chat Bangladesh</a> · <a href="/anonymous-chat-bangladesh" style="color:inherit">Anonymous Chat</a> · <a href="/chat-with-strangers" style="color:inherit">Chat with Strangers</a></footer>
 <script>
@@ -1192,8 +1250,10 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
-let voiceChoice = 'off', voiceChoice2 = 'off', voiceTouched = false; // opening page always defaults to No
-let videoChoice = 'off', videoChoice2 = 'off', videoTouched = false; // video: No default, resets on every reload
+let callChoice = 'off', callChoice2 = 'off', callTouched = false; // single Call On/Off, defaults Off on every load
+let voiceChoice = 'off', voiceChoice2 = 'off', videoChoice = 'off', videoChoice2 = 'off'; // internal mirrors of callChoice for server fields
+function setCallChoice(v){ callChoice=v; voiceChoice=v; videoChoice=v; }
+function setCallChoice2(v){ callChoice2=v; voiceChoice2=v; videoChoice2=v; }
 let mood = '', mood2 = '', replyTo = null;
 const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
 function renderMoods(){
@@ -1214,15 +1274,12 @@ function pickRow(rowId, cb) {
 }
 pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
-pickRow('voiceRow', v => { voiceChoice = v; voiceTouched = true; syncVoiceTopBtn(); });
-pickRow('voiceRow2', v => voiceChoice2 = v);
-pickRow('videoRow', v => { videoChoice = v; videoTouched = true; });
-pickRow('videoRow2', v => videoChoice2 = v);
-document.querySelectorAll('#videoRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice));
-document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
+pickRow('callRow', v => { setCallChoice(v); callTouched = true; syncVoiceTopBtn(); });
+pickRow('callRow2', v => setCallChoice2(v));
+document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
 function syncVoiceTopBtn(){
-  const on = me ? !!me.voiceCall : voiceChoice === 'on';
-  $('voiceTopBtn').textContent = on ? '🎙️ My call: On' : '🔇 My call: Off';
+  const on = me ? !!(me.voiceCall && me.videoCall) : callChoice === 'on';
+  $('voiceTopBtn').textContent = on ? '📞 Call: On' : '🔇 Call: Off';
   $('voiceTopBtn').style.background = on ? '#059669' : '#374151';
   $('voiceTopBtn').style.color = on ? '#ffffff' : '#d1d5db';
   $('voiceTopBtn').style.borderColor = on ? '#059669' : '#4b5563';
@@ -1230,14 +1287,16 @@ function syncVoiceTopBtn(){
 syncVoiceTopBtn();
 $('voiceTopBtn').onclick = async () => {
   if (!token || !me) {
-    voiceChoice = voiceChoice === 'on' ? 'off' : 'on'; voiceTouched = true;
-    document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
+    setCallChoice(callChoice === 'on' ? 'off' : 'on'); callTouched = true;
+    document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
     syncVoiceTopBtn(); return;
   }
   try {
-    const d = await api('/api/profile', { voiceCall: !me.voiceCall });
-    me = d.me; voiceChoice2 = me.voiceCall ? 'on' : 'off';
-    document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
+    const next = !(me.voiceCall && me.videoCall);
+    const d = await api('/api/profile', { voiceCall: next, videoCall: next });
+    me = d.me; setCallChoice2(me.voiceCall ? 'on' : 'off'); setCallChoice(callChoice2);
+    document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
+    document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
     if (!me.voiceCall && typeof endVoiceCall === 'function') endVoiceCall('ended');
     syncVoiceTopBtn(); poll();
   } catch(e) { alert('⚠️ ' + e.message); }
@@ -1263,7 +1322,7 @@ function renderHobbies(boxId, selected, customs, onChange, limit) {
   });
 }
 function drawHobbies() {
-  renderHobbies('hobbyChips', selectedHobbies, customHobbies, drawHobbies, 3);
+  renderHobbies('hobbyChips', selectedHobbies, customHobbies, drawHobbies, 12);
   renderHobbies('hobbyChips2', selectedHobbies2, customHobbies2, drawHobbies);
 }
 function addCustom(inputId, selected, customs) {
@@ -1341,8 +1400,7 @@ $('authBtn').onclick = async () => {
     const payload = { username: $('username').value, password: $('password').value, contact, sourceInfo };
     Object.assign(payload, { gender, lookingFor,
       interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
-    if (voiceTouched) payload.voiceCall = voiceChoice === 'on'; // untouched = keep saved account choice
-    payload.videoCall = videoChoice === 'on'; // video never carries over a reload
+    payload.voiceCall = callChoice === 'on'; payload.videoCall = callChoice === 'on'; // single Call, defaults Off
     const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
@@ -1351,7 +1409,7 @@ $('authBtn').onclick = async () => {
 $('loginToggle').onclick = () => { const f=$('loginForm'); f.classList.toggle('hidden'); if(!f.classList.contains('hidden')) setTimeout(()=>$('username').focus(),50); };
 $('guestBtn').onclick = async () => {
   try {
-    const d = await api('/api/guest', { gender, lookingFor, voiceCall: voiceChoice === 'on', videoCall: videoChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
+    const d = await api('/api/guest', { gender, lookingFor, voiceCall: callChoice === 'on', videoCall: callChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
     token = d.token; localStorage.setItem('bds_token', token); me = d.me;
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
@@ -1422,10 +1480,8 @@ function refreshMenu(){
   $('menuBlock').style.display = human ? '' : 'none';
   $('menuReport').style.display = human ? '' : 'none';
   $('menuSep2').style.display = human ? '' : 'none';
-  $('menuVoice').style.display = inChat ? '' : 'none';
-  $('menuVideo').style.display = inChat ? '' : 'none';
-  $('menuVideo').textContent = (me && me.videoCall) ? '📹 Video call: On (tap to turn off)' : '🚫 Video call: Off (tap to turn on)';
-  $('menuVoice').textContent = (me && me.voiceCall) ? '🎙️ Voice call: On (tap to turn off)' : '🔇 Voice call: Off (tap to turn on)';
+  $('menuCall').style.display = inChat ? '' : 'none';
+  $('menuCall').textContent = (me && me.voiceCall && me.videoCall) ? '📞 Call: On (tap to turn off)' : '🔇 Call: Off (tap to turn on)';
   $('menuLogout').style.display = token ? '' : 'none';
   $('menuSep3').style.display = token ? '' : 'none';
 }
@@ -1438,32 +1494,19 @@ $('menuBtn').onclick = e => {
 document.addEventListener('click', e => { if (!$('dotMenu').contains(e.target)) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 $('menuTheme').onclick = () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); closeMenu(); };
-$('menuVoice').onclick = async () => {
+$('menuCall').onclick = async () => {
   closeMenu();
   if (!me) return;
-  const next = !me.voiceCall;
+  const next = !(me.voiceCall && me.videoCall);
   try {
-    const d = await api('/api/profile', { voiceCall: next });
+    const d = await api('/api/profile', { voiceCall: next, videoCall: next });
     me = d.me;
-    voiceChoice2 = me.voiceCall ? 'on' : 'off';
-    document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
-    if (!me.voiceCall) endVoiceCall('ended'); // OFF = nobody can call, live call ends
+    setCallChoice2(me.voiceCall ? 'on' : 'off'); setCallChoice(callChoice2);
+    document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
+    document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
+    if (!me.voiceCall) endVoiceCall('ended'); // OFF = nobody can call, live call ends, camera off
     syncVoiceTopBtn();
-    alert(me.voiceCall ? '🎙️ Voice call ON — the Call button shows when your stranger also chose Yes.' : '🔇 Voice call OFF — nobody can call you now.');
-    poll();
-  } catch(e) { alert('⚠️ ' + e.message); }
-};
-$('menuVideo').onclick = async () => {
-  closeMenu();
-  if (!me) return;
-  const next = !me.videoCall;
-  try {
-    const d = await api('/api/profile', { videoCall: next });
-    me = d.me;
-    videoChoice2 = me.videoCall ? 'on' : 'off';
-    document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice2));
-    if (!me.videoCall && typeof vcSetCam === 'function') vcSetCam(false); // camera off, call keeps going as voice
-    alert(me.videoCall ? '📹 Video call ON — the video button shows when your stranger also chose Yes. 18+ only; the other person can record.' : '🚫 Video call OFF — nobody can video call you now.');
+    alert(me.voiceCall ? '📞 Call ON — tap 📞 voice or 📹 video in chat when your stranger also has Call On. Video 18+; the other person can record.' : '🔇 Call OFF — nobody can call you now.');
     poll();
   } catch(e) { alert('⚠️ ' + e.message); }
 };
@@ -1585,17 +1628,13 @@ function enterChat() {
   // No intermediate page: login/register goes straight into chat.
   $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
   gender2 = me.gender; lookingFor2 = me.lookingFor;
-  voiceChoice2 = me.voiceCall ? 'on' : 'off';
-  document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
-  videoChoice2 = me.videoCall ? 'on' : 'off';
-  document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice2));
-  let videoResetNeeded = false;
-  if (!videoTouched && me.videoCall) {
-    // Reload rule: video always starts at No, even for saved accounts.
-    videoResetNeeded = true;
-    me.videoCall = false; videoChoice2 = 'off';
-    document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === 'off'));
-  }
+  // Single Call: landing choice wins; untouched = Off on every load.
+  let callResetNeeded = false;
+  if (callTouched) { setCallChoice2(callChoice); if (!!me.voiceCall !== (callChoice === 'on') || !!me.videoCall !== (callChoice === 'on')) callResetNeeded = true; }
+  else { setCallChoice('off'); setCallChoice2('off'); if (me.voiceCall || me.videoCall) callResetNeeded = true; }
+  me.voiceCall = callChoice2 === 'on'; me.videoCall = callChoice2 === 'on';
+  document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
+  document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
   mood2 = me.mood || ''; $('bioInput2').value = me.bio || ''; renderMoods();
   selectedHobbies2 = new Set(me.interests || []);
   customHobbies2 = (me.interests || []).filter(i => !HOBBIES.map(hobbyName).includes(i)).slice(0,2);
@@ -1609,13 +1648,13 @@ function enterChat() {
   (function schedulePoll(){ pollTimer = setTimeout(async () => { await poll(); schedulePoll(); },
     rtConnected ? (document.hidden ? 30000 : 15000) : (document.hidden ? 8000 : 2000)); })();
   startRealtime();
-  if (videoResetNeeded) {
-    api('/api/profile', { videoCall: false }).then(d => { me = d.me; }).catch(() => {}).finally(() => startChat());
+  if (callResetNeeded) {
+    api('/api/profile', { voiceCall: callChoice2 === 'on', videoCall: callChoice2 === 'on' }).then(d => { me = d.me; }).catch(() => {}).finally(() => startChat());
   } else startChat();
 }
 $('saveProfile').onclick = async () => {
   try {
-    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: voiceChoice2 === 'on', videoCall: videoChoice2 === 'on',
+    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: callChoice2 === 'on', videoCall: callChoice2 === 'on',
       interests: [...selectedHobbies2], mood: mood2, bio: $('bioInput2').value.trim() });
     me = d.me; alert('Saved ✅');
   } catch(e) { alert('⚠️ ' + e.message); }
@@ -2419,11 +2458,13 @@ function syncCallUI(chat){
   if (typeof syncVoiceTopBtn === 'function') syncVoiceTopBtn();
   const btn = $('callBtn');
   const bothOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.enabled);
-  btn.classList.toggle('hidden', !(bothOn && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
+  btn.classList.toggle('call-ready', bothOn); btn.classList.toggle('call-off', !bothOn);
+  btn.title = bothOn ? 'Voice call — both On, tap to call' : 'Voice call — needs both On + registered account';
   // Video icon: ONLY two humans + both Video Yes + no live call. Never host.
   const vbtn = $('videoCallBtn');
   const bothVideo = !!(chat && !chat.isHost && chat.videoCall && chat.videoCall.enabled);
-  vbtn.classList.toggle('hidden', !(bothVideo && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
+  vbtn.classList.toggle('call-ready', bothVideo); vbtn.classList.toggle('call-off', !bothVideo);
+  vbtn.title = bothVideo ? 'Video call — both On, tap to call' : 'Video call — needs both On + registered account';
   if (!chat || chat.isHost) return;
   const c = chat.call;
   // Incoming ring (only possible when both opted in; server enforces too)
@@ -2544,12 +2585,50 @@ if (token) {
       var toasts = $id('toasts');
       if (toasts) {
         var d = document.createElement('div'); d.className = 'toast';
-        d.textContent = 'Voice call needs both sides On. Turn your Call On and wait for the stranger to turn it On.';
+        d.textContent = 'Call needs both sides On. Turn your Call On and wait for the stranger to turn it On.';
         d.onclick = function(){ d.remove(); };
         toasts.appendChild(d); setTimeout(function(){ d.remove(); }, 5000);
       }
     });
   }
+})();
+</script>
+<script>
+/* Calling registration gate + separate green/grey call buttons */
+(function(){
+  var $id=function(id){return document.getElementById(id)};
+  function callReady(){ return !!(me && me.callReady); }
+  function toast(t){ var d=document.createElement('div');d.className='toast';d.textContent=t;d.onclick=function(){d.remove()};$id('toasts').appendChild(d);setTimeout(function(){d.remove()},6000); }
+  window.openCallGate=function(){ $id('callGate').classList.remove('hidden'); };
+  function closeGate(){ $id('callGate').classList.add('hidden'); }
+  $id('gateClose').onclick=closeGate;
+  async function register(u,p,ph,em,msgEl,errEl){
+    errEl.textContent=''; msgEl.textContent='Registering…';
+    try{ var d=await api('/api/call-register',{username:u,password:p,phone:ph,email:em,gender:gender,lookingFor:lookingFor});
+      msgEl.textContent=d.message||'Registered. Now log in.'; return d;
+    }catch(e){ msgEl.textContent=''; errEl.textContent=e.message; throw e; }
+  }
+  $id('gateRegister').onclick=function(){ register($id('gateUsername').value.trim(),$id('gatePassword').value,$id('gatePhone').value.trim(),$id('gateEmail').value.trim(),$id('gateMsg'),$id('gateErr')).catch(function(){}); };
+  $id('gateLogin').onclick=async function(){
+    $id('gateErr').textContent='';
+    try{ var d=await api('/api/login',{username:$id('gateUsername').value.trim()||$id('gateEmail').value.trim(),password:$id('gatePassword').value});
+      token=d.token; localStorage.setItem('bds_token',token); me=d.me; closeGate();
+      toast(me.callReady?'Logged in — calling is ready.':'Logged in, but calling needs phone + email registration.');
+      if(typeof enterChat==='function' && !currentChat) enterChat(); else if(currentChat) syncCallUI(currentChat);
+    }catch(e){ $id('gateErr').textContent=e.message; }
+  };
+  var cr=$id('callRegisterBtn');
+  if(cr) cr.onclick=function(){ register($id('username').value.trim(),$id('password').value,$id('regPhone').value.trim(),$id('regEmail').value.trim(),$id('regMsg'),$id('authErr')).catch(function(){}); };
+  function guard(kind){
+    if(!currentChat||currentChat.isHost){ toast('Calling is only with a real stranger, not the host.'); return false; }
+    if(!callReady()){ openCallGate(); return false; }
+    var c=kind==='video'?currentChat.videoCall:currentChat.voiceCall;
+    if(!c||!c.partnerReady){ toast('The other person has not completed calling registration yet.'); return false; }
+    if(!c.enabled){ toast('Call needs both sides On. Turn Call On and wait for the stranger.'); return false; }
+    return true;
+  }
+  $id('callBtn').onclick=function(){ if(guard('voice')) startVoiceCall(); };
+  $id('videoCallBtn').onclick=function(){ if(guard('video')) startVideoCall(); };
 })();
 </script>
 </body>
