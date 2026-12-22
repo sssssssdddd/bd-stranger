@@ -631,6 +631,21 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
   #favList .fav small{opacity:.75}
   #favList .badge{background:#e11d48;color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;flex:none}
   html[data-theme="light"] #favList .fav{background:#ecfdf5;color:#123528}
+
+/* ===== Call choice v1: one Call consent, voice/video chosen at call time ===== */
+#videoCallBtn{display:none!important}
+#callChoice{position:fixed;inset:0;z-index:10000;display:grid;align-items:end;justify-items:center;background:rgba(0,0,0,.55);padding:16px}
+#callChoice.hidden{display:none!important}
+.callChoiceCard{width:min(430px,100%);background:#0a1f17;color:#e6f2ec;border:1px solid rgba(167,243,208,.35);border-radius:24px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.callChoiceCard h3{margin:0 0 6px;font-size:22px}
+.callChoiceCard p{margin:0 0 16px;color:#b9d8c8;line-height:1.45}
+.callChoiceBtn{width:100%;text-align:left;border:1px solid rgba(167,243,208,.35);background:rgba(255,255,255,.07);color:#fff;border-radius:16px;padding:15px 16px;margin-top:10px;cursor:pointer;font-size:16px;font-weight:800}
+.callChoiceBtn small{display:block;margin-top:4px;color:#b9d8c8;font-weight:600;line-height:1.4}
+.callChoiceBtn:hover{background:rgba(43,217,143,.18)}
+#callChoiceCancel{text-align:center}
+html[data-theme="light"] .callChoiceCard{background:#fff;color:#123528;border-color:#b7d8c5}
+html[data-theme="light"] .callChoiceCard p,html[data-theme="light"] .callChoiceBtn small{color:#52705f}
+html[data-theme="light"] .callChoiceBtn{background:#f0f7f2;color:#123528;border-color:#c8e2d4}
 </style>
 <style>
 #callBtn{flex:none;white-space:nowrap;height:36px;background:rgba(16,185,129,.16)!important;color:#a7f3d0!important;border:1px solid rgba(167,243,208,.4)!important;border-radius:999px;padding:0 14px;font-size:13px;font-weight:700;line-height:1;cursor:pointer}
@@ -952,6 +967,109 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
 #videoWarn{position:absolute;left:10px;top:10px;max-width:75%;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;font-weight:700;border-radius:10px;padding:6px 9px;line-height:1.35}
 @media (max-width:600px){#videoStage{margin:8px 4px 0;max-height:46dvh}#callBar button{padding:9px 12px;font-size:13px}}
 </style>
+
+<style>
+/* ===== Phone video call: full-interface layout (mobile only <=767px) =====
+   Boss 22 Dec 2026 night: phone view-e video ek corner-e noy —
+   total interface, video calling app-er moto. Partner video puro
+   chat area/interface jure, own preview chhoto corner-e, controls
+   + timer overlay. PC view (>767px) ekdom oporibortito.
+   Shudhu tokhoni lage jokhon video stage open (video call ringing/
+   connecting/connected); voice-only call ar text chat ager motoi.
+   Logo + Call On/Off header overlay hishebe uporei thake, position
+   bodlay na. Consent logic / JS chhoya hoyni — CSS only. */
+@media (max-width:767px){
+  body.in-chat:has(#videoStage.open) .wrap{padding:0;margin:0 auto;height:100dvh}
+  body.in-chat:has(#videoStage.open) #announceBar{display:none!important}
+  #chatView:has(#videoStage.open){position:relative;margin:0;border:0!important;border-radius:0!important;background:#000!important}
+  /* Partner video: puro interface */
+  #chatView:has(#videoStage.open) #videoStage.open{position:absolute;inset:0;z-index:1;margin:0;border-radius:0;aspect-ratio:auto;max-height:none;height:100%}
+  #chatView:has(#videoStage.open) #remoteVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #chatView:has(#videoStage.open) #remoteCamOff{z-index:2}
+  /* Own preview: chhoto corner overlay (header-er niche, dan dike) */
+  #chatView:has(#videoStage.open) #localVideo{top:calc(env(safe-area-inset-top) + 118px);right:12px;bottom:auto;width:92px;max-width:92px;aspect-ratio:3/4;border-radius:14px;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+  /* 18+/record warning: preview-r biporit corner-e, chhoto */
+  #chatView:has(#videoStage.open) #videoWarn{top:calc(env(safe-area-inset-top) + 118px);left:12px;max-width:52%;z-index:5}
+  /* Header (logo, partner, hearts, menu, Call On/Off, call icons):
+     video-r upore overlay, nijer jaygay-i */
+  #chatView:has(#videoStage.open) .head{position:absolute;top:0;left:0;right:0;z-index:10;border-bottom:0;background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.28) 70%,transparent);padding-top:calc(14px + env(safe-area-inset-top))}
+  #chatView:has(#videoStage.open) .chatBrandName,
+  #chatView:has(#videoStage.open) #partnerName{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  #chatView:has(#videoStage.open) .partnerLine,
+  #chatView:has(#videoStage.open) #partnerInfo,
+  #chatView:has(#videoStage.open) #partnerBio{color:rgba(255,255,255,.82)}
+  /* Text-chat ongsho video cholar somoy lukano — full video interface */
+  #chatView:has(#videoStage.open) #msgs,
+  #chatView:has(#videoStage.open) .composer,
+  #chatView:has(#videoStage.open) .iceRow,
+  #chatView:has(#videoStage.open) #quickPanel,
+  #chatView:has(#videoStage.open) #emojiPanel,
+  #chatView:has(#videoStage.open) #replyBar,
+  #chatView:has(#videoStage.open) #commonInfo,
+  #chatView:has(#videoStage.open) #typingInfo,
+  #chatView:has(#videoStage.open) #matchBanner,
+  #chatView:has(#videoStage.open) #msgWarn{display:none!important}
+  /* Controls + timer: niche overlay, boro tap target */
+  #chatView:has(#videoStage.open) #callBar.open{position:absolute;left:0;right:0;bottom:0;z-index:10;margin:0;padding:34px 12px calc(14px + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(0deg,rgba(0,0,0,.72),rgba(0,0,0,.34) 65%,transparent);color:#fff;justify-content:center;column-gap:8px;row-gap:8px}
+  #chatView:has(#videoStage.open) #callBar .callPulse{display:none}
+  #chatView:has(#videoStage.open) #callBar .callStatus{flex:0 0 100%;min-width:0;text-align:center;font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.65)}
+  #chatView:has(#videoStage.open) #callBar button{min-height:50px;padding:12px 16px;font-size:14px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  #chatView:has(#videoStage.open) #callMute,
+  #chatView:has(#videoStage.open) #callCam,
+  #chatView:has(#videoStage.open) #callUpgrade{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(6px)}
+  #chatView:has(#videoStage.open) #callBlock,
+  #chatView:has(#videoStage.open) #callReport{background:rgba(225,29,72,.32);color:#ffe4e6;border:1px solid rgba(253,164,175,.6);backdrop-filter:blur(6px)}
+}
+</style>
+
+<style>
+/* ===== Messenger-style real interface (dark, previous palette) ===== */
+#threadBack{display:none}
+#appView{display:none}
+#bottomNav{display:none}
+@media (max-width:767px){
+  body.in-chat .wrap,body.in-app .wrap{padding-bottom:86px}
+  body.in-chat #threadBack{display:grid;place-items:center;width:38px;height:42px;flex:none;background:transparent;border:0;color:inherit;font-size:34px;line-height:1;cursor:pointer;padding:0}
+  #partnerVoiceStatus,#videoCallBtn{width:42px!important;height:42px!important;flex:none;display:grid!important;place-items:center;border-radius:14px!important;font-size:19px!important;cursor:pointer}
+  #partnerVoiceStatus.call-off,#videoCallBtn.call-off{opacity:.45;filter:grayscale(.6)}
+  #videoCallBtn.hidden{display:none!important}
+  #appView{display:block;background:#070b12;color:#e8f4ee;border:1px solid #1d2b3a;border-radius:0;min-height:calc(100dvh - 120px);padding:16px 14px 24px}
+  #appView.hidden{display:none!important}
+  .appPage{display:none}.appPage.on{display:block}
+  .appTitle{font-size:30px;font-weight:850;letter-spacing:-.03em;margin:2px 0 12px}
+  .appSearch{width:100%;box-sizing:border-box;background:#0e1622;border:1px solid #22344a;color:#e8f4ee;border-radius:999px;padding:13px 16px;font-size:15px;margin-bottom:14px}
+  .appStart{width:100%;background:#2bd98f;color:#04251a;border:0;border-radius:16px;padding:16px;font-size:16px;font-weight:850;cursor:pointer;margin:6px 0 16px}
+  .appSection{font-size:13px;font-weight:800;color:#8fb8a6;text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 8px}
+  .activeRow{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 8px}
+  .activeItem{background:none;border:0;color:inherit;text-align:center;cursor:pointer;flex:none;width:66px}
+  .appAvatar{position:relative;width:56px;height:56px;border-radius:50%;background:#123527;border:2px solid #2bd98f;display:grid;place-items:center;font-size:27px;margin:0 auto}
+  .appAvatar .dot{position:absolute;right:1px;bottom:2px;width:13px;height:13px;border-radius:50%;background:#2bd98f;border:2px solid #070b12}
+  .activeItem span{display:block;font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chatRow{width:100%;display:flex;gap:12px;align-items:center;background:none;border:0;border-bottom:1px solid #162233;color:inherit;text-align:left;padding:12px 2px;cursor:pointer}
+  .chatRow .appAvatar{width:54px;height:54px;flex:none;margin:0}
+  .chatRow .grow{flex:1;min-width:0}.chatRow b{font-size:16px}.chatRow small{display:block;color:#9db8ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+  .unread{background:#2bd98f;color:#04251a;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:850;padding:0 6px}
+  .appEmpty{background:#0e1622;border:1px dashed #2c4a3c;border-radius:16px;padding:18px;color:#b9d2c6;line-height:1.55}
+  .chipRow{display:flex;flex-wrap:wrap;gap:8px}.appChip{background:#0e1622;border:1px solid #2c4a3c;color:#d7eadf;border-radius:999px;padding:8px 13px;font-size:14px}
+  .appChip.on{background:rgba(43,217,143,.18);border-color:#2bd98f;font-weight:750}
+  .menuRow{width:100%;display:flex;justify-content:space-between;align-items:center;background:#0e1622;border:1px solid #1d2b3a;color:inherit;border-radius:14px;padding:15px;margin:8px 0;font-size:15px;cursor:pointer;text-align:left}
+  .profileLite{display:flex;gap:12px;align-items:center;background:#0e1622;border:1px solid #1d2b3a;border-radius:16px;padding:14px}
+  #bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:none;background:rgba(7,11,18,.96);border-top:1px solid #1d2b3a;padding:7px 8px calc(7px + env(safe-area-inset-bottom));backdrop-filter:blur(10px)}
+  body.in-chat #bottomNav,body.in-app #bottomNav{display:flex}
+  body.in-chat:has(#videoStage.open) #bottomNav{display:none}
+  #bottomNav button{flex:1;background:none;border:0;color:#9db8ab;font-size:11.5px;font-weight:700;padding:6px 2px;border-radius:14px;cursor:pointer;position:relative}
+  #bottomNav button .ic{display:block;font-size:21px;line-height:1.15}
+  #bottomNav button.on{color:#2bd98f;background:rgba(43,217,143,.12)}
+  .navBadge.hidden{display:none!important}
+  .profileLite .appAvatar{margin:0;flex:none}
+  #chatView .head{grid-template-columns:34px auto minmax(0,1fr) 42px 42px 42px!important}
+  #threadBack{grid-row:1;grid-column:1}.chatLogo{grid-row:1;grid-column:2}.chatWho{grid-row:1;grid-column:3}
+  #partnerVoiceStatus{grid-row:1!important;grid-column:4!important}#videoCallBtn{grid-row:1!important;grid-column:5!important}
+  #chatView .head #menuBtn{grid-row:1;grid-column:6}
+  #voiceTopBtn{grid-row:2;grid-column:1/4}#favBtn{grid-row:2;grid-column:5}#favListBtn{grid-row:2;grid-column:6}
+  .navBadge{position:absolute;top:2px;right:calc(50% - 22px);background:#e11d48;color:#fff;border-radius:999px;min-width:18px;height:18px;font-size:11px;display:grid;place-items:center;padding:0 4px}
+}
+</style>
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -964,8 +1082,7 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
     <div class="sep" id="menuSep1"></div>
     <button id="menuTheme">☀️ Light mode</button>
     <button id="menuSound">🔊 Sound: On</button>
-    <button id="menuVoice">🎙️ Voice call: Off</button>
-    <button id="menuVideo">📹 Video call: Off</button>
+    <button id="menuCall">📞 Call: Off</button>
     <div class="sep" id="menuSep2"></div>
     <button id="menuUnpair">Unpair</button>
     <button id="menuBlock">🚫 Block</button>
@@ -1021,18 +1138,12 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
       <input id="bioInput" type="hidden" value="">
       </div>
     </div>
-    <label>Voice call</label>
-    <div class="row" id="voiceRow">
+    <label>Call</label>
+    <div class="row" id="callRow">
       <button type="button" class="choice on" data-v="off">No — text only</button>
-      <button type="button" class="choice" data-v="on">Yes — voice call</button>
+      <button type="button" class="choice" data-v="on">Yes — call</button>
     </div>
-    <p class="sub voiceHint">The call button appears only if <b>both</b> of you choose Yes. You can change this anytime in the chat.</p>
-    <label>Video call</label>
-    <div class="row" id="videoRow">
-      <button type="button" class="choice on" data-v="off">No — no video</button>
-      <button type="button" class="choice" data-v="on">Yes — video call</button>
-    </div>
-    <p class="sub voiceHint">📹 18+ only. The video button appears only if <b>both</b> of you choose Yes. Camera opens only when a video call is accepted. ⚠️ The other person can record or screenshot — turn your camera on only if you understand that.</p>
+    <p class="sub voiceHint">The call button appears only if <b>both</b> of you choose Yes. When you tap call, choose <b>voice</b> or <b>video</b> then. 📹 Video is 18+ only; camera opens only when a video call is accepted. ⚠️ The other person can record or screenshot.</p>
     <button class="main" id="guestBtn">Start chatting as guest <span aria-hidden="true">→</span></button>
     <p class="err" id="authErr"></p>
     <button type="button" class="loginBtn" id="loginToggle">Login / Register</button>
@@ -1050,6 +1161,7 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
 
   <div id="chatView" class="card hidden">
     <div class="head">
+    <button type="button" id="threadBack" aria-label="Back to chats">‹</button>
     <img class="chatLogo" src="data:image/png;base64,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" alt="" aria-hidden="true">
     <div class="chatWho">
       <div class="chatBrandName"><span class="bd">BD</span> Stranger</div>
@@ -1060,8 +1172,8 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
     <button type="button" id="favListBtn" title="Favorite list" aria-label="Favorite list"><span class="doubleHeart" aria-hidden="true"><svg class="heartBack" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg><svg class="heartFront" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg></span></button>
     <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
     <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
-    <button class="ghost hidden" id="callBtn" title="Voice call">🎙️ Call</button>
-    <button class="ghost" id="voiceTopBtn" title="Voice call on/off">🔇 Call: Off</button>
+    <button class="ghost hidden" id="callBtn" title="Call">📞 Call</button>
+    <button class="ghost" id="voiceTopBtn" title="Call on/off">🔇 Call: Off</button>
     <button type="button" id="videoCallBtn" class="hidden" title="Video call" aria-label="Video call">📹</button>
     <button type="button" id="partnerVoiceStatus" title="Stranger call: Off" aria-label="Stranger call: Off">Stranger call: Off</button>
   </div>
@@ -1076,6 +1188,15 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
       <button id="callReport" class="hidden">🚩 Report</button>
       <button id="callVoiceFallback" class="hidden">🎙️ Try voice call</button>
       <button id="callEnd" class="hidden">📴 End call</button>
+    </div>
+    <div id="callChoice" class="hidden" role="dialog" aria-modal="true" aria-labelledby="callChoiceTitle">
+      <div class="callChoiceCard">
+        <h3 id="callChoiceTitle">Call stranger</h3>
+        <p>Both of you chose Call: Yes. Choose how to call now.</p>
+        <button type="button" class="callChoiceBtn" id="callChoiceVoice">🎙️ Voice call<small>Microphone only. Camera stays off.</small></button>
+        <button type="button" class="callChoiceBtn" id="callChoiceVideo">📹 Video call<small>18+ only. Camera opens for this call. ⚠️ The other person can record or screenshot.</small></button>
+        <button type="button" class="callChoiceBtn" id="callChoiceCancel">Cancel</button>
+      </div>
     </div>
     <div id="videoStage">
       <video id="remoteVideo" autoplay playsinline muted></video><!-- audio via #remoteAudio only -->
@@ -1114,18 +1235,12 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
       <div class="moodRow" id="moodRow2"></div>
       <label>Short bio</label>
       <input id="bioInput2" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
-      <label>🎙️ Voice call with strangers?</label>
-      <div class="row" id="voiceRow2">
-        <button type="button" class="choice" data-v="on">🎙️ Yes</button>
+      <label>📞 Call with strangers?</label>
+      <div class="row" id="callRow2">
+        <button type="button" class="choice" data-v="on">📞 Yes</button>
         <button type="button" class="choice" data-v="off">🔇 No</button>
       </div>
-      <p class="sub" style="text-align:left;font-size:13px">If No, nobody can call you. The call button shows only when both of you choose Yes.</p>
-      <label>📹 Video call with strangers?</label>
-      <div class="row" id="videoRow2">
-        <button type="button" class="choice" data-v="on">📹 Yes</button>
-        <button type="button" class="choice" data-v="off">🚫 No</button>
-      </div>
-      <p class="sub" style="text-align:left;font-size:13px">18+ only. Video shows only when both choose Yes, and resets to No every time the page reloads. The other person can record — understand that before choosing Yes.</p>
+      <p class="sub" style="text-align:left;font-size:13px">If No, nobody can call you. If both choose Yes, voice or video is chosen when calling. Video is 18+ only and the other person can record.</p>
       <button class="main" id="saveProfile">Save</button>
     </div>
     <div id="passwordPanel" class="hidden">
@@ -1185,6 +1300,47 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
   </div>
 
 </div>
+
+  <div id="appView" class="card hidden">
+    <section class="appPage" id="page-chats">
+      <div class="appTitle">Chats</div>
+      <input class="appSearch" id="appSearch" placeholder="Search favorites" autocomplete="off">
+      <button class="appStart" id="appStartBtn">Start chatting as guest →</button>
+      <div class="appSection">Active now</div><div class="activeRow" id="appActiveRow"></div>
+      <div class="appSection">Favorites &amp; recent</div><div id="appChatList"></div>
+    </section>
+    <section class="appPage" id="page-people">
+      <div class="appTitle">People</div>
+      <div id="appPeopleBody"></div>
+      <button class="appStart" id="appPeopleStart">Start chat →</button>
+    </section>
+    <section class="appPage" id="page-alerts">
+      <div class="appTitle">Notifications</div>
+      <div id="appAlertList"></div>
+    </section>
+    <section class="appPage" id="page-menu">
+      <div class="appTitle">Menu</div>
+      <div class="profileLite"><div class="appAvatar" id="appMyEmoji">🦊</div><div><b id="appMyName">Guest</b><small id="appMyMeta" style="display:block;color:#9db8ab"></small></div></div>
+      <button class="menuRow" id="appCallToggle"><span>📞 Call</span><b id="appCallState">Off</b></button>
+      <button class="menuRow" id="appProfileBtn"><span>🎯 Hobbies / mood / profile</span><span>›</span></button>
+      <button class="menuRow" id="appFavBtn"><span>❤️ Favorite list</span><span>›</span></button>
+      <button class="menuRow" id="appNotifyBtn"><span>🔔 Favorite online notifications</span><span>›</span></button>
+      <button class="menuRow" id="appThemeBtn"><span>☀️ / 🌙 Theme</span><span>›</span></button>
+      <button class="menuRow" id="appSoundBtn"><span>🔊 Sound</span><span>›</span></button>
+      <button class="menuRow" id="appPasswordBtn"><span>🔑 Change password</span><span>›</span></button>
+      <div class="appSection">Safety</div>
+      <button class="menuRow" id="appBlockBtn"><span>🚫 Block current stranger</span><span>›</span></button>
+      <button class="menuRow" id="appReportBtn"><span>🚩 Report current stranger</span><span>›</span></button>
+      <button class="menuRow" id="appLogoutBtn"><span>🚪 Log out</span><span>›</span></button>
+      <p class="sub" style="text-align:left">Anonymous chat. Never share personal info. 18+ only. <a href="/about">About</a> · <a href="/faq">FAQ</a></p>
+    </section>
+  </div>
+<nav id="bottomNav" aria-label="BD Stranger">
+  <button data-page="chats"><span class="ic">💬</span>Chats</button>
+  <button data-page="people"><span class="ic">👥</span>People</button>
+  <button data-page="alerts"><span class="ic">🔔</span>Alerts<span class="navBadge hidden" id="alertBadge"></span></button>
+  <button data-page="menu"><span class="ic">☰</span>Menu</button>
+</nav>
 <div id="toasts"></div>
 <footer class="foot">Guest chat needs no signup · Free account only to save favorites · No email or phone needed<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.<br><a href="/about" style="color:inherit">About</a> · <a href="/faq" style="color:inherit">FAQ</a> · <a href="/stranger-chat-bangladesh" style="color:inherit">Stranger Chat Bangladesh</a> · <a href="/anonymous-chat-bangladesh" style="color:inherit">Anonymous Chat</a> · <a href="/chat-with-strangers" style="color:inherit">Chat with Strangers</a></footer>
 <script>
@@ -1192,8 +1348,21 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
-let voiceChoice = 'off', voiceChoice2 = 'off', voiceTouched = false; // opening page always defaults to No
-let videoChoice = 'off', videoChoice2 = 'off', videoTouched = false; // video: No default, resets on every reload
+let callChoice = 'off', callChoice2 = 'off', callTouched = false; // one Call consent; opening page always defaults to No
+// Internal eligibility mirrors the single consent to both call kinds.
+// Voice vs video is chosen only when a call is started/accepted.
+let voiceChoice = 'off', voiceChoice2 = 'off', voiceTouched = false;
+let videoChoice = 'off', videoChoice2 = 'off', videoTouched = false;
+function setCallChoice(v, touched){
+  callChoice = v; voiceChoice = v; videoChoice = v;
+  if (touched) { callTouched = true; voiceTouched = true; videoTouched = true; }
+  document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
+}
+function setCallChoice2(v){
+  callChoice2 = v; voiceChoice2 = v; videoChoice2 = v;
+  document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
+}
+function myCallOn(){ return !!(me && me.voiceCall && me.videoCall); }
 let mood = '', mood2 = '', replyTo = null;
 const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
 function renderMoods(){
@@ -1214,14 +1383,11 @@ function pickRow(rowId, cb) {
 }
 pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
-pickRow('voiceRow', v => { voiceChoice = v; voiceTouched = true; syncVoiceTopBtn(); });
-pickRow('voiceRow2', v => voiceChoice2 = v);
-pickRow('videoRow', v => { videoChoice = v; videoTouched = true; });
-pickRow('videoRow2', v => videoChoice2 = v);
-document.querySelectorAll('#videoRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice));
-document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
+pickRow('callRow', v => { setCallChoice(v, true); syncVoiceTopBtn(); });
+pickRow('callRow2', v => setCallChoice2(v));
+setCallChoice(callChoice, false); setCallChoice2(callChoice2);
 function syncVoiceTopBtn(){
-  const on = me ? !!me.voiceCall : voiceChoice === 'on';
+  const on = me ? myCallOn() : callChoice === 'on';
   $('voiceTopBtn').textContent = on ? '🎙️ My call: On' : '🔇 My call: Off';
   $('voiceTopBtn').style.background = on ? '#059669' : '#374151';
   $('voiceTopBtn').style.color = on ? '#ffffff' : '#d1d5db';
@@ -1230,15 +1396,15 @@ function syncVoiceTopBtn(){
 syncVoiceTopBtn();
 $('voiceTopBtn').onclick = async () => {
   if (!token || !me) {
-    voiceChoice = voiceChoice === 'on' ? 'off' : 'on'; voiceTouched = true;
-    document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
+    setCallChoice(callChoice === 'on' ? 'off' : 'on', true);
     syncVoiceTopBtn(); return;
   }
   try {
-    const d = await api('/api/profile', { voiceCall: !me.voiceCall });
-    me = d.me; voiceChoice2 = me.voiceCall ? 'on' : 'off';
-    document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
-    if (!me.voiceCall && typeof endVoiceCall === 'function') endVoiceCall('ended');
+    const next = !myCallOn();
+    const d = await api('/api/profile', { voiceCall: next, videoCall: next });
+    me = d.me; setCallChoice2(myCallOn() ? 'on' : 'off');
+    if (!next && typeof endVoiceCall === 'function') endVoiceCall('ended');
+    if (!next && typeof vcSetCam === 'function') vcSetCam(false);
     syncVoiceTopBtn(); poll();
   } catch(e) { alert('⚠️ ' + e.message); }
 };
@@ -1290,8 +1456,10 @@ async function api(path, body) {
 function show(view) {
   if (typeof syncVoiceTopBtn === 'function') syncVoiceTopBtn();
   document.documentElement.classList.remove('has-session');
-  ['authView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+  ['authView','chatView','appView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
   document.body.classList.toggle('in-chat', view === 'chatView');
+  document.body.classList.toggle('in-app', view === 'appView');
+  if (typeof syncAppNav === 'function') syncAppNav(view);
   const head = document.querySelector('#chatView .head');
   if (view === 'chatView') {
     $('partnerName').parentElement.appendChild($('activeCount'));
@@ -1305,7 +1473,9 @@ function esc(s){ const d=document.createElement('div'); d.textContent=s||''; ret
 // Header active count: shown only when the server reports >1000 real
 // active strangers; otherwise the header shows nothing at all.
 function renderAnnouncement(t){const el=$('announceBar');if(t){el.textContent='📣 '+t;el.classList.remove('hidden');}else{el.textContent='';el.classList.add('hidden');}}
+let appOnlineCount=null, appFavs=[], appAlerts=[];
 function renderActiveCount(n) {
+  appOnlineCount = (n==null?null:Number(n)); if (typeof renderAppPeople==='function') renderAppPeople();
   const el = $('activeCount');
   if (Number(n) > 1000) {
     el.innerHTML = '<span style="color:#10b981">●</span> <b>' + Number(n).toLocaleString('en-US') + '</b> online';
@@ -1341,8 +1511,8 @@ $('authBtn').onclick = async () => {
     const payload = { username: $('username').value, password: $('password').value, contact, sourceInfo };
     Object.assign(payload, { gender, lookingFor,
       interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
-    if (voiceTouched) payload.voiceCall = voiceChoice === 'on'; // untouched = keep saved account choice
-    payload.videoCall = videoChoice === 'on'; // video never carries over a reload
+    payload.voiceCall = callChoice === 'on';
+    payload.videoCall = callChoice === 'on'; // single Call consent, default No on reload
     const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
@@ -1351,7 +1521,7 @@ $('authBtn').onclick = async () => {
 $('loginToggle').onclick = () => { const f=$('loginForm'); f.classList.toggle('hidden'); if(!f.classList.contains('hidden')) setTimeout(()=>$('username').focus(),50); };
 $('guestBtn').onclick = async () => {
   try {
-    const d = await api('/api/guest', { gender, lookingFor, voiceCall: voiceChoice === 'on', videoCall: videoChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
+    const d = await api('/api/guest', { gender, lookingFor, voiceCall: callChoice === 'on', videoCall: callChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
     token = d.token; localStorage.setItem('bds_token', token); me = d.me;
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
@@ -1422,10 +1592,8 @@ function refreshMenu(){
   $('menuBlock').style.display = human ? '' : 'none';
   $('menuReport').style.display = human ? '' : 'none';
   $('menuSep2').style.display = human ? '' : 'none';
-  $('menuVoice').style.display = inChat ? '' : 'none';
-  $('menuVideo').style.display = inChat ? '' : 'none';
-  $('menuVideo').textContent = (me && me.videoCall) ? '📹 Video call: On (tap to turn off)' : '🚫 Video call: Off (tap to turn on)';
-  $('menuVoice').textContent = (me && me.voiceCall) ? '🎙️ Voice call: On (tap to turn off)' : '🔇 Voice call: Off (tap to turn on)';
+  $('menuCall').style.display = inChat ? '' : 'none';
+  $('menuCall').textContent = myCallOn() ? '📞 Call: On (tap to turn off)' : '🔇 Call: Off (tap to turn on)';
   $('menuLogout').style.display = token ? '' : 'none';
   $('menuSep3').style.display = token ? '' : 'none';
 }
@@ -1438,32 +1606,16 @@ $('menuBtn').onclick = e => {
 document.addEventListener('click', e => { if (!$('dotMenu').contains(e.target)) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 $('menuTheme').onclick = () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); closeMenu(); };
-$('menuVoice').onclick = async () => {
+$('menuCall').onclick = async () => {
   closeMenu();
   if (!me) return;
-  const next = !me.voiceCall;
+  const next = !myCallOn();
   try {
-    const d = await api('/api/profile', { voiceCall: next });
-    me = d.me;
-    voiceChoice2 = me.voiceCall ? 'on' : 'off';
-    document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
-    if (!me.voiceCall) endVoiceCall('ended'); // OFF = nobody can call, live call ends
+    const d = await api('/api/profile', { voiceCall: next, videoCall: next });
+    me = d.me; setCallChoice2(myCallOn() ? 'on' : 'off');
+    if (!next) { endVoiceCall('ended'); if (typeof vcSetCam === 'function') vcSetCam(false); }
     syncVoiceTopBtn();
-    alert(me.voiceCall ? '🎙️ Voice call ON — the Call button shows when your stranger also chose Yes.' : '🔇 Voice call OFF — nobody can call you now.');
-    poll();
-  } catch(e) { alert('⚠️ ' + e.message); }
-};
-$('menuVideo').onclick = async () => {
-  closeMenu();
-  if (!me) return;
-  const next = !me.videoCall;
-  try {
-    const d = await api('/api/profile', { videoCall: next });
-    me = d.me;
-    videoChoice2 = me.videoCall ? 'on' : 'off';
-    document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice2));
-    if (!me.videoCall && typeof vcSetCam === 'function') vcSetCam(false); // camera off, call keeps going as voice
-    alert(me.videoCall ? '📹 Video call ON — the video button shows when your stranger also chose Yes. 18+ only; the other person can record.' : '🚫 Video call OFF — nobody can video call you now.');
+    alert(next ? '📞 Call ON — when both sides are On, tap the call icon and choose voice or video. Video is 18+; the other person can record.' : '🔇 Call OFF — nobody can call you now.');
     poll();
   } catch(e) { alert('⚠️ ' + e.message); }
 };
@@ -1585,16 +1737,12 @@ function enterChat() {
   // No intermediate page: login/register goes straight into chat.
   $('myEmoji').textContent = me.emoji; $('myName').textContent = me.username;
   gender2 = me.gender; lookingFor2 = me.lookingFor;
-  voiceChoice2 = me.voiceCall ? 'on' : 'off';
-  document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
-  videoChoice2 = me.videoCall ? 'on' : 'off';
-  document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice2));
+  setCallChoice2(myCallOn() ? 'on' : 'off');
   let videoResetNeeded = false;
-  if (!videoTouched && me.videoCall) {
-    // Reload rule: video always starts at No, even for saved accounts.
+  if (!callTouched && (me.voiceCall || me.videoCall)) {
+    // Reload rule: single Call always starts at No, even for saved accounts.
     videoResetNeeded = true;
-    me.videoCall = false; videoChoice2 = 'off';
-    document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === 'off'));
+    me.voiceCall = false; me.videoCall = false; setCallChoice2('off');
   }
   mood2 = me.mood || ''; $('bioInput2').value = me.bio || ''; renderMoods();
   selectedHobbies2 = new Set(me.interests || []);
@@ -1610,14 +1758,14 @@ function enterChat() {
     rtConnected ? (document.hidden ? 30000 : 15000) : (document.hidden ? 8000 : 2000)); })();
   startRealtime();
   if (videoResetNeeded) {
-    api('/api/profile', { videoCall: false }).then(d => { me = d.me; }).catch(() => {}).finally(() => startChat());
+    api('/api/profile', { voiceCall: false, videoCall: false }).then(d => { me = d.me; }).catch(() => {}).finally(() => startChat());
   } else startChat();
 }
 $('saveProfile').onclick = async () => {
   try {
-    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: voiceChoice2 === 'on', videoCall: videoChoice2 === 'on',
+    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: callChoice2 === 'on', videoCall: callChoice2 === 'on',
       interests: [...selectedHobbies2], mood: mood2, bio: $('bioInput2').value.trim() });
-    me = d.me; alert('Saved ✅');
+    me = d.me; syncVoiceTopBtn(); alert('Saved ✅');
   } catch(e) { alert('⚠️ ' + e.message); }
 };
 $('profileBtn').onclick = () => { $('profilePanel').classList.toggle('hidden'); $('favPanel').classList.add('hidden'); };
@@ -1668,6 +1816,7 @@ async function poll() {
   } catch (e) { if (/log in/i.test(e.message)) $('logoutBtn').click(); }
 }
 function renderFavs(favs) {
+  appFavs = favs || []; if (typeof renderAppChats==='function') renderAppChats(); if (typeof renderAppPeople==='function') renderAppPeople();
   $('favList').innerHTML = favs.length ? '' :
     '<p class="sub">' + (me && me.isGuest ? 'No favorites yet. Tap Add favorite in a chat and create a free account to save them here.' : 'No one yet. Tap Add favorite in a chat and they will be saved here.') + '</p>';
   favs.forEach(f => {
@@ -1688,6 +1837,7 @@ function renderFavs(favs) {
 
 let favOnlineBadge = 0;
 function showFavOnline(n){
+  appAlerts.unshift({type:'fav_online',chatId:n.chatId,username:n.username,emoji:n.emoji,at:Date.now()}); appAlerts=appAlerts.slice(0,50); if(typeof renderAppAlerts==='function')renderAppAlerts(); if(typeof syncAppNav==='function')syncAppNav();
   favOnlineBadge++;
   const badge = $('favBadge');
   badge.textContent = favOnlineBadge; badge.style.display = 'inline-block';
@@ -2012,8 +2162,8 @@ function vcBar(status, buttons){
 }
 function vcHideBar(){ $('callBar').classList.remove('open'); }
 function vcLocalVideoTrack(){ return vc.stream ? (vc.stream.getVideoTracks()[0] || null) : null; }
-function vcBothVideo(){ return !!(currentChat && !currentChat.isHost && currentChat.videoCall && currentChat.videoCall.enabled); }
-function vcBothVoice(){ return !!(currentChat && !currentChat.isHost && currentChat.voiceCall && currentChat.voiceCall.enabled); }
+function vcBothVideo(){ return !!(currentChat && !currentChat.isHost && currentChat.voiceCall && currentChat.voiceCall.enabled && currentChat.videoCall && currentChat.videoCall.enabled); }
+function vcBothVoice(){ return vcBothVideo(); } // single Call consent covers voice+video eligibility
 function vcCallButtons(){
   const b = ['callMute'];
   if (vcLocalVideoTrack()) b.push('callCam');
@@ -2305,7 +2455,7 @@ async function startCall(kind){
     if (kind === 'video' && !media.hasVideo) {
       if (!vcBothVoice()) {
         vc.stream.getTracks().forEach(t => t.stop()); vc.stream = null;
-        alert('⚠️ Camera permission is needed for video call. Voice call also needs both sides On.');
+        alert('⚠️ Camera permission is needed for video call.');
         return;
       }
       kind = 'voice';
@@ -2364,7 +2514,7 @@ function declineVoiceCall(){
 async function requestVideoUpgrade(){
   if ((vc.state !== 'connected' && vc.state !== 'connecting') || vc.upgrade !== 'none') return;
   if (vc.pc && vc.pc.signalingState !== 'stable') { vcToast('Call is still connecting — try Video in a moment.'); return; }
-  if (!vcBothVideo()) { vcToast('Video needs both sides Video: Yes.'); return; }
+  if (!vcBothVideo()) { vcToast('Video needs both sides Call: On.'); return; }
   if (vcLocalVideoTrack()) { vcSetCam(true); return; }
   vc.upgrade = 'out';
   try {
@@ -2411,26 +2561,27 @@ function endVoiceCall(reason){
 function syncCallUI(chat){
   const ps = $('partnerVoiceStatus');
   if (ps) {
-    const pOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.partner);
-    ps.textContent = chat && chat.isHost ? 'Stranger call: —' : (pOn ? '🎙️ Stranger call: On' : '🔇 Stranger call: Off');
-    ps.style.background = pOn ? '#059669' : '#374151';
-    ps.style.color = pOn ? '#ffffff' : '#d1d5db';
+    const pOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.partner && chat.videoCall && chat.videoCall.partner);
+    ps.textContent = '📞';
+    ps.dataset.state = chat && chat.isHost ? 'host' : (pOn ? 'on' : 'off');
+    ps.title = chat && chat.isHost ? 'Call unavailable' : (pOn ? 'Voice call' : 'Stranger call: Off');
+    ps.setAttribute('aria-label', ps.title);
   }
   if (typeof syncVoiceTopBtn === 'function') syncVoiceTopBtn();
   const btn = $('callBtn');
-  const bothOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.enabled);
-  btn.classList.toggle('hidden', !(bothOn && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
-  // Video icon: ONLY two humans + both Video Yes + no live call. Never host.
+  const bothOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.enabled && chat.videoCall && chat.videoCall.enabled);
+  btn.classList.add('hidden'); // legacy sheet button; phone/video icons are the choice
   const vbtn = $('videoCallBtn');
-  const bothVideo = !!(chat && !chat.isHost && chat.videoCall && chat.videoCall.enabled);
-  vbtn.classList.toggle('hidden', !(bothVideo && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
+  vbtn.classList.toggle('hidden', !(chat && !chat.isHost && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
+  vbtn.classList.toggle('call-off', !bothOn);
+  if (ps) ps.classList.toggle('call-off', !bothOn);
   if (!chat || chat.isHost) return;
   const c = chat.call;
   // Incoming ring (only possible when both opted in; server enforces too)
   if (c && c.state === 'ringing' && c.incoming && vc.state === 'idle') {
     vcBar(c.kind === 'video'
-      ? '📹 Stranger is video calling you… 18+ · they can record'
-      : '📞 Stranger is calling you…', ['callAccept','callDecline']);
+      ? '📹 Stranger wants a VIDEO call… 18+ · they can record'
+      : '🎙️ Stranger wants a VOICE call…', ['callAccept','callDecline']);
     if (!vc.ringT) {
       playMsgSound(); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
       vc.ringT = setInterval(() => { playMsgSound();
@@ -2443,8 +2594,18 @@ function syncCallUI(chat){
   // Partner left / chat changed while a call was live
   if (vc.state !== 'idle' && vc.chatId && vc.chatId !== chat.chatId) endVoiceCall('ended');
 }
-$('callBtn').onclick = startVoiceCall;
-$('videoCallBtn').onclick = startVideoCall;
+function openCallChoice(){
+  if (!currentChat || currentChat.isHost || vc.state !== 'idle') return;
+  if (!vcBothVoice()) { vcToast('Call needs both sides Call: On.'); return; }
+  $('callChoice').classList.remove('hidden');
+}
+function closeCallChoice(){ $('callChoice').classList.add('hidden'); }
+$('callBtn').onclick = openCallChoice;
+$('videoCallBtn').onclick = () => { if (!vcBothVoice()) { vcToast('Call needs both sides Call: On.'); return; } startVideoCall(); };
+$('callChoiceVoice').onclick = () => { closeCallChoice(); startVoiceCall(); };
+$('callChoiceVideo').onclick = () => { closeCallChoice(); startVideoCall(); };
+$('callChoiceCancel').onclick = closeCallChoice;
+$('callChoice').addEventListener('click', e => { if (e.target === $('callChoice')) closeCallChoice(); });
 $('callAccept').onclick = acceptVoiceCall;
 $('callDecline').onclick = declineVoiceCall;
 $('callEnd').onclick = () => endVoiceCall('ended');
@@ -2527,8 +2688,7 @@ if (token) {
   var ps = $id('partnerVoiceStatus');
   function syncPs(){
     if (!ps) return;
-    var t = ps.textContent || '';
-    var host = /—/.test(t), on = /On/.test(t);
+    var host = ps.dataset.state === 'host', on = ps.dataset.state === 'on';
     ps.classList.toggle('ps-on', on && !host);
     ps.classList.toggle('ps-off', !on && !host);
     ps.classList.toggle('ps-host', host);
@@ -2539,18 +2699,110 @@ if (token) {
     syncPs();
     new MutationObserver(syncPs).observe(ps, {childList:true, characterData:true, subtree:true});
     ps.addEventListener('click', function(){
-      var callBtn = $id('callBtn');
-      if (callBtn && !callBtn.classList.contains('hidden')) { callBtn.click(); return; }
+      if (typeof vcBothVoice === 'function' && vcBothVoice() && typeof startVoiceCall === 'function') { startVoiceCall(); return; }
       var toasts = $id('toasts');
       if (toasts) {
         var d = document.createElement('div'); d.className = 'toast';
-        d.textContent = 'Voice call needs both sides On. Turn your Call On and wait for the stranger to turn it On.';
+        d.textContent = 'Call needs both sides On. Turn your Call On and wait for the stranger to turn it On.';
         d.onclick = function(){ d.remove(); };
         toasts.appendChild(d); setTimeout(function(){ d.remove(); }, 5000);
       }
     });
   }
 })();
+</script>
+
+<script>
+/* Messenger-style app shell wired to existing real APIs/data. */
+let appPage='chats';
+function syncAppNav(view){
+  document.querySelectorAll('#bottomNav button').forEach(b=>{
+    b.classList.toggle('on', view==='appView' && b.dataset.page===appPage || (view==='chatView' && b.dataset.page==='chats' && false));
+  });
+  const badge=$('alertBadge'); if(badge){badge.textContent=appAlerts.length;badge.classList.toggle('hidden',!appAlerts.length);}
+}
+function openAppPage(page){
+  appPage=page;
+  document.querySelectorAll('.appPage').forEach(x=>x.classList.toggle('on',x.id==='page-'+page));
+  show('appView'); renderAppChats(); renderAppPeople(); renderAppAlerts(); renderAppMenu(); syncAppNav('appView');
+}
+function openThread(){ show('chatView'); syncAppNav('chatView'); }
+async function appOpenChat(chatId){
+  try{ const d=await api('/api/open',{chatId}); openChat(d.chat); }catch(e){ alert(e.message); }
+}
+function favRow(f){
+  const b=document.createElement('button'); b.className='chatRow';
+  b.innerHTML='<span class="appAvatar">'+esc(f.emoji||'🐼')+(f.online?'<span class="dot"></span>':'')+'</span><span class="grow"><b>'+esc(f.username)+'</b>'+(f.mutual?' ❤️':'')+'<small>'+esc(f.lastMessage||'Tap to chat again')+(f.mood?' · '+esc(f.mood):'')+'</small></span>'+(f.unread?'<span class="unread">'+f.unread+'</span>':'<small>'+(f.online?'Online':'Offline')+'</small>');
+  b.onclick=()=>appOpenChat(f.chatId); return b;
+}
+function renderAppChats(){
+  const list=$('appChatList'), active=$('appActiveRow'); if(!list) return;
+  const q=($('appSearch').value||'').toLowerCase();
+  const favs=(appFavs||[]).filter(f=>!q||String(f.username).toLowerCase().includes(q));
+  list.innerHTML='';
+  if(currentChat && !q){
+    const b=document.createElement('button'); b.className='chatRow';
+    b.innerHTML='<span class="appAvatar">'+esc(currentChat.partner.emoji||'🐼')+'</span><span class="grow"><b>'+esc(currentChat.partner.username)+'</b><small>Current chat — tap to open</small></span><small>Now</small>';
+    b.onclick=openThread; list.appendChild(b);
+  }
+  favs.forEach(f=>list.appendChild(favRow(f)));
+  if(!favs.length && !currentChat) list.innerHTML='<div class="appEmpty">No favorites yet. Start chatting, tap Add favorite in a chat, and saved people will appear here.</div>';
+  else if(!favs.length && q) list.innerHTML='<div class="appEmpty">No favorite matches your search.</div>';
+  active.innerHTML='';
+  (appFavs||[]).filter(f=>f.online).forEach(f=>{
+    const b=document.createElement('button'); b.className='activeItem';
+    b.innerHTML='<span class="appAvatar">'+esc(f.emoji||'🐼')+'<span class="dot"></span></span><span>'+esc(f.username)+'</span>';
+    b.onclick=()=>appOpenChat(f.chatId); active.appendChild(b);
+  });
+  if(!active.children.length) active.innerHTML='<div class="appEmpty" style="flex:1">No favorite is online right now.</div>';
+  const start=$('appStartBtn'); if(start) start.textContent=currentChat?'New stranger chat →':'Start chatting as guest →';
+}
+function renderAppPeople(){
+  const el=$('appPeopleBody'); if(!el) return;
+  const onlineFavs=(appFavs||[]).filter(f=>f.online);
+  let h='';
+  if(appOnlineCount!=null) h+='<div class="appEmpty">🟢 <b>'+Number(appOnlineCount).toLocaleString('en-US')+'</b> strangers online now.</div>';
+  else h+='<div class="appEmpty">Strangers are matched anonymously. We do not show a made-up online count.</div>';
+  h+='<div class="appSection">Your mood</div><div class="chipRow">'+MOODS.map(m=>'<span class="appChip'+(me&&me.mood===m?' on':'')+'">'+esc(m)+'</span>').join('')+'</div>';
+  h+='<div class="appSection">Your hobbies</div><div class="chipRow">'+((me&&me.interests&&me.interests.length)?me.interests.map(i=>'<span class="appChip on">'+esc(i)+'</span>').join(''):'<span class="appChip">No hobby chosen yet</span>')+'</div>';
+  h+='<div class="appSection">Favorites online</div>';
+  el.innerHTML=h;
+  if(onlineFavs.length) onlineFavs.forEach(f=>el.appendChild(favRow(f)));
+  else el.innerHTML+='<div class="appEmpty">No favorite is online right now. Start a chat to meet someone new.</div>';
+}
+function renderAppAlerts(){
+  const el=$('appAlertList'); if(!el) return; el.innerHTML='';
+  if(!appAlerts.length){ el.innerHTML='<div class="appEmpty">No notifications yet. When a favorite comes online, it will appear here.</div>'; return; }
+  appAlerts.forEach(n=>{
+    const b=document.createElement('button'); b.className='chatRow';
+    b.innerHTML='<span class="appAvatar">'+esc(n.emoji||'🟢')+'</span><span class="grow"><b>'+esc(n.username)+'</b><small>is online now · tap to chat</small></span>';
+    b.onclick=()=>appOpenChat(n.chatId); el.appendChild(b);
+  });
+}
+function renderAppMenu(){
+  if(!$('appMyName')) return;
+  $('appMyEmoji').textContent=(me&&me.emoji)||'🦊';
+  $('appMyName').textContent=me?(me.isGuest?'Guest':me.username):'Guest';
+  $('appMyMeta').textContent=me?[(me.mood||''),((me.interests||[]).join(', '))].filter(Boolean).join(' · ')||'Anonymous':'';
+  $('appCallState').textContent=myCallOn()?'On':'Off';
+  $('appPasswordBtn').style.display=(me&&me.isGuest)?'none':'';
+}
+document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>openAppPage(b.dataset.page));
+$('threadBack').onclick=()=>openAppPage('chats');
+$('appSearch').addEventListener('input',renderAppChats);
+function appStart(){ openThread(); if(currentChat){ $('nextBtn').click(); } else startChat(); }
+$('appStartBtn').onclick=appStart;
+$('appPeopleStart').onclick=appStart;
+$('appCallToggle').onclick=()=>{ $('menuCall').click(); setTimeout(renderAppMenu,600); };
+$('appProfileBtn').onclick=()=>{ openThread(); $('profilePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); };
+$('appFavBtn').onclick=()=>openAppPage('chats');
+$('appNotifyBtn').onclick=()=>$('notifyBtn').click();
+$('appThemeBtn').onclick=()=>{ $('menuTheme').click(); };
+$('appSoundBtn').onclick=()=>{ $('menuSound').click(); };
+$('appPasswordBtn').onclick=()=>{ openThread(); $('passwordPanel').classList.remove('hidden'); };
+$('appBlockBtn').onclick=()=>{ if(currentChat&&!currentChat.isHost){openThread();$('blockBtn').click();} else alert('Open a stranger chat first.'); };
+$('appReportBtn').onclick=()=>{ if(currentChat&&!currentChat.isHost){openThread();$('reportBtn').click();} else alert('Open a stranger chat first.'); };
+$('appLogoutBtn').onclick=()=>$('logoutBtn').click();
 </script>
 </body>
 </html>
