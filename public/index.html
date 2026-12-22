@@ -859,16 +859,18 @@ html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel,html[d
 </style>
 <style>
 /* ===== Social icons on landing only + stranger call icon alignment ===== */
-.bdsSocial{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.bdsSocial a{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:6px 16px 6px 7px;border-radius:999px;color:#fff!important;text-decoration:none;font-size:13.5px;font-weight:800;letter-spacing:.01em;border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 24px rgba(2,32,71,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+.bdsSocial{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.bdsSocial a{position:relative;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;flex:none;padding:0;border-radius:50%;color:#fff!important;text-decoration:none;border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 24px rgba(2,32,71,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+.bdsSocial a::after{content:attr(data-tooltip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translate(-50%,4px);white-space:nowrap;background:rgba(7,11,18,.94);color:#fff;font-size:12px;font-weight:700;line-height:1;padding:7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;z-index:30}
+.bdsSocial a:hover::after,.bdsSocial a:focus-visible::after{opacity:1;transform:translate(-50%,0)}
 .bdsSocial a:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 14px 30px rgba(2,32,71,.42),inset 0 1px 0 rgba(255,255,255,.4)}
 .bdsSocial a:focus-visible{outline:3px solid #a7f3d0;outline-offset:3px}
 .bdsSocialPage{background:linear-gradient(135deg,#2b8cff 0%,#1877f2 48%,#0b4fd6 100%)}
 .bdsSocialGroup{background:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 52%,#4338ca 100%)}
 .bdsSocialYT{background:linear-gradient(135deg,#ff4d4d,#e62117 55%,#b91c1c)}
 .bdsSocialTT{background:linear-gradient(135deg,#111827,#000 55%,#164e63)}
-.bdsSocialIcon{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
-.bdsSocialIcon svg{width:20px;height:20px;display:block}
+.bdsSocialIcon{width:26px;height:26px;flex:none;display:grid;place-items:center}
+.bdsSocialIcon svg{width:24px;height:24px;display:block}
 @media (min-width:768px){
   .landingLayout{align-items:stretch}
   .intro{display:flex;flex-direction:column}
@@ -877,7 +879,7 @@ html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel,html[d
 @media (max-width:767px){
   .introNote{display:block;margin-top:14px;font-size:12.5px}
   .bdsSocial{margin-top:16px;gap:8px}
-  .bdsSocial a{min-height:42px;padding-right:13px;font-size:12.5px}
+  .bdsSocial a{width:46px;height:46px}
 }
 /* Stranger call icon: true circle, centered under three-dot, balanced with Call toggle */
 #chatView .head{row-gap:10px}
@@ -930,8 +932,8 @@ html[data-theme="light"] #partnerVoiceStatus.ps-off::before{background:#dc2626}
   .loginBtn{order:6;min-height:52px;margin-top:18px}
   #loginForm{order:7}
   .bdsSocial{order:8;justify-content:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--v15-edge)}
-  .bdsSocial a{min-height:40px;font-size:12px;padding:5px 13px 5px 6px}
-  .bdsSocialIcon{width:29px;height:29px}
+  .bdsSocial a{width:46px;height:46px}
+  .bdsSocialIcon{width:25px;height:25px}
   .foot{padding:4px 18px 16px;font-size:11.5px}
 }
 </style>
@@ -1042,10 +1044,10 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
     <p class="sub">Chat with a stranger instantly — no signup, no username, no password.</p>
     <ul class="trust"><li>No signup</li><li>Anonymous</li><li>18+ only</li></ul>
     <p class="introNote">Be kind. Never share personal info. Like someone? Save them as a favorite — that is the only time an account is needed.</p>
-    <nav class="bdsSocial" aria-label="BD Stranger on Facebook">
-      <a class="bdsSocialPage" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Page" aria-label="BD Stranger Facebook Page"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.71c0-.81.23-1.36 1.39-1.36h1.48V5.85c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.31-3.61 3.71v2.05H8.18v2.8h2.42v7.2h2.9z"/></svg></span><span>Facebook Page</span></a>
-      <a class="bdsSocialGroup" href="https://www.facebook.com/groups/bdstranger/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Group" aria-label="BD Stranger Facebook Group"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M3.2 19.4c.6-3 2.8-4.7 5.8-4.7s5.2 1.7 5.8 4.7"/><circle cx="17.2" cy="9" r="2.5" fill="currentColor" stroke="none"/><path d="M15.9 14.8c2.5.2 4.3 1.8 4.9 4.6"/></svg></span><span>Facebook Group</span></a>
-    <a class="bdsSocialYT" href="https://www.youtube.com/@bdstrangerbd" target="_blank" rel="noopener noreferrer" title="BD Stranger YouTube" aria-label="BD Stranger YouTube"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8ZM10 15.2V8.8L15.5 12Z"/></svg></span><span>YouTube</span></a><a class="bdsSocialTT" href="https://www.tiktok.com/@bdstranger1234" target="_blank" rel="noopener noreferrer" title="BD Stranger TikTok" aria-label="BD Stranger TikTok"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2 1.8 3.6 3.9 3.9v3c-1.5 0-2.9-.5-3.9-1.3v6.6c0 3.5-2.5 5.8-5.7 5.8A5.6 5.6 0 0 1 5.2 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.6 2.5 1.6 0 2.7-1.2 2.7-3.1V3h3.1Z"/></svg></span><span>TikTok</span></a></nav>
+    <nav class="bdsSocial" aria-label="BD Stranger social links">
+      <a class="bdsSocialPage" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger Facebook Page" aria-label="BD Stranger Facebook Page"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.71c0-.81.23-1.36 1.39-1.36h1.48V5.85c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.31-3.61 3.71v2.05H8.18v2.8h2.42v7.2h2.9z"/></svg></span></a>
+      <a class="bdsSocialGroup" href="https://www.facebook.com/groups/bdstranger/" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger Facebook Group" aria-label="BD Stranger Facebook Group"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M3.2 19.4c.6-3 2.8-4.7 5.8-4.7s5.2 1.7 5.8 4.7"/><circle cx="17.2" cy="9" r="2.5" fill="currentColor" stroke="none"/><path d="M15.9 14.8c2.5.2 4.3 1.8 4.9 4.6"/></svg></span></a>
+    <a class="bdsSocialYT" href="https://www.youtube.com/@bdstrangerbd" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger YouTube" aria-label="BD Stranger YouTube"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8ZM10 15.2V8.8L15.5 12Z"/></svg></span></a><a class="bdsSocialTT" href="https://www.tiktok.com/@bdstranger1234" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger TikTok" aria-label="BD Stranger TikTok"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2 1.8 3.6 3.9 3.9v3c-1.5 0-2.9-.5-3.9-1.3v6.6c0 3.5-2.5 5.8-5.7 5.8A5.6 5.6 0 0 1 5.2 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.6 2.5 1.6 0 2.7-1.2 2.7-3.1V3h3.1Z"/></svg></span></a></nav>
     </div>
     <div class="landingForm">
     <div class="groupHead">Needed to start</div>
