@@ -228,6 +228,22 @@ html[data-theme="light"] a{color:#047857}
   .row>*{flex:1 1 100%}.row .ghost{flex:1}
 }
 @media(max-width:380px){.stats{grid-template-columns:1fr 1fr}.stat b{font-size:22px}}
+
+/* ===== Professional dashboard additions: live calls + charts ===== */
+.liveGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0}
+.liveCard{border-radius:20px;padding:19px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));box-shadow:0 16px 36px rgba(0,0,0,.32)}
+.liveCard.video{border-color:rgba(96,165,250,.5)} .liveCard.audio{border-color:rgba(52,211,153,.5)}
+.liveCard .big{font-size:44px;font-weight:850;letter-spacing:-.03em;color:#fff;line-height:1}
+.liveCard h4{margin:0 0 8px;font-size:15px;color:#fff}
+.liveCard .names{color:var(--mut);font-size:13.5px;line-height:1.6;word-break:break-word}
+.liveDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#34d399;margin-right:7px;box-shadow:0 0 0 4px rgba(52,211,153,.18);animation:livePulse 1.6s infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.4)}100%{box-shadow:0 0 0 9px rgba(52,211,153,0)}}
+.chartWrap{overflow-x:auto} .chartWrap svg{min-width:520px;width:100%;height:auto;display:block}
+.chartLegend{font-size:13px;color:var(--mut)} .chartLegend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 5px 0 12px}
+.kpiRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.note{color:var(--dim);font-size:12.5px}
+@media(max-width:680px){.liveCard .big{font-size:36px}.chartWrap svg{min-width:460px}}
 </style></head><body><div class="wrap">
 <div id="loginView" class="card"><div class="gateBrand"><img src="/favicon.png" alt="BD Stranger logo"><b>BD Stranger</b><span>Stranger chat Bangladesh</span></div><h1>Admin</h1>
 <p class="sub">Enter the password to open the dashboard.</p>
@@ -251,6 +267,7 @@ html[data-theme="light"] a{color:#047857}
 <button class="tab" data-tab="chats">💬 Chats</button>
 <button class="tab" data-tab="messages">✉️ Messages</button>
 <button class="tab" data-tab="sources">🌐 Traffic sources</button>
+<button class="tab" data-tab="calls">📞 Calls</button>
 <button class="tab" data-tab="reports">🚩 Reports</button>
 <button class="tab" data-tab="analytics">📊 Analytics</button>
 <button class="tab" data-tab="controls">⚙️ Controls</button>
@@ -323,9 +340,9 @@ catch(e){
 if(e.status===401||e.status===403){showGate('Session expired — please log in again.');return;}
 if(!adminData){$('loginErr').textContent='Could not reach the server — wait a few seconds and try again.';return;}
 $('filterNote').innerHTML='<p class="err">⚠️ Refresh failed ('+esc(e.message)+') — showing the last loaded data. <button class="ghost" onclick="loadAdmin(currentTab)">↻ Retry</button></p>';
-if(tab==='live'||tab==='overview')liveTimer=setInterval(()=>{if(currentTab===tab)loadAdmin(tab);},tab==='live'?5000:15000);
+if(tab==='live'||tab==='overview'||tab==='calls')liveTimer=setInterval(()=>{if(currentTab===tab)loadAdmin(tab);},tab==='overview'?15000:5000);
 return;}
-if(tab==='live'||tab==='overview')liveTimer=setInterval(()=>{if(currentTab===tab)loadAdmin(tab);},tab==='live'?5000:15000);
+if(tab==='live'||tab==='overview'||tab==='calls')liveTimer=setInterval(()=>{if(currentTab===tab)loadAdmin(tab);},tab==='overview'?15000:5000);
 render();
 /* After a card/filter click, bring the actual list into view instead of
    leaving the admin at the top with the names below the fold. */
@@ -359,17 +376,73 @@ btn('online-male','🟢♂ Online male',g.onlineMale)+btn('online-female','🟢�
 function sourceTable(a){return '<table><tr><th>Source</th><th>Visits</th><th>Users</th><th>Conversion</th><th>Share of users</th><th>Today (visit/user)</th></tr>'+
 a.sources.map(x=>'<tr><td><span class="srcbadge">'+esc(x.source)+'</span></td><td>'+x.visits+'</td><td><b>'+x.users+'</b></td><td>'+x.conversion+'%</td><td>'+x.share+'%</td><td>'+x.visitsToday+' / '+x.usersToday+'</td></tr>').join('')+'</table>'+
 '<p class="sub">Tracked from referrer + UTM from now on. Tip: share links like <b>bd-stranger.onrender.com/?utm_source=facebook</b> or <b>?utm_source=google</b> to label campaigns exactly. Older users show as Direct / Unknown.</p>';}
-function callsPanel(){const C=adminData.calls||{active:[],recent:[],total:0,accepted:0,ended:0};
-const fmt=t=>t?new Date(t).toLocaleString('en-GB'):'—';
-let h='<div class="panel"><h3>🎙️ Voice calls</h3><p>Total started <b>'+C.total+'</b> · Accepted <b>'+C.accepted+'</b> · Ended <b>'+C.ended+'</b> · Live now <b>'+C.active.length+'</b></p>';
-if(C.active.length)h+='<table><tr><th>Caller</th><th>Callee</th><th>State</th><th>Since</th></tr>'+C.active.map(c=>'<tr><td>'+esc(c.caller)+'</td><td>'+esc(c.callee)+'</td><td>'+(c.state==='ringing'?'📞 ringing':'🎙️ in call')+'</td><td>'+fmt(c.acceptedAt||c.createdAt)+'</td></tr>').join('')+'</table>';
-else h+='<p class="sub">No voice call live right now.</p>';
-if(C.recent.length)h+='<h4>Recent call events</h4>'+C.recent.slice(0,15).map(e=>'<div class="msg">🎙️ <b>'+esc(e.caller)+'</b> → <b>'+esc(e.callee)+'</b> · '+esc(e.event)+(e.durationSec?' · '+e.durationSec+'s':'')+(e.reason?' · '+esc(e.reason):'')+' <small>'+fmt(e.at)+'</small></div>').join('');
-return h+'</div>';}
+function lineChart(rows,series){
+  if(!rows||!rows.length)return '<p class="sub">Collecting data…</p>';
+  const W=640,H=220,P=34;
+  const mx=Math.max(1,...series.flatMap(sr=>rows.map(r=>r[sr.key]||0)));
+  const x=i=>P+i*(W-P*2)/Math.max(1,rows.length-1), y=v=>H-P-(v/mx)*(H-P*2);
+  let g='';
+  for(let i=0;i<=4;i++){const v=Math.round(mx*i/4),yy=y(v);
+    g+='<line x1="'+P+'" y1="'+yy+'" x2="'+(W-P)+'" y2="'+yy+'" stroke="rgba(255,255,255,.09)"/>'+
+       '<text x="'+(P-6)+'" y="'+(yy+4)+'" fill="#8fb3a2" font-size="11" text-anchor="end">'+v+'</text>';}
+  rows.forEach((r,i)=>{ if(i%2===0||rows.length<=8)
+    g+='<text x="'+x(i)+'" y="'+(H-10)+'" fill="#8fb3a2" font-size="10.5" text-anchor="middle">'+esc(String(r.date||'').slice(5))+'</text>'; });
+  series.forEach(sr=>{
+    const pts=rows.map((r,i)=>x(i)+','+y(r[sr.key]||0)).join(' ');
+    g+='<polyline points="'+pts+'" fill="none" stroke="'+sr.color+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    rows.forEach((r,i)=>{ g+='<circle cx="'+x(i)+'" cy="'+y(r[sr.key]||0)+'" r="3.2" fill="'+sr.color+'"><title>'+esc(r.date)+' · '+esc(sr.label)+': '+(r[sr.key]||0)+'</title></circle>'; });
+  });
+  const legend=series.map(sr=>'<i style="background:'+sr.color+'"></i>'+esc(sr.label)).join('');
+  return '<div class="chartWrap"><svg viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg></div><p class="chartLegend">'+legend+'</p>';
+}
+function stackedBars(rows,aKey,bKey,aLabel,bLabel){
+  if(!rows||!rows.length)return '<p class="sub">Collecting data…</p>';
+  const W=640,H=220,P=34,bw=Math.min(30,(W-P*2)/rows.length-8);
+  const mx=Math.max(1,...rows.map(r=>(r[aKey]||0)+(r[bKey]||0)));
+  const y=v=>H-P-(v/mx)*(H-P*2);
+  let g='';
+  for(let i=0;i<=4;i++){const v=Math.round(mx*i/4),yy=y(v);
+    g+='<line x1="'+P+'" y1="'+yy+'" x2="'+(W-P)+'" y2="'+yy+'" stroke="rgba(255,255,255,.09)"/>'+
+       '<text x="'+(P-6)+'" y="'+(yy+4)+'" fill="#8fb3a2" font-size="11" text-anchor="end">'+v+'</text>';}
+  rows.forEach((r,i)=>{
+    const cx=P+i*(W-P*2)/Math.max(1,rows.length-1), a=r[aKey]||0, b=r[bKey]||0;
+    g+='<rect x="'+(cx-bw/2)+'" y="'+y(a)+'" width="'+bw+'" height="'+Math.max(0,(H-P)-y(a))+'" rx="4" fill="#34d399"><title>'+esc(r.date)+' · '+esc(aLabel)+': '+a+'</title></rect>';
+    g+='<rect x="'+(cx-bw/2)+'" y="'+y(a+b)+'" width="'+bw+'" height="'+Math.max(0,y(a)-y(a+b))+'" rx="4" fill="#60a5fa"><title>'+esc(r.date)+' · '+esc(bLabel)+': '+b+'</title></rect>';
+    if(i%2===0||rows.length<=8)
+      g+='<text x="'+cx+'" y="'+(H-10)+'" fill="#8fb3a2" font-size="10.5" text-anchor="middle">'+esc(String(r.date||'').slice(5))+'</text>';
+  });
+  return '<div class="chartWrap"><svg viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg></div>'+
+    '<p class="chartLegend"><i style="background:#34d399"></i>'+esc(aLabel)+'<i style="background:#60a5fa"></i>'+esc(bLabel)+'</p>';
+}
+function liveCallCards(){
+  const C=adminData.calls||{}, L=C.live||{videoPeople:0,audioPeople:0,videoNames:[],audioNames:[],videoCalls:0,audioCalls:0,ringingVideo:0,ringingAudio:0};
+  const names=n=>n&&n.length?n.map(esc).join(', '):'Nobody right now';
+  return '<div class="liveGrid">'+
+    '<div class="liveCard video"><h4><span class="liveDot"></span>📹 On video call now</h4>'+
+    '<div class="big" id="liveVideoPeople">'+L.videoPeople+'</div><p class="sub">people · '+L.videoCalls+' video call(s)'+(L.ringingVideo?' · '+L.ringingVideo+' ringing':'')+'</p>'+
+    '<div class="names" id="liveVideoNames">'+names(L.videoNames)+'</div></div>'+
+    '<div class="liveCard audio"><h4><span class="liveDot"></span>🎙️ On audio (voice) call now</h4>'+
+    '<div class="big" id="liveAudioPeople">'+L.audioPeople+'</div><p class="sub">people · '+L.audioCalls+' audio call(s)'+(L.ringingAudio?' · '+L.ringingAudio+' ringing':'')+'</p>'+
+    '<div class="names" id="liveAudioNames">'+names(L.audioNames)+'</div></div></div>'+
+    '<p class="note">Live counts update automatically. Admin sees who is on a call and for how long — never the audio or video itself (calls are peer-to-peer).</p>';
+}
+function callsPanel(){
+  const C=adminData.calls||{active:[],recent:[],total:0,accepted:0,ended:0};
+  const fmt=t=>t?new Date(t).toLocaleString('en-GB'):'—';
+  const dur=s=>Math.floor((s||0)/60)+':'+String((s||0)%60).padStart(2,'0');
+  let h='<div class="panel"><h3>📞 Calls — live video vs audio</h3>'+liveCallCards()+
+    '<p>Total started <b>'+C.total+'</b> (📹 video <b>'+(C.videoTotal||0)+'</b>) · Accepted <b>'+C.accepted+'</b> · Media connected <b>'+(C.connectedTotal||0)+'</b> · Ended <b>'+C.ended+'</b></p>';
+  if(C.active.length)h+='<div class="tableWrap"><table><tr><th>Type</th><th>Caller</th><th>Callee</th><th>State</th><th>Duration</th><th>Since</th></tr>'+
+    C.active.map(c=>'<tr><td>'+(c.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(c.caller)+'</td><td>'+esc(c.callee)+'</td><td>'+
+      (c.state==='ringing'?'📞 ringing':(c.connected?'🟢 connected':'🟡 connecting'))+'</td><td>'+dur(c.durationSec)+'</td><td>'+fmt(c.acceptedAt||c.createdAt)+'</td></tr>').join('')+'</table></div>';
+  else h+='<p class="sub">No call live right now.</p>';
+  if(C.recent.length)h+='<h4>Recent call events</h4>'+C.recent.slice(0,15).map(e=>'<div class="msg">'+(e.kind==='video'?'📹':'🎙️')+' <b>'+esc(e.caller)+'</b> → <b>'+esc(e.callee)+'</b> · '+esc(e.event)+(e.connected?' · connected':'')+(e.durationSec?' · '+dur(e.durationSec):'')+(e.reason?' · '+esc(e.reason):'')+' <small>'+fmt(e.at)+'</small></div>').join('');
+  return h+'</div>';
+}
 function render(){if(!adminData)return;const tab=currentTab,q=($('searchBox').value||'').toLowerCase();
 const match=x=>!q||JSON.stringify(x).toLowerCase().includes(q);
 const s=adminData.stats,a=adminData.analytics,L=adminData.live;
-$('livePill').textContent='🟢 '+s.online+' online (♂ '+genderOf().onlineMale+' · ♀ '+genderOf().onlineFemale+') · ⏳ '+s.waiting+' searching';
+$('livePill').textContent='🟢 '+s.online+' online (♂ '+genderOf().onlineMale+' · ♀ '+genderOf().onlineFemale+') · ⏳ '+s.waiting+' searching · 📹 '+(((adminData.calls||{}).live||{}).videoPeople||0)+' video · 🎙️ '+(((adminData.calls||{}).live||{}).audioPeople||0)+' audio';
 const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['🟢','Online now',s.online,'users','online','Tap to see who is online'],
 ['♂','Total male',genderOf().totalMale,'users','male','Tap to see male users'],
@@ -385,13 +458,21 @@ const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['❤️','Favorite pairs',s.favoritePairs,'chats','favorite','Tap to see favorites'],
 ['⏳','Searching',s.waiting,'live','','Tap for live monitor'],
 ['📅','Active today',a.activeToday,'users','active','Tap to see active users'],
-['⛔','Banned',s.banned,'users','banned','Tap to see banned users']];
+['⛔','Banned',s.banned,'users','banned','Tap to see banned users'],
+['📹','On video call',((adminData.calls||{}).live||{}).videoPeople||0,'calls','','People in video calls now'],
+['🎙️','On audio call',((adminData.calls||{}).live||{}).audioPeople||0,'calls','','People in audio calls now']];
 $('adminStats').innerHTML=cards.map(c=>'<button class="stat" onclick="gotoView(\''+c[3]+'\',\''+c[4]+'\')"><span class="ic">'+c[0]+'</span><b>'+c[2]+'</b><span>'+c[1]+'</span><small>'+c[5]+' →</small></button>').join('');
 const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs',open:'🚩 Open reports'};
 $('filterNote').innerHTML=(viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'')+(q?'<p>🔍 Search: <b>'+esc(q)+'</b> <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>':'');
 let html='';
 if(tab==='overview'){
-html=genderPanel()+'<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+donut(a.sources,'users','Users')+
+html='<div class="panel"><h3>🔴 Live calls right now</h3>'+liveCallCards()+'</div>'+genderPanel()+
+'<div class="grid"><div class="panel"><h3>📈 Visitors, new &amp; active users — last 14 days</h3>'+
+lineChart(a.series14||[],[{key:'visits',label:'Visits',color:'#f59e0b'},{key:'newUsers',label:'New users',color:'#34d399'},{key:'activeUsers',label:'Active users',color:'#60a5fa'}])+'</div>'+
+'<div class="panel"><h3>📞 Calls per day — audio vs video</h3>'+
+stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls')+
+'<p class="note">From saved call events (latest '+((a.summary||{}).callEventsSaved||0)+' events). Older call history is still collecting.</p></div></div>'+
+'<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+donut(a.sources,'users','Users')+
 '<p><button class="ghost ok" onclick="gotoView(\'sources\',\'\')">Full traffic analysis →</button></p></div>'+
 '<div class="panel"><h3>🔴 Live now</h3><p>🟢 Online: <b>'+s.online+'</b> · ⏳ Searching: <b>'+s.waiting+'</b> · 💬 Active chats: <b>'+L.activeChats.length+'</b></p>'+
 (L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Chatting with</th></tr>'+L.onlineUsers.slice(0,8).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online right now.</p>')+
@@ -406,6 +487,15 @@ html=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is sayin
 (L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+L.onlineUsers.filter(match).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.isGuest?' <span class="srcbadge">guest</span>':' <span class="srcbadge">account</span>')+(u.banned?' ⛔':'')+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online.</p>')+
 '<h3>💬 Active chats ('+L.activeChats.length+')</h3>'+(L.activeChats.length?'<table><tr><th>Chatting</th><th>Msgs</th><th>Last message</th><th></th></tr>'+L.activeChats.filter(match).map(c=>'<tr><td>'+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+esc(c.lastMessage)+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>':'<p class="sub">No active chats.</p>')+
 callsPanel()+'<h3>✉️ Recent messages</h3>'+L.recentMessages.filter(match).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('');}
+else if(tab==='calls'){
+const C=adminData.calls||{active:[],recent:[]};
+html='<h3 id="listTitle">📞 Calls</h3><p class="sub">Auto-refresh every 5 seconds. Counts and names only — call audio/video never reaches the server.</p>'+
+callsPanel()+
+'<div class="panel"><h3>📞 Calls per day — audio vs video (14 days)</h3>'+stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls')+
+'<p class="note">From saved call events (latest '+((a.summary||{}).callEventsSaved||0)+' events); call history is still collecting.</p></div>'+
+'<div class="panel"><h3>🗂️ Call event log (latest '+Math.min(50,(C.recent||[]).length)+')</h3>'+
+((C.recent||[]).length?'<div class="tableWrap"><table><tr><th>When</th><th>Type</th><th>Caller</th><th>Callee</th><th>Event</th><th>Connected</th><th>Duration</th><th>Reason</th></tr>'+
+C.recent.map(e=>'<tr><td>'+new Date(e.at).toLocaleString('en-GB')+'</td><td>'+(e.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(e.caller)+'</td><td>'+esc(e.callee)+'</td><td>'+esc(e.event)+'</td><td>'+(e.connected?'✅':'—')+'</td><td>'+(e.durationSec?Math.floor(e.durationSec/60)+':'+String(e.durationSec%60).padStart(2,'0'):'—')+'</td><td>'+esc(e.reason||'')+'</td></tr>').join('')+'</table></div>':'<p class="sub">No call events yet — data is collecting.</p>')+'</div>';}
 else if(tab==='chats'){let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);
 html='<h3 id="listTitle">💬 Chats ('+rows.length+')</h3>'+(rows.length?'<table><tr><th>Chatting</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
 rows.map(c=>'<tr><td>'+(c.favorite?'❤️ ':'')+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+(c.active?' 🟢':'')+'</td><td>'+c.messageCount+'</td><td>'+
@@ -435,7 +525,15 @@ html='<div class="stats">'+[['🔁 Retention D1',a.retention.d1+'%'],['🔁 Rete
 ['💬 Avg msgs/chat',a.avgChatMessages],['⏱️ Avg chat',a.avgChatDurationMin+' min'],['⏭️ Next rate',a.nextRate+'%'],
 ['❤️ Favorite rate',a.favoriteRate+'%'],['🤝 Human matches',a.matchCount],['🤖 Host chats',a.hostChats]]
 .map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('')+'</div>'+
-'<div class="grid"><div class="panel"><h3>📈 New users — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.newUsers})),'label','v')+'</div>'+
+'<div class="panel"><h3>🧭 Today vs last 7 days</h3><div class="tableWrap"><table><tr><th></th><th>Today</th><th>Last 7 days</th></tr>'+
+[['New users','newUsers'],['Visits','visits'],['Chats started','chats'],['Messages','messages'],['Calls','calls'],['📹 Video calls','videoCalls'],['🎙️ Audio calls','audioCalls'],['Call minutes','callMinutes']]
+.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+(((a.summary||{}).today||{})[r[1]]||0)+'</b></td><td><b>'+(((a.summary||{}).week||{})[r[1]]||0)+'</b></td></tr>').join('')+
+'</table></div><p class="note">Peak message hour: <b>'+a.peakHour+':00</b> (Dhaka) · Avg call duration: <b>'+(((a.summary||{}).callAvgDurationSec)||0)+'s</b> · Retention D1 <b>'+a.retention.d1+'%</b> (cohort '+a.retention.d1Cohort+') · D7 <b>'+a.retention.d7+'%</b> (cohort '+a.retention.d7Cohort+')</p></div>'+
+'<div class="grid"><div class="panel"><h3>📈 Visitors, new &amp; active — 14 days</h3>'+lineChart(a.series14||[],[{key:'visits',label:'Visits',color:'#f59e0b'},{key:'newUsers',label:'New users',color:'#34d399'},{key:'activeUsers',label:'Active users',color:'#60a5fa'}])+'</div>'+
+'<div class="panel"><h3>💬 Chats &amp; messages — 14 days</h3>'+lineChart(a.series14||[],[{key:'chats',label:'Chats started',color:'#a78bfa'},{key:'messages',label:'Messages',color:'#f472b6'}])+'</div>'+
+'<div class="panel"><h3>📞 Calls per day — audio vs video</h3>'+stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls')+'<p class="note">From saved call events (latest '+((a.summary||{}).callEventsSaved||0)+'); still collecting.</p></div>'+
+'<div class="panel"><h3>⏱️ Call minutes per day</h3>'+lineChart(a.series14||[],[{key:'callMinutes',label:'Call minutes',color:'#22d3ee'}])+'</div>'+
+'<div class="panel"><h3>📈 New users — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.newUsers})),'label','v')+'</div>'+
 '<div class="panel"><h3>💬 Messages — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.messages})),'label','v')+'</div>'+
 '<div class="panel"><h3>👥 Active users — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.activeUsers})),'label','v')+'</div>'+
 '<div class="panel"><h3>🌐 Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+

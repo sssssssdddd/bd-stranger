@@ -933,6 +933,25 @@ html[data-theme="light"] #partnerVoiceStatus.ps-off::before{background:#dc2626}
   .foot{padding:4px 18px 16px;font-size:11.5px}
 }
 </style>
+
+<style>
+/* ===== Video call v1 (local build) ===== */
+#videoCallBtn{grid-row:2;grid-column:4;justify-self:center;align-self:center;width:42px;height:42px;flex:none;display:grid;place-items:center;background:rgba(43,217,143,.14);border:1px solid rgba(43,217,143,.55);border-radius:14px;cursor:pointer;padding:0;font-size:19px;line-height:1}
+#videoCallBtn.hidden{display:none!important}
+html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
+#callBar button.hidden{display:none!important}
+#callCam,#callUpgrade{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(167,243,208,.4)}
+#callBlock,#callReport{background:rgba(225,29,72,.18);color:#fda4af;border:1px solid rgba(253,164,175,.45)}
+#callVoiceFallback{background:#10b981;color:#fff}
+#videoStage{display:none;position:relative;margin:10px 12px 0;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:52dvh}
+#videoStage.open{display:block}
+#remoteVideo{width:100%;height:100%;object-fit:cover;display:block;background:#111}
+#localVideo{position:absolute;right:10px;bottom:10px;width:26%;max-width:130px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.75);background:#222;transform:scaleX(-1)}
+#remoteCamOff{position:absolute;inset:0;display:none;place-items:center;color:#e5e7eb;font-weight:800;font-size:16px;background:#1f2937;text-align:center;padding:16px}
+#remoteCamOff.open{display:grid}
+#videoWarn{position:absolute;left:10px;top:10px;max-width:75%;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;font-weight:700;border-radius:10px;padding:6px 9px;line-height:1.35}
+@media (max-width:600px){#videoStage{margin:8px 4px 0;max-height:46dvh}#callBar button{padding:9px 12px;font-size:13px}}
+</style>
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -946,6 +965,7 @@ html[data-theme="light"] #partnerVoiceStatus.ps-off::before{background:#dc2626}
     <button id="menuTheme">☀️ Light mode</button>
     <button id="menuSound">🔊 Sound: On</button>
     <button id="menuVoice">🎙️ Voice call: Off</button>
+    <button id="menuVideo">📹 Video call: Off</button>
     <div class="sep" id="menuSep2"></div>
     <button id="menuUnpair">Unpair</button>
     <button id="menuBlock">🚫 Block</button>
@@ -1007,6 +1027,12 @@ html[data-theme="light"] #partnerVoiceStatus.ps-off::before{background:#dc2626}
       <button type="button" class="choice" data-v="on">Yes — voice call</button>
     </div>
     <p class="sub voiceHint">The call button appears only if <b>both</b> of you choose Yes. You can change this anytime in the chat.</p>
+    <label>Video call</label>
+    <div class="row" id="videoRow">
+      <button type="button" class="choice on" data-v="off">No — no video</button>
+      <button type="button" class="choice" data-v="on">Yes — video call</button>
+    </div>
+    <p class="sub voiceHint">📹 18+ only. The video button appears only if <b>both</b> of you choose Yes. Camera opens only when a video call is accepted. ⚠️ The other person can record or screenshot — turn your camera on only if you understand that.</p>
     <button class="main" id="guestBtn">Start chatting as guest <span aria-hidden="true">→</span></button>
     <p class="err" id="authErr"></p>
     <button type="button" class="loginBtn" id="loginToggle">Login / Register</button>
@@ -1036,6 +1062,7 @@ html[data-theme="light"] #partnerVoiceStatus.ps-off::before{background:#dc2626}
     <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
     <button class="ghost hidden" id="callBtn" title="Voice call">🎙️ Call</button>
     <button class="ghost" id="voiceTopBtn" title="Voice call on/off">🔇 Call: Off</button>
+    <button type="button" id="videoCallBtn" class="hidden" title="Video call" aria-label="Video call">📹</button>
     <button type="button" id="partnerVoiceStatus" title="Stranger call: Off" aria-label="Stranger call: Off">Stranger call: Off</button>
   </div>
   <div id="callBar" role="status" aria-live="polite">
@@ -1043,7 +1070,18 @@ html[data-theme="light"] #partnerVoiceStatus.ps-off::before{background:#dc2626}
       <button id="callAccept" class="hidden">✅ Accept</button>
       <button id="callDecline" class="hidden">✕ Decline</button>
       <button id="callMute" class="hidden">🎙️ Mute</button>
+      <button id="callCam" class="hidden">📷 Camera off</button>
+      <button id="callUpgrade" class="hidden">📹 Video</button>
+      <button id="callBlock" class="hidden">🚫 Block</button>
+      <button id="callReport" class="hidden">🚩 Report</button>
+      <button id="callVoiceFallback" class="hidden">🎙️ Try voice call</button>
       <button id="callEnd" class="hidden">📴 End call</button>
+    </div>
+    <div id="videoStage">
+      <video id="remoteVideo" autoplay playsinline muted></video><!-- audio via #remoteAudio only -->
+      <div id="remoteCamOff">📷 Stranger's camera is off<br><small>Voice call is still on</small></div>
+      <video id="localVideo" autoplay playsinline muted></video>
+      <div id="videoWarn">18+ · ⚠️ The other person can record this. Camera off anytime — voice keeps going.</div>
     </div>
     <audio id="remoteAudio" autoplay playsinline></audio>
     <p class="sub" id="commonInfo"></p>
@@ -1082,6 +1120,12 @@ html[data-theme="light"] #partnerVoiceStatus.ps-off::before{background:#dc2626}
         <button type="button" class="choice" data-v="off">🔇 No</button>
       </div>
       <p class="sub" style="text-align:left;font-size:13px">If No, nobody can call you. The call button shows only when both of you choose Yes.</p>
+      <label>📹 Video call with strangers?</label>
+      <div class="row" id="videoRow2">
+        <button type="button" class="choice" data-v="on">📹 Yes</button>
+        <button type="button" class="choice" data-v="off">🚫 No</button>
+      </div>
+      <p class="sub" style="text-align:left;font-size:13px">18+ only. Video shows only when both choose Yes, and resets to No every time the page reloads. The other person can record — understand that before choosing Yes.</p>
       <button class="main" id="saveProfile">Save</button>
     </div>
     <div id="passwordPanel" class="hidden">
@@ -1149,6 +1193,7 @@ let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
 let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
 let voiceChoice = 'off', voiceChoice2 = 'off', voiceTouched = false; // opening page always defaults to No
+let videoChoice = 'off', videoChoice2 = 'off', videoTouched = false; // video: No default, resets on every reload
 let mood = '', mood2 = '', replyTo = null;
 const MOODS = ['😊 Happy','😌 Chill','🤪 Fun','😴 Sleepy','💭 Deep talk','🎮 Gaming','☕ Adda','🎵 Music mood'];
 function renderMoods(){
@@ -1171,6 +1216,9 @@ pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
 pickRow('voiceRow', v => { voiceChoice = v; voiceTouched = true; syncVoiceTopBtn(); });
 pickRow('voiceRow2', v => voiceChoice2 = v);
+pickRow('videoRow', v => { videoChoice = v; videoTouched = true; });
+pickRow('videoRow2', v => videoChoice2 = v);
+document.querySelectorAll('#videoRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice));
 document.querySelectorAll('#voiceRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice));
 function syncVoiceTopBtn(){
   const on = me ? !!me.voiceCall : voiceChoice === 'on';
@@ -1294,6 +1342,7 @@ $('authBtn').onclick = async () => {
     Object.assign(payload, { gender, lookingFor,
       interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
     if (voiceTouched) payload.voiceCall = voiceChoice === 'on'; // untouched = keep saved account choice
+    payload.videoCall = videoChoice === 'on'; // video never carries over a reload
     const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
@@ -1302,7 +1351,7 @@ $('authBtn').onclick = async () => {
 $('loginToggle').onclick = () => { const f=$('loginForm'); f.classList.toggle('hidden'); if(!f.classList.contains('hidden')) setTimeout(()=>$('username').focus(),50); };
 $('guestBtn').onclick = async () => {
   try {
-    const d = await api('/api/guest', { gender, lookingFor, voiceCall: voiceChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
+    const d = await api('/api/guest', { gender, lookingFor, voiceCall: voiceChoice === 'on', videoCall: videoChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
     token = d.token; localStorage.setItem('bds_token', token); me = d.me;
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
@@ -1374,6 +1423,8 @@ function refreshMenu(){
   $('menuReport').style.display = human ? '' : 'none';
   $('menuSep2').style.display = human ? '' : 'none';
   $('menuVoice').style.display = inChat ? '' : 'none';
+  $('menuVideo').style.display = inChat ? '' : 'none';
+  $('menuVideo').textContent = (me && me.videoCall) ? '📹 Video call: On (tap to turn off)' : '🚫 Video call: Off (tap to turn on)';
   $('menuVoice').textContent = (me && me.voiceCall) ? '🎙️ Voice call: On (tap to turn off)' : '🔇 Voice call: Off (tap to turn on)';
   $('menuLogout').style.display = token ? '' : 'none';
   $('menuSep3').style.display = token ? '' : 'none';
@@ -1399,6 +1450,20 @@ $('menuVoice').onclick = async () => {
     if (!me.voiceCall) endVoiceCall('ended'); // OFF = nobody can call, live call ends
     syncVoiceTopBtn();
     alert(me.voiceCall ? '🎙️ Voice call ON — the Call button shows when your stranger also chose Yes.' : '🔇 Voice call OFF — nobody can call you now.');
+    poll();
+  } catch(e) { alert('⚠️ ' + e.message); }
+};
+$('menuVideo').onclick = async () => {
+  closeMenu();
+  if (!me) return;
+  const next = !me.videoCall;
+  try {
+    const d = await api('/api/profile', { videoCall: next });
+    me = d.me;
+    videoChoice2 = me.videoCall ? 'on' : 'off';
+    document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice2));
+    if (!me.videoCall && typeof vcSetCam === 'function') vcSetCam(false); // camera off, call keeps going as voice
+    alert(me.videoCall ? '📹 Video call ON — the video button shows when your stranger also chose Yes. 18+ only; the other person can record.' : '🚫 Video call OFF — nobody can video call you now.');
     poll();
   } catch(e) { alert('⚠️ ' + e.message); }
 };
@@ -1522,6 +1587,15 @@ function enterChat() {
   gender2 = me.gender; lookingFor2 = me.lookingFor;
   voiceChoice2 = me.voiceCall ? 'on' : 'off';
   document.querySelectorAll('#voiceRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === voiceChoice2));
+  videoChoice2 = me.videoCall ? 'on' : 'off';
+  document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === videoChoice2));
+  let videoResetNeeded = false;
+  if (!videoTouched && me.videoCall) {
+    // Reload rule: video always starts at No, even for saved accounts.
+    videoResetNeeded = true;
+    me.videoCall = false; videoChoice2 = 'off';
+    document.querySelectorAll('#videoRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === 'off'));
+  }
   mood2 = me.mood || ''; $('bioInput2').value = me.bio || ''; renderMoods();
   selectedHobbies2 = new Set(me.interests || []);
   customHobbies2 = (me.interests || []).filter(i => !HOBBIES.map(hobbyName).includes(i)).slice(0,2);
@@ -1535,11 +1609,13 @@ function enterChat() {
   (function schedulePoll(){ pollTimer = setTimeout(async () => { await poll(); schedulePoll(); },
     rtConnected ? (document.hidden ? 30000 : 15000) : (document.hidden ? 8000 : 2000)); })();
   startRealtime();
-  startChat();
+  if (videoResetNeeded) {
+    api('/api/profile', { videoCall: false }).then(d => { me = d.me; }).catch(() => {}).finally(() => startChat());
+  } else startChat();
 }
 $('saveProfile').onclick = async () => {
   try {
-    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: voiceChoice2 === 'on',
+    const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: voiceChoice2 === 'on', videoCall: videoChoice2 === 'on',
       interests: [...selectedHobbies2], mood: mood2, bio: $('bioInput2').value.trim() });
     me = d.me; alert('Saved ✅');
   } catch(e) { alert('⚠️ ' + e.message); }
@@ -1911,61 +1987,214 @@ function renderEmojiGrid(){
 $('emojiBtn').onclick = () => { $('emojiPanel').classList.toggle('open'); };
 
 
-// ---------- Voice call (WebRTC audio only, peer-to-peer) ----------
-// Audio flows directly between the two browsers; the server only relays
-// tiny signaling JSON. The Call button shows only when BOTH users turned
-// voice ON (signup/profile choice) — enforced again on the server.
+// ---------- Voice + video call (WebRTC peer-to-peer) ----------
+// Media flows directly between the two browsers; the server only relays
+// tiny signaling JSON (admin sees call events, never audio/video).
+// Voice button: both Voice Yes. Video button: both Video Yes + human.
+// AI host: never. Camera permission is asked only when a video call is
+// started/accepted (or a video upgrade is accepted) — never on page load.
+// Camera deny / connect fail falls back to voice instead of crashing.
 const vc = { state:'idle', callId:null, chatId:null, pc:null, stream:null,
-  seq:0, pollT:null, ringT:null, timerT:null, muted:false, connectedAt:0, pendingIce:[], role:null };
+  seq:0, pollT:null, ringT:null, timerT:null, muted:false, connectedAt:0, pendingIce:[],
+  role:null, kind:'voice', camOn:false, remoteCamOn:false, remoteSeen:false, upgrade:'none',
+  upgradeT:null, connectT:null, fallbackTried:false, fallbackAt:0, reportedConnected:false, makingOffer:false, statusUntil:0 };
+window.__bdsVc = vc; // local test/debug handle (state only, no media access added)
+const VC_BUTTONS = ['callAccept','callDecline','callMute','callCam','callUpgrade','callBlock','callReport','callVoiceFallback','callEnd'];
+function vcToast(msg){
+  const toasts = $('toasts'); if (!toasts) { alert(msg); return; }
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+  d.onclick = () => d.remove(); toasts.appendChild(d); setTimeout(() => d.remove(), 6000);
+}
 function vcBar(status, buttons){
   $('callStatus').textContent = status;
   $('callBar').classList.add('open');
-  ['callAccept','callDecline','callMute','callEnd'].forEach(id =>
-    $(id).classList.toggle('hidden', !buttons.includes(id)));
+  VC_BUTTONS.forEach(id => $(id).classList.toggle('hidden', !buttons.includes(id)));
 }
 function vcHideBar(){ $('callBar').classList.remove('open'); }
-function vcTeardown(statusText){
+function vcLocalVideoTrack(){ return vc.stream ? (vc.stream.getVideoTracks()[0] || null) : null; }
+function vcBothVideo(){ return !!(currentChat && !currentChat.isHost && currentChat.videoCall && currentChat.videoCall.enabled); }
+function vcBothVoice(){ return !!(currentChat && !currentChat.isHost && currentChat.voiceCall && currentChat.voiceCall.enabled); }
+function vcCallButtons(){
+  const b = ['callMute'];
+  if (vcLocalVideoTrack()) b.push('callCam');
+  else if ((vc.state === 'connected' || vc.state === 'connecting') && vcBothVideo() && vc.upgrade === 'none') b.push('callUpgrade');
+  b.push('callBlock','callReport','callEnd');
+  return b;
+}
+function vcSyncCamBtn(){
+  $('callCam').textContent = vc.camOn ? '📷 Camera off' : '📹 Camera on';
+}
+function vcSyncStage(){
+  const show = vc.state !== 'idle' && (vc.kind === 'video' || !!vcLocalVideoTrack() || vc.remoteCamOn);
+  $('videoStage').classList.toggle('open', show);
+  $('remoteCamOff').classList.toggle('open', show && vc.remoteSeen && !vc.remoteCamOn);
+  vcSyncCamBtn();
+}
+function vcTimerLabel(){
+  const s = Math.floor((Date.now()-vc.connectedAt)/1000);
+  return (vc.kind === 'video' ? '📹 Video call · ' : '🎙️ Voice call · ') +
+    Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+function vcRefreshBar(){
+  if (vc.state === 'idle' || vc.upgrade === 'in') return;
+  if (vc.state === 'connected') vcBar(vcTimerLabel(), vcCallButtons());
+  else if (vc.state === 'connecting') vcBar(vc.kind === 'video' ? 'Connecting video…' : 'Connecting voice…', vcCallButtons());
+  vcSyncStage();
+}
+function vcTeardown(statusText, opts){
+  opts = opts || {};
   clearInterval(vc.pollT); clearInterval(vc.ringT); clearInterval(vc.timerT);
-  vc.pollT = vc.ringT = vc.timerT = null;
+  clearTimeout(vc.upgradeT); clearTimeout(vc.connectT);
+  vc.pollT = vc.ringT = vc.timerT = vc.upgradeT = vc.connectT = null;
   try{ vc.pc && vc.pc.close(); }catch(e){}
   try{ vc.stream && vc.stream.getTracks().forEach(t => t.stop()); }catch(e){}
   $('remoteAudio').srcObject = null;
+  $('remoteVideo').srcObject = null; $('localVideo').srcObject = null;
   Object.assign(vc, { state:'idle', callId:null, chatId:null, pc:null, stream:null,
-    seq:0, muted:false, connectedAt:0, pendingIce:[], role:null });
+    seq:0, muted:false, connectedAt:0, pendingIce:[], role:null, kind:'voice',
+    camOn:false, remoteCamOn:false, remoteSeen:false, upgrade:'none', fallbackTried:false, fallbackAt:0,
+    reportedConnected:false, makingOffer:false });
   $('callMute').textContent = '🎙️ Mute'; $('callMute').classList.remove('muted');
-  if (statusText) { vcBar(statusText, []); setTimeout(() => { if (vc.state==='idle') vcHideBar(); }, 3500); }
-  else vcHideBar();
+  vcSyncStage();
+  if (statusText) {
+    vc.statusUntil = Date.now() + (opts.voiceFallback ? 10000 : 3500);
+    vcBar(statusText, opts.voiceFallback ? ['callVoiceFallback'] : []);
+    setTimeout(() => { if (vc.state==='idle') vcHideBar(); }, opts.voiceFallback ? 10000 : 3500);
+  } else vcHideBar();
   if (currentChat) syncCallUI(currentChat);
 }
-async function vcMic(){
+const VC_VIDEO_CONSTRAINTS = { width:{ ideal:640, max:640 }, height:{ ideal:360, max:360 },
+  frameRate:{ ideal:24, max:30 }, facingMode:'user' }; // 240p/360p default: low data
+async function vcMedia(wantVideo){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
-    throw new Error('Voice call is not supported in this browser.');
-  return navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true }, video:false });
+    throw new Error('Call is not supported in this browser.');
+  const audio = { echoCancellation:true, noiseSuppression:true };
+  if (!wantVideo)
+    return { stream: await navigator.mediaDevices.getUserMedia({ audio, video:false }), hasVideo:false, camDenied:false };
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio, video:VC_VIDEO_CONSTRAINTS });
+    return { stream, hasVideo: stream.getVideoTracks().length > 0, camDenied:false };
+  } catch(e) {
+    // Camera denied/missing must not kill the call: voice fallback.
+    const stream = await navigator.mediaDevices.getUserMedia({ audio, video:false });
+    return { stream, hasVideo:false, camDenied:true, camError:e };
+  }
+}
+async function vcAddCamera(){
+  // Returns true when a live local video track is attached to the peer.
+  const existing = vcLocalVideoTrack();
+  if (existing) { existing.enabled = true; vc.camOn = true; vcSyncStage(); return true; }
+  try {
+    const cam = await navigator.mediaDevices.getUserMedia({ audio:false, video:VC_VIDEO_CONSTRAINTS });
+    const track = cam.getVideoTracks()[0];
+    if (!track) return false;
+    if (!vc.stream) vc.stream = new MediaStream();
+    vc.stream.addTrack(track);
+    if (vc.pc) vc.pc.addTrack(track, vc.stream);
+    vc.camOn = true;
+    $('localVideo').srcObject = vc.stream;
+    vcSyncStage();
+    return true;
+  } catch(e) { return false; }
+}
+function vcSetCam(on){
+  const track = vcLocalVideoTrack();
+  if (!on) {
+    if (track) track.enabled = false;
+    if (vc.camOn && vc.state !== 'idle') vcSignal('video-off', { off:true }).catch(()=>{});
+    vc.camOn = false; vcSyncStage(); vcRefreshBar();
+    return;
+  }
+  if (track) {
+    track.enabled = true; vc.camOn = true;
+    if (vc.state !== 'idle') vcSignal('video-on', { on:true }).catch(()=>{});
+    vcSyncStage(); vcRefreshBar();
+  } else if (vc.state !== 'idle') requestVideoUpgrade();
 }
 function vcPeer(){
   const pc = new RTCPeerConnection({ iceServers:[
     { urls:'stun:stun.l.google.com:19302' }, { urls:'stun:stun1.l.google.com:19302' } ] });
   vc.stream.getTracks().forEach(t => pc.addTrack(t, vc.stream));
-  pc.ontrack = e => { $('remoteAudio').srcObject = e.streams[0]; };
+  // No video track yet (voice call): offerToReceiveVideo in the offer
+  // still lets partner video arrive; a later upgrade addTrack()s and
+  // renegotiates, which creates the video m-line then.
+  pc.ontrack = e => {
+    const stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+    if (e.track.kind === 'video') {
+      $('remoteVideo').srcObject = stream;
+      vc.remoteSeen = true;
+      vc.remoteCamOn = !e.track.muted;
+      e.track.onmute = () => { vc.remoteCamOn = false; vcSyncStage(); };
+      e.track.onunmute = () => { vc.remoteCamOn = true; vcSyncStage(); };
+      e.track.onended = () => { vc.remoteCamOn = false; vcSyncStage(); };
+    } else {
+      $('remoteAudio').srcObject = stream;
+    }
+    vcSyncStage();
+  };
   pc.onicecandidate = e => {
     if (e.candidate) api('/api/call/signal', { chatId:vc.chatId, callId:vc.callId,
       type:'ice', data:e.candidate.toJSON ? e.candidate.toJSON() : e.candidate }).catch(()=>{});
   };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'connected') {
+      const wasConnected = vc.state === 'connected';
       vc.state = 'connected'; vc.connectedAt = vc.connectedAt || Date.now();
+      clearTimeout(vc.connectT); vc.connectT = null;
+      if (!vc.reportedConnected) {
+        vc.reportedConnected = true;
+        vcSignal('connected', { video: !!(vcLocalVideoTrack() && vc.camOn) }).catch(()=>{});
+      }
+      if (vc.upgrade === 'negotiating') vc.upgrade = 'none';
       clearInterval(vc.timerT);
-      vc.timerT = setInterval(() => {
-        const s = Math.floor((Date.now()-vc.connectedAt)/1000);
-        vcBar('🎙️ Voice call · ' + Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'), ['callMute','callEnd']);
-      }, 500);
-    } else if (['failed','closed'].includes(pc.connectionState) && vc.state !== 'idle') {
+      vc.timerT = setInterval(vcRefreshBar, 500);
+      vcRefreshBar();
+      if (!wasConnected) vcSyncStage();
+    } else if (pc.connectionState === 'failed' && vc.state !== 'idle') {
+      vcHandleConnectFail();
+    } else if (pc.connectionState === 'closed' && vc.state !== 'idle') {
       endVoiceCall('disconnected');
-    } else if (pc.connectionState === 'disconnected' && vc.state === 'connected') {
-      vcBar('Reconnecting…', ['callMute','callEnd']);
+    } else if (pc.connectionState === 'disconnected' && vc.state === 'connected' && vc.upgrade !== 'in') {
+      vcBar('Reconnecting…', vcCallButtons());
     }
   };
   return pc;
+}
+function vcArmConnectTimeout(){
+  clearTimeout(vc.connectT);
+  vc.connectT = setTimeout(() => {
+    if (vc.state === 'connecting') vcHandleConnectFail();
+  }, 25000);
+}
+async function vcHandleConnectFail(){
+  if (vc.state === 'idle') return;
+  // Both sides time out / ICE-fail around the same moment; give the
+  // voice-only ICE restart a grace window before declaring final fail.
+  if (vc.fallbackTried && Date.now() - vc.fallbackAt < 15000) return;
+  const hadVideo = vc.kind === 'video' || !!vcLocalVideoTrack();
+  if (hadVideo && !vc.fallbackTried && vc.pc) {
+    // First failure with video: drop video, ICE-restart as voice-only.
+    vc.fallbackTried = true; vc.fallbackAt = Date.now();
+    const track = vcLocalVideoTrack();
+    if (track) track.enabled = false;
+    vc.camOn = false; vc.kind = 'voice'; vc.remoteCamOn = false;
+    vc.state = 'connecting';
+    vcBar('Video connect হলো না — voice-এ try হচ্ছে…', vcCallButtons());
+    vcToast('Video connection failed. Trying voice only…');
+    vcSyncStage(); vcArmConnectTimeout();
+    try {
+      if (vc.role === 'caller') await vcMakeOffer(true);
+      else await vcSignal('ice-restart', { restart:true });
+    } catch(e) { vcFinalFail(); }
+    return;
+  }
+  vcFinalFail();
+}
+function vcFinalFail(){
+  const { chatId, callId } = vc;
+  const offerVoice = vcBothVoice();
+  vcTeardown('Connection হলো না — voice call try করো', { voiceFallback: offerVoice });
+  if (chatId) api('/api/call/end', { chatId, callId, reason:'disconnected' }).catch(()=>{});
 }
 async function vcSignal(type, data){
   await api('/api/call/signal', { chatId:vc.chatId, callId:vc.callId, type, data });
@@ -1977,12 +2206,17 @@ async function vcFlushIce(){
   const q = vc.pendingIce.splice(0);
   for (const c of q) { try{ await vc.pc.addIceCandidate(c); }catch(e){} }
 }
-async function vcMakeOffer(){
-  vc.pc = vcPeer();
-  const offer = await vc.pc.createOffer({ offerToReceiveAudio:true });
-  await vc.pc.setLocalDescription(offer);
-  await vcSignal('offer', vc.pc.localDescription);
-  vcBar('Connecting voice…', ['callMute','callEnd']);
+async function vcMakeOffer(iceRestart){
+  if (!vc.pc) vc.pc = vcPeer();
+  if (vc.makingOffer) return;
+  vc.makingOffer = true;
+  try {
+    const offer = await vc.pc.createOffer({ offerToReceiveAudio:true, offerToReceiveVideo:true, iceRestart:!!iceRestart });
+    await vc.pc.setLocalDescription(offer);
+    await vcSignal('offer', vc.pc.localDescription);
+  } finally { vc.makingOffer = false; }
+  if (vc.state !== 'connected') { vc.state = 'connecting'; vcArmConnectTimeout(); }
+  vcRefreshBar();
 }
 async function vcHandleSignal(sg){
   if (sg.type === 'offer' && vc.role === 'callee') {
@@ -1991,12 +2225,54 @@ async function vcHandleSignal(sg){
     const answer = await vc.pc.createAnswer();
     await vc.pc.setLocalDescription(answer);
     await vcSignal('answer', vc.pc.localDescription);
-    vcBar('Connecting voice…', ['callMute','callEnd']);
+    if (vc.state !== 'connected') { vc.state = 'connecting'; vcArmConnectTimeout(); }
+    if (vc.upgrade === 'negotiating') vc.upgrade = 'none';
+    vcRefreshBar();
   } else if (sg.type === 'answer' && vc.role === 'caller' && vc.pc) {
     await vc.pc.setRemoteDescription(sg.data); await vcFlushIce();
+    if (vc.upgrade === 'negotiating') vc.upgrade = 'none';
+    vcRefreshBar();
   } else if (sg.type === 'ice' && vc.pc) {
     if (vc.pc.remoteDescription) await vcApplyIce(sg.data); else vc.pendingIce.push(sg.data);
   } else if (sg.type === 'ice') vc.pendingIce.push(sg.data);
+  else if (sg.type === 'video-request') {
+    if (vc.state === 'idle' || vc.upgrade !== 'none') return;
+    vc.upgrade = 'in';
+    vcBar('📹 Stranger wants to turn on video. 18+ · they can record. Accept?', ['callAccept','callDecline','callEnd']);
+    playMsgSound(); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
+    clearTimeout(vc.upgradeT);
+    vc.upgradeT = setTimeout(() => { if (vc.upgrade === 'in') declineVideoUpgrade('timeout'); }, 30000);
+  } else if (sg.type === 'video-accept') {
+    // I requested; partner accepted + camera on. Now my camera, then the
+    // original caller sends the renegotiation offer (server rule).
+    if (vc.upgrade !== 'out') return;
+    vc.upgrade = 'negotiating'; vc.kind = 'video';
+    const ok = await vcAddCamera();
+    if (!ok) {
+      vc.upgrade = 'none'; vc.kind = 'voice';
+      vcSignal('video-decline', { reason:'camera-denied' }).catch(()=>{});
+      vcToast('Camera permission denied — voice call continues.');
+      vcRefreshBar(); return;
+    }
+    await vcSignal('video-ready', { ready:true }).catch(()=>{});
+    if (vc.role === 'caller') await vcMakeOffer(false).catch(()=>{});
+    vcRefreshBar();
+  } else if (sg.type === 'video-ready') {
+    if (vc.role === 'caller' && vc.pc) await vcMakeOffer(false).catch(()=>{});
+  } else if (sg.type === 'video-decline') {
+    const wasNegotiating = vc.upgrade === 'negotiating';
+    vc.upgrade = 'none'; clearTimeout(vc.upgradeT);
+    if (wasNegotiating && vcLocalVideoTrack()) { vcLocalVideoTrack().enabled = false; vc.camOn = false; vc.kind = 'voice'; }
+    vcToast('Video declined — voice call continues.');
+    vcSyncStage(); vcRefreshBar();
+  } else if (sg.type === 'video-off') {
+    vc.remoteCamOn = false; vcSyncStage();
+  } else if (sg.type === 'video-on') {
+    vc.remoteCamOn = true; vcSyncStage();
+  } else if (sg.type === 'ice-restart') {
+    if (vc.role === 'caller' && vc.pc) await vcMakeOffer(true).catch(()=>{});
+  }
+  // 'connected' is for the server/admin event only; nothing to do here.
 }
 function vcStartPoll(){
   clearInterval(vc.pollT);
@@ -2012,48 +2288,119 @@ function vcStartPoll(){
         vcTeardown(r === 'declined' ? 'Call declined' : r === 'missed' ? 'No answer'
           : r === 'cancelled' ? 'Call cancelled' : 'Call ended');
       } else if (d.call.state === 'active' && vc.role === 'caller' && vc.state === 'ringing-out') {
-        vc.state = 'connecting'; vcMakeOffer().catch(() => endVoiceCall('disconnected'));
+        vc.kind = d.call.kind || vc.kind;
+        if (vc.kind === 'voice' && vcLocalVideoTrack()) { vcLocalVideoTrack().enabled = false; vc.camOn = false; vcSyncStage(); }
+        vc.state = 'connecting'; vcMakeOffer(false).catch(() => vcHandleConnectFail());
       }
     } catch(e) {}
   }, 700);
 }
-async function startVoiceCall(){
+async function startCall(kind){
   if (!currentChat || vc.state !== 'idle') return;
+  if (currentChat.isHost) return; // AI host: never
   const chatId = currentChat.chatId;
   try {
-    vc.stream = await vcMic();
-    const d = await api('/api/call/start', { chatId });
-    Object.assign(vc, { state:'ringing-out', callId:d.call.callId, chatId, role:'caller', seq:0 });
-    vcBar('📞 Calling stranger…', ['callEnd']);
+    const media = await vcMedia(kind === 'video');
+    vc.stream = media.stream;
+    if (kind === 'video' && !media.hasVideo) {
+      if (!vcBothVoice()) {
+        vc.stream.getTracks().forEach(t => t.stop()); vc.stream = null;
+        alert('⚠️ Camera permission is needed for video call. Voice call also needs both sides On.');
+        return;
+      }
+      kind = 'voice';
+      vcToast('Camera permission denied — starting voice call instead.');
+    }
+    const d = await api('/api/call/start', { chatId, kind });
+    Object.assign(vc, { state:'ringing-out', callId:d.call.callId, chatId, role:'caller', seq:0,
+      kind:d.call.kind || kind, camOn: !!vcLocalVideoTrack(), fallbackTried:false, reportedConnected:false });
+    $('localVideo').srcObject = vc.stream;
+    vcBar(kind === 'video' ? '📹 Video calling stranger…' : '📞 Calling stranger…', ['callEnd']);
+    vcSyncStage();
     vcStartPoll(); syncCallUI(currentChat);
   } catch(e) {
     try{ vc.stream && vc.stream.getTracks().forEach(t => t.stop()); }catch(err){}
     vc.stream = null;
-    alert('⚠️ ' + (e.name === 'NotAllowedError' ? 'Microphone permission is needed for voice call.' : e.message));
+    alert('⚠️ ' + (e.name === 'NotAllowedError' ? 'Microphone permission is needed for call.' : e.message));
   }
 }
+function startVoiceCall(){ return startCall('voice'); }
+function startVideoCall(){ return startCall('video'); }
 async function acceptVoiceCall(){
+  if (vc.upgrade === 'in') return acceptVideoUpgrade();
   if (!currentChat || !currentChat.call) return;
   const chatId = currentChat.chatId, callId = currentChat.call.callId;
+  const kind = currentChat.call.kind || 'voice';
   clearInterval(vc.ringT); vc.ringT = null;
   try {
-    vc.stream = await vcMic();
-    await api('/api/call/respond', { chatId, callId, accept:true });
-    Object.assign(vc, { state:'connecting', callId, chatId, role:'callee', seq:0 });
-    vcBar('Connecting voice…', ['callMute','callEnd']);
+    // Camera permission is asked here, at accept time — not before.
+    const media = await vcMedia(kind === 'video');
+    vc.stream = media.stream;
+    const fallback = kind === 'video' && !media.hasVideo;
+    const d = await api('/api/call/respond', { chatId, callId, accept:true, fallback });
+    Object.assign(vc, { state:'connecting', callId, chatId, role:'callee', seq:0,
+      kind:(d.call && d.call.kind) || kind, camOn: !!vcLocalVideoTrack(),
+      fallbackTried:false, reportedConnected:false });
+    if (vc.kind === 'voice' && vcLocalVideoTrack()) { vcLocalVideoTrack().enabled = false; vc.camOn = false; }
+    if (fallback) vcToast('Camera permission denied — voice call continues.');
+    $('localVideo').srcObject = vc.stream;
+    vcBar(vc.kind === 'video' ? 'Connecting video…' : 'Connecting voice…', vcCallButtons());
+    vcSyncStage(); vcArmConnectTimeout();
     vcStartPoll(); syncCallUI(currentChat);
   } catch(e) {
     try{ vc.stream && vc.stream.getTracks().forEach(t => t.stop()); }catch(err){}
     vc.stream = null;
     api('/api/call/respond', { chatId, callId, accept:false }).catch(()=>{});
     vcTeardown('Call declined');
-    if (e.name === 'NotAllowedError') alert('⚠️ Microphone permission is needed for voice call.');
+    if (e.name === 'NotAllowedError') alert('⚠️ Microphone permission is needed for call.');
   }
 }
 function declineVoiceCall(){
+  if (vc.upgrade === 'in') return declineVideoUpgrade('declined');
   if (currentChat && currentChat.call)
     api('/api/call/respond', { chatId:currentChat.chatId, callId:currentChat.call.callId, accept:false }).catch(()=>{});
   vcTeardown('Call declined');
+}
+async function requestVideoUpgrade(){
+  if ((vc.state !== 'connected' && vc.state !== 'connecting') || vc.upgrade !== 'none') return;
+  if (vc.pc && vc.pc.signalingState !== 'stable') { vcToast('Call is still connecting — try Video in a moment.'); return; }
+  if (!vcBothVideo()) { vcToast('Video needs both sides Video: Yes.'); return; }
+  if (vcLocalVideoTrack()) { vcSetCam(true); return; }
+  vc.upgrade = 'out';
+  try {
+    await vcSignal('video-request', { request:true });
+    vcBar('📹 Video request sent…', vcCallButtons());
+    clearTimeout(vc.upgradeT);
+    vc.upgradeT = setTimeout(() => {
+      if (vc.upgrade === 'out') { vc.upgrade = 'none'; vcToast('No answer to video request — voice continues.'); vcRefreshBar(); }
+    }, 30000);
+  } catch(e) {
+    vc.upgrade = 'none';
+    vcToast('⚠️ ' + e.message);
+    vcRefreshBar();
+  }
+}
+async function acceptVideoUpgrade(){
+  clearTimeout(vc.upgradeT);
+  vc.upgrade = 'negotiating'; vc.kind = 'video';
+  vcBar('Connecting video…', vcCallButtons());
+  const ok = await vcAddCamera(); // permission asked at accept time
+  if (!ok) {
+    vc.upgrade = 'none'; vc.kind = 'voice';
+    vcSignal('video-decline', { reason:'camera-denied' }).catch(()=>{});
+    vcToast('Camera permission denied — voice call continues.');
+    vcRefreshBar(); return;
+  }
+  try { await vcSignal('video-accept', { accept:true }); }
+  catch(e) { vc.upgrade = 'none'; vcToast('⚠️ ' + e.message); }
+  vcSyncStage(); vcRefreshBar();
+}
+function declineVideoUpgrade(reason){
+  clearTimeout(vc.upgradeT);
+  vc.upgrade = 'none';
+  vcSignal('video-decline', { reason: reason || 'declined' }).catch(()=>{});
+  vcToast('Video declined — voice call continues.');
+  vcRefreshBar();
 }
 function endVoiceCall(reason){
   if (vc.state === 'idle') { clearInterval(vc.ringT); vc.ringT = null; return; }
@@ -2073,11 +2420,17 @@ function syncCallUI(chat){
   const btn = $('callBtn');
   const bothOn = !!(chat && !chat.isHost && chat.voiceCall && chat.voiceCall.enabled);
   btn.classList.toggle('hidden', !(bothOn && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
+  // Video icon: ONLY two humans + both Video Yes + no live call. Never host.
+  const vbtn = $('videoCallBtn');
+  const bothVideo = !!(chat && !chat.isHost && chat.videoCall && chat.videoCall.enabled);
+  vbtn.classList.toggle('hidden', !(bothVideo && vc.state === 'idle' && !(chat.call && chat.call.state !== 'ended')));
   if (!chat || chat.isHost) return;
   const c = chat.call;
   // Incoming ring (only possible when both opted in; server enforces too)
   if (c && c.state === 'ringing' && c.incoming && vc.state === 'idle') {
-    vcBar('📞 Stranger is calling you…', ['callAccept','callDecline']);
+    vcBar(c.kind === 'video'
+      ? '📹 Stranger is video calling you… 18+ · they can record'
+      : '📞 Stranger is calling you…', ['callAccept','callDecline']);
     if (!vc.ringT) {
       playMsgSound(); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
       vc.ringT = setInterval(() => { playMsgSound();
@@ -2085,15 +2438,38 @@ function syncCallUI(chat){
     }
   } else if (vc.state === 'idle' && (!c || c.state === 'ended')) {
     clearInterval(vc.ringT); vc.ringT = null;
-    if (!vc.timerT) vcHideBar();
+    if (!vc.timerT && Date.now() > (vc.statusUntil || 0)) vcHideBar();
   }
   // Partner left / chat changed while a call was live
   if (vc.state !== 'idle' && vc.chatId && vc.chatId !== chat.chatId) endVoiceCall('ended');
 }
 $('callBtn').onclick = startVoiceCall;
+$('videoCallBtn').onclick = startVideoCall;
 $('callAccept').onclick = acceptVoiceCall;
 $('callDecline').onclick = declineVoiceCall;
 $('callEnd').onclick = () => endVoiceCall('ended');
+$('callUpgrade').onclick = requestVideoUpgrade;
+$('callCam').onclick = () => vcSetCam(!vc.camOn);
+$('callVoiceFallback').onclick = () => { vcHideBar(); startVoiceCall(); };
+$('callBlock').onclick = async () => {
+  if (!currentChat) return;
+  if (!confirm('Block this person? The call will end and you will not match again.')) return;
+  const chatId = currentChat.chatId;
+  endVoiceCall('ended');
+  try { await api('/api/block', { chatId }); } catch(e) {}
+  currentChat = null; startChat();
+};
+$('callReport').onclick = async () => {
+  if (!currentChat) return;
+  const reason = prompt('Briefly describe the problem (admin sees who/when/how long, never the video):');
+  if (reason === null) return;
+  const chatId = currentChat.chatId;
+  try {
+    await api('/api/report', { chatId, reason: (vc.kind === 'video' ? '[video call] ' : '[voice call] ') + reason });
+    endVoiceCall('ended');
+    alert('Report sent. Thank you. You can Block or tap Next.');
+  } catch(e) { alert('⚠️ ' + e.message); }
+};
 $('callMute').onclick = () => {
   vc.muted = !vc.muted;
   if (vc.stream) vc.stream.getAudioTracks().forEach(t => t.enabled = !vc.muted);
@@ -2107,7 +2483,6 @@ window.addEventListener('beforeunload', () => {
       body: JSON.stringify({ chatId:vc.chatId, callId:vc.callId, reason:'ended' }) }); } catch(e) {}
   }
 });
-
 if (token) {
   api('/api/poll').then(d => { me = d.me; enterChat(); }).catch(() => show('authView'));
 }
