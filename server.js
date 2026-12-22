@@ -75,7 +75,7 @@ function cleanMood(v){ return MOODS.includes(v) ? v : ''; }
 function cleanBio(v){ const t=String(v||'').trim().replace(/\s+/g,' ').slice(0,80); return blockedShare(t) ? '' : t; }
 
 // ---------- state ----------
-let db = { users: {}, chats: {}, reports: [], visits: [], deletedUsers: {}, seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0,callCount:0,callAccepted:0,callEnded:0}, callEvents:[] };
+let db = { users: {}, chats: {}, reports: [], visits: [], deletedUsers: {}, seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0,callCount:0,callAccepted:0,callEnded:0,videoCallCount:0,videoConnected:0,connectedCount:0}, callEvents:[] };
 const DATA_FILE = path.join(__dirname, 'data.json');
 let pgPool = null, saveTimer = null, loadedRev = 0, lastSnapshotAt = 0;
 
@@ -260,7 +260,7 @@ function emojiFor(username) {
   return EMOJIS[h % EMOJIS.length];
 }
 function publicUser(u) {
-  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'', voiceCall: !!u.voiceCall, isGuest: !!u.isGuest, quickMessages: Array.isArray(u.quickMessages)?u.quickMessages.slice(0,4):[] };
+  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'', voiceCall: !!u.voiceCall, videoCall: !!u.videoCall, isGuest: !!u.isGuest, quickMessages: Array.isArray(u.quickMessages)?u.quickMessages.slice(0,4):[] };
 }
 // Optional phone/email at registration: blank is fine; if given, light
 // format check only. Stored on the user record, shown to admin only —
@@ -313,7 +313,7 @@ function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stra
 // admin tab instead of the host, got no reply, and left (nrjr, 20 Dec
 // 23:09). Admin queueing goes straight to the host (host test still works).
 function isAdminAccount(u){ return !!u && (!!u.isAdmin || String(u.username||'').toLowerCase()==='demo_boss'); }
-function migrate(){ ensureHost(); for(const u of Object.values(db.users)) if(isAdminAccount(u)||u.isHost) u.waiting=false; db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps','callCount','callAccepted','callEnded'])db.stats[k]=db.stats[k]||0; db.callEvents=db.callEvents||[]; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.voiceCall=!!u.voiceCall; u.favOnlineSeen=u.favOnlineSeen||null; u.isGuest=!!u.isGuest; u.pendingFavoriteChatId=u.pendingFavoriteChatId||null; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
+function migrate(){ ensureHost(); for(const u of Object.values(db.users)) if(isAdminAccount(u)||u.isHost) u.waiting=false; db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps','callCount','callAccepted','callEnded','videoCallCount','videoConnected','connectedCount'])db.stats[k]=db.stats[k]||0; db.callEvents=db.callEvents||[]; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.voiceCall=!!u.voiceCall; u.videoCall=!!u.videoCall; u.favOnlineSeen=u.favOnlineSeen||null; u.isGuest=!!u.isGuest; u.pendingFavoriteChatId=u.pendingFavoriteChatId||null; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
 let onlineCache = { at: 0, n: 0 };
@@ -378,6 +378,7 @@ const liveCalls = new Map(); // chatId -> call
 function logCallEvent(call, event, byId, reason){
   db.callEvents = db.callEvents || [];
   db.callEvents.push({ id:id(), callId:call.id, chatId:call.chatId, event,
+    kind: call.kind || 'voice', video: !!call.everVideo, connected: !!call.connectedAt,
     caller: db.users[call.caller]?.username || '?', callee: db.users[call.callee]?.username || '?',
     by: byId ? (db.users[byId]?.username || '?') : '', reason: reason || '',
     at: now(), durationSec: call.acceptedAt ? Math.round((now()-call.acceptedAt)/1000) : 0 });
@@ -412,16 +413,36 @@ function callView(chat, me){
   const call=sweepCall(liveCalls.get(chat.id));
   if(!call) return null;
   return { callId:call.id, state:call.state, incoming:call.callee===me.id,
+    kind:call.kind||'voice', video:!!call.everVideo, connectedAt:call.connectedAt||null,
     createdAt:call.createdAt, acceptedAt:call.acceptedAt||null,
     endReason:call.state==='ended'?(call.endReason||''):'' };
 }
 function adminCalls(){
-  const active=[...liveCalls.values()].map(sweepCall).filter(c=>c.state!=='ended')
-    .map(c=>({ callId:c.id, chatId:c.chatId, state:c.state,
+  const live=[...liveCalls.values()].map(sweepCall).filter(c=>c.state!=='ended');
+  const active=live.map(c=>({ callId:c.id, chatId:c.chatId, state:c.state, kind:c.kind||'voice',
+      video:!!c.everVideo, connected:!!c.connectedAt, connectedAt:c.connectedAt||null,
       caller:db.users[c.caller]?.username||'?', callee:db.users[c.callee]?.username||'?',
-      createdAt:c.createdAt, acceptedAt:c.acceptedAt||null }));
-  return { active, recent:(db.callEvents||[]).slice(-50).reverse(),
-    total:db.stats.callCount||0, accepted:db.stats.callAccepted||0, ended:db.stats.callEnded||0 };
+      callerGender:db.users[c.caller]?.gender||'', calleeGender:db.users[c.callee]?.gender||'',
+      createdAt:c.createdAt, acceptedAt:c.acceptedAt||null,
+      durationSec:c.acceptedAt?Math.round((now()-c.acceptedAt)/1000):0 }));
+  // Live summary for the dashboard: how many PEOPLE are in a video call
+  // vs an audio (voice) call right now, and who they are. Media content
+  // never reaches the server, so admin sees counts/names only.
+  const inCall=active.filter(c=>c.state==='active');
+  const vid=inCall.filter(c=>c.kind==='video'), aud=inCall.filter(c=>c.kind!=='video');
+  const people=list=>list.flatMap(c=>[c.caller,c.callee]);
+  const liveSummary={
+    videoCalls:vid.length, audioCalls:aud.length,
+    videoPeople:vid.length*2, audioPeople:aud.length*2,
+    videoNames:people(vid), audioNames:people(aud),
+    ringingVideo:active.filter(c=>c.state==='ringing'&&c.kind==='video').length,
+    ringingAudio:active.filter(c=>c.state==='ringing'&&c.kind!=='video').length,
+    connectedVideo:vid.filter(c=>c.connected).length,
+    connectedAudio:aud.filter(c=>c.connected).length };
+  return { active, live:liveSummary, recent:(db.callEvents||[]).slice(-50).reverse(),
+    total:db.stats.callCount||0, accepted:db.stats.callAccepted||0, ended:db.stats.callEnded||0,
+    connectedTotal:db.stats.connectedCount||0,
+    videoTotal:db.stats.videoCallCount||0, videoConnected:db.stats.videoConnected||0 };
 }
 function favoritesOf(userId) {
   return Object.values(db.chats)
@@ -484,6 +505,7 @@ function chatView(chat, me, sinceRev) {
     rev: chat.rev || 0, delta: sinceRev != null, call: chat.isHost ? null : callView(chat, me),
     partnerIsGuest: !chat.isHost && !!other.isGuest,
     voiceCall: { me: !!me.voiceCall, partner: !chat.isHost && !!other.voiceCall, enabled: !chat.isHost && !!me.voiceCall && !!other.voiceCall },
+    videoCall: { me: !!me.videoCall, partner: !chat.isHost && !!other.videoCall, enabled: !chat.isHost && !!me.videoCall && !!other.videoCall },
     messages: (sinceRev != null ? chat.messages.filter(m => (m.rev || 0) > sinceRev) : chat.messages).map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'',
       replyTo: m.replyTo ? { id: m.replyTo.id, text: m.replyTo.text, mine: m.replyTo.from === me.id } : null,
       reactions: REACTIONS.map(e => { const who=(m.reactions&&m.reactions[e])||[]; return who.length?{emoji:e,count:who.length,mine:who.includes(me.id)}:null; }).filter(Boolean) })) };
@@ -1342,8 +1364,33 @@ function analytics(){
     .sort((a,b)=>b.users-a.users||b.visits-a.visits);
   const utmMap={}; visits.forEach(v=>{const k=[v.utm_source,v.utm_medium,v.utm_campaign].filter(Boolean).join(' / '); if(k)utmMap[k]=(utmMap[k]||0)+1;});
   const visitDays=days.map(d=>({...d,visits:visits.filter(v=>dayKey(v.at)===d.date).length}));
+  // Call/chat series from real records. Call history comes from the
+  // capped event log (latest 200 events), so older call days may be
+  // incomplete until more data collects — the dashboard labels this.
+  const callEvents=db.callEvents||[];
+  const series14=visitDays.map(d=>({ ...d,
+    chats:chats.filter(c=>dayKey(c.createdAt)===d.date).length,
+    calls:callEvents.filter(e=>e.event==='ringing'&&dayKey(e.at)===d.date).length,
+    videoCalls:callEvents.filter(e=>e.event==='ringing'&&e.kind==='video'&&dayKey(e.at)===d.date).length,
+    audioCalls:callEvents.filter(e=>e.event==='ringing'&&e.kind!=='video'&&dayKey(e.at)===d.date).length,
+    callMinutes:Math.round(callEvents.filter(e=>e.event==='ended'&&dayKey(e.at)===d.date)
+      .reduce((n,e)=>n+(e.durationSec||0),0)/60*10)/10 }));
+  const weekDates=new Set(series14.slice(-7).map(d=>d.date));
+  const sumWeek=k=>series14.filter(d=>weekDates.has(d.date)).reduce((n,d)=>n+(d[k]||0),0);
+  const todayRow=series14[series14.length-1]||{};
+  const endedCalls=callEvents.filter(e=>e.event==='ended');
+  const summary={
+    today:{ newUsers:todayRow.newUsers||0, activeUsers:todayRow.activeUsers||0, visits:todayRow.visits||0,
+      chats:todayRow.chats||0, messages:todayRow.messages||0, calls:todayRow.calls||0,
+      videoCalls:todayRow.videoCalls||0, audioCalls:todayRow.audioCalls||0, callMinutes:todayRow.callMinutes||0,
+      reports:db.reports.filter(r=>dayKey(r.at)===today).length },
+    week:{ newUsers:sumWeek('newUsers'), visits:sumWeek('visits'), chats:sumWeek('chats'),
+      messages:sumWeek('messages'), calls:sumWeek('calls'), videoCalls:sumWeek('videoCalls'),
+      audioCalls:sumWeek('audioCalls'), callMinutes:Math.round(sumWeek('callMinutes')*10)/10 },
+    callAvgDurationSec:endedCalls.length?Math.round(endedCalls.reduce((n,e)=>n+(e.durationSec||0),0)/endedCalls.length):0,
+    callEventsSaved:callEvents.length };
   return { sources, utm:Object.entries(utmMap).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([word,count])=>({word,count})),
-    totalVisits:visits.length, visitsToday:visits.filter(v=>dayKey(v.at)===today).length, visitGrowth:visitDays,
+    totalVisits:visits.length, visitsToday:visits.filter(v=>dayKey(v.at)===today).length, visitGrowth:visitDays, series14, summary,
     retention:{d1:ret(cohort1,1),d1Cohort:cohort1.length,d7:ret(cohort7,7),d7Cohort:cohort7.length},
     avgChatMessages:humanChats.length?Math.round(msgs.length/humanChats.length*10)/10:0,
     avgChatDurationMin:durations.length?Math.round(durations.reduce((a,b)=>a+b,0)/durations.length*10)/10:0,
@@ -1468,7 +1515,7 @@ const server = http.createServer(async (req, res) => { try {
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20),
       source:i.source, lastSource:i.source, referrer:i.referrer, utm_source:i.utm_source, utm_medium:i.utm_medium, utm_campaign:i.utm_campaign,
-      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true,
+      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true, videoCall: body.videoCall === true,
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false,
       createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now(), pendingFavoriteChatId: null };
@@ -1497,6 +1544,7 @@ const server = http.createServer(async (req, res) => { try {
       if (body.mood !== undefined && cleanMood(body.mood)) existing.mood = cleanMood(body.mood);
       if (body.bio !== undefined && String(body.bio).trim()) existing.bio = cleanBio(body.bio);
       if (typeof body.voiceCall === 'boolean') existing.voiceCall = body.voiceCall;
+      if (typeof body.videoCall === 'boolean') existing.videoCall = body.videoCall;
       if (contact.value) existing.contact = contact.value;
       existing.token = crypto.randomBytes(24).toString('hex');
       existing.lastSeen = now(); existing.lastSource = sourceInfo(body).source;
@@ -1509,7 +1557,7 @@ const server = http.createServer(async (req, res) => { try {
       gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20), ...(()=>{const i=sourceInfo(body);return{source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign};})(),
-      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true, contact: contact.value,
+      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true, videoCall: body.videoCall === true, contact: contact.value,
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
@@ -1521,6 +1569,7 @@ const server = http.createServer(async (req, res) => { try {
       return send(req, res, 401, { error: 'Incorrect username or password.' });
     if (u.banned && !u.isAdmin) return send(req, res, 403, { error: 'This account has been banned.' });
     if (typeof body.voiceCall === 'boolean') u.voiceCall = body.voiceCall;
+    if (typeof body.videoCall === 'boolean') u.videoCall = body.videoCall;
     u.token = crypto.randomBytes(24).toString('hex'); u.lastSeen = now(); u.lastSource=sourceInfo(body).source; u.loginCount=(u.loginCount||0)+1; u.lastLoginAt=now(); migrate(); touchDay(u); save();
     return send(req, res, 200, { token: u.token, me: publicUser(u) });
   }
@@ -1613,6 +1662,7 @@ const server = http.createServer(async (req, res) => { try {
       if (!me.voiceCall) for (const c of [...liveCalls.values()])
         if (c.state !== 'ended' && (c.caller === me.id || c.callee === me.id)) finishCall(c, 'voice-off', me.id);
     }
+    if (typeof body.videoCall === 'boolean') me.videoCall = body.videoCall;
     if (Array.isArray(body.quickMessages)) {
       const list = body.quickMessages.map(x=>String(x||'').trim().slice(0,120)).filter(Boolean).slice(0,4);
       if (list.some(x=>blockedShare(x)))
@@ -1814,15 +1864,21 @@ const server = http.createServer(async (req, res) => { try {
 
     if (p === '/api/call/start' && req.method === 'POST') {
       if (chat.archived || !chat.active) return send(req, res, 400, { error: 'This chat has ended.' });
-      if (!me.voiceCall || !(db.users[otherId] && db.users[otherId].voiceCall))
+      const kind = body.kind === 'video' ? 'video' : 'voice';
+      const other = db.users[otherId];
+      if (kind === 'video' && (!me.videoCall || !(other && other.videoCall)))
+        return send(req, res, 403, { error: 'Video call is available only when both of you choose Video: Yes.' });
+      if (kind === 'voice' && (!me.voiceCall || !(other && other.voiceCall)))
         return send(req, res, 403, { error: 'Voice call is available only when both of you turn it on.' });
       if (call && call.state !== 'ended')
         return send(req, res, 409, { error: 'A call is already in progress.', call: callView(chat, me) });
       call = { id: id(), chatId: chat.id, caller: me.id, callee: otherId, state: 'ringing',
+        kind, everVideo: kind === 'video', connectedAt: null, videoState: kind === 'video' ? 'on' : 'off',
         createdAt: now(), acceptedAt: null, endedAt: null, endReason: '', endedBy: null,
         signals: [], seq: 0, seen: { [me.id]: now() } };
       liveCalls.set(chat.id, call);
       db.stats.callCount = (db.stats.callCount || 0) + 1;
+      if (kind === 'video') db.stats.videoCallCount = (db.stats.videoCallCount || 0) + 1;
       logCallEvent(call, 'ringing', me.id, '');
       save(); notifyChat(chat, 'call', me.id);
       return send(req, res, 200, { call: callView(chat, me) });
@@ -1836,7 +1892,18 @@ const server = http.createServer(async (req, res) => { try {
       if (call.state !== 'ringing' || call.callee !== me.id)
         return send(req, res, 409, { error: 'No incoming call to answer.', call: callView(chat, me) });
       if (!body.accept) { finishCall(call, 'declined', me.id); return send(req, res, 200, { call: callView(chat, me) }); }
-      if (!me.voiceCall || !(db.users[otherId] && db.users[otherId].voiceCall)) {
+      const otherU = db.users[otherId];
+      if (call.kind === 'video' && (body.fallback === true || !me.videoCall || !(otherU && otherU.videoCall))) {
+        // Camera denied / video consent withdrawn: continue as voice if
+        // both have voice on, otherwise end cleanly. Never force video.
+        if (me.voiceCall && otherU && otherU.voiceCall) {
+          call.kind = 'voice'; call.everVideo = false; call.videoState = 'off';
+          logCallEvent(call, 'video-fallback-voice', me.id, body.fallback === true ? 'camera-denied' : 'video-off');
+        } else {
+          finishCall(call, 'video-off', me.id);
+          return send(req, res, 403, { error: 'Video call is available only when both of you choose Video: Yes.' });
+        }
+      } else if (call.kind !== 'video' && (!me.voiceCall || !(otherU && otherU.voiceCall))) {
         finishCall(call, 'voice-off', me.id);
         return send(req, res, 403, { error: 'Voice call is available only when both of you turn it on.' });
       }
@@ -1848,12 +1915,30 @@ const server = http.createServer(async (req, res) => { try {
     }
     if (p === '/api/call/signal' && req.method === 'POST') {
       const type = String(body.type || '');
-      if (!['offer','answer','ice'].includes(type)) return send(req, res, 400, { error: 'Unknown signal.' });
+      if (!['offer','answer','ice','video-request','video-accept','video-decline','video-ready','video-off','video-on','connected','ice-restart'].includes(type)) return send(req, res, 400, { error: 'Unknown signal.' });
       if (call.state !== 'active') return send(req, res, 409, { error: 'Call is not active.', call: callView(chat, me) });
       if (type === 'offer' && call.caller !== me.id) return send(req, res, 403, { error: 'Only the caller sends the offer.' });
       if (type === 'answer' && call.callee !== me.id) return send(req, res, 403, { error: 'Only the callee sends the answer.' });
       const data = body.data || null;
       if (!data || JSON.stringify(data).length > 32768) return send(req, res, 400, { error: 'Signal too large.' });
+      // Video upgrade needs BOTH sides' Video: Yes, re-checked here.
+      if ((type === 'video-request' || type === 'video-accept') &&
+          (!me.videoCall || !(db.users[otherId] && db.users[otherId].videoCall)))
+        return send(req, res, 403, { error: 'Video is available only when both of you choose Video: Yes.' });
+      if (type === 'video-request') { call.videoState = 'requested'; logCallEvent(call, 'video-requested', me.id, ''); save(); }
+      if (type === 'video-accept') { call.kind = 'video'; call.everVideo = true; call.videoState = 'on';
+        db.stats.videoCallCount = (db.stats.videoCallCount || 0) + 1;
+        logCallEvent(call, 'video-accepted', me.id, ''); save(); }
+      if (type === 'video-decline') { if (call.videoState === 'requested') call.videoState = 'off';
+        logCallEvent(call, 'video-declined', me.id, String(data.reason || '').slice(0, 40)); save(); }
+      if (type === 'video-ready' || type === 'video-on') call.everVideo = true;
+      if (type === 'connected') {
+        if (data.video) call.everVideo = true;
+        if (!call.connectedAt) { call.connectedAt = now();
+          db.stats.connectedCount = (db.stats.connectedCount || 0) + 1;
+          if (call.everVideo) db.stats.videoConnected = (db.stats.videoConnected || 0) + 1;
+          logCallEvent(call, 'connected', me.id, ''); save(); }
+      }
       call.signals.push({ seq: ++call.seq, from: me.id, type, data, at: now() });
       if (call.signals.length > 300) call.signals = call.signals.slice(-300);
       notifyChat(chat, 'call-signal', me.id);
