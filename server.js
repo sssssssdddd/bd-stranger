@@ -9,9 +9,11 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const HOST_ID='bd-stranger-host';
 const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
-const HOST_HI_TYPING_MS=1750; // typing indicator shows ~1.5-2s before the host greeting appears
+// Typing time grows with message length: short ~1.5-2s, long 4-6s.
+function hostTypingMs(text){ const len=String(text||'').length;
+  return Math.min(6000, Math.max(1500, 1200+len*40+Math.floor(Math.random()*400))); }
 const HOST_NUDGE_MS=Number(process.env.HOST_NUDGE_MS||45000); // one light nudge if guest goes silent after a host message
-const HOST_AUTO_NEXT_AFTER=5; // বস rule: host/AI 5 replies -> auto Next
+const HOST_AUTO_NEXT_AFTER=()=>3+Math.floor(Math.random()*2); // host auto-Next after random 3-4 host replies
 const HOST_AUTO_NEXT_MS=Number(process.env.HOST_AUTO_NEXT_MS||1500); // grace so guest sees the 5th reply
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // --- DeepSeek host-reply engine (optional, env-gated) ---
@@ -117,7 +119,7 @@ function mergeStates(remote) {
     merged.lastSeen = Math.max(mine.lastSeen || 0, u.lastSeen || 0);
     // Guest->account upgrade must never revert via a stale guest copy.
     const acct = (!mine.isGuest && mine.pw) ? mine : ((!u.isGuest && u.pw) ? u : null);
-    if (acct) { merged.isGuest=false; merged.username=acct.username; merged.salt=acct.salt; merged.pw=acct.pw; merged.upgradedAt=acct.upgradedAt||merged.upgradedAt||null; }
+    if (acct) { merged.isGuest=false; merged.username=acct.username; merged.salt=acct.salt; merged.pw=acct.pw; merged.upgradedAt=acct.upgradedAt||merged.upgradedAt||null; merged.contact=acct.contact||merged.contact||''; }
     db.users[uid] = merged;
   }
   for (const [cid, c] of Object.entries(rc)) {
@@ -258,7 +260,22 @@ function emojiFor(username) {
   return EMOJIS[h % EMOJIS.length];
 }
 function publicUser(u) {
-  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'', voiceCall: !!u.voiceCall, isGuest: !!u.isGuest };
+  return { username: u.username, emoji: u.emoji, gender: u.gender, lookingFor: u.lookingFor, interests: u.interests, mood: u.mood||'', bio: u.bio||'', voiceCall: !!u.voiceCall, isGuest: !!u.isGuest, quickMessages: Array.isArray(u.quickMessages)?u.quickMessages.slice(0,4):[] };
+}
+// Optional phone/email at registration: blank is fine; if given, light
+// format check only. Stored on the user record, shown to admin only —
+// never in publicUser, so other guests never see it.
+function cleanContact(v) {
+  const c = String(v == null ? '' : v).trim().slice(0, 120);
+  if (!c) return { value: '' };
+  if (c.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) return { error: 'Enter a valid phone number or email, or leave it blank.' };
+    return { value: c.toLowerCase() };
+  }
+  const digits = c.replace(/\D/g, '');
+  if (!/^[+()\-\s\d]+$/.test(c) || digits.length < 7 || digits.length > 15)
+    return { error: 'Enter a valid phone number or email, or leave it blank.' };
+  return { value: c };
 }
 // Lookup indexes (scale): auth/username/chat lookups were linear scans
 // over every user/chat on every request. Maps are validated on hit and
@@ -1125,16 +1142,17 @@ async function deepseekReply(me, chat, text, lang){
 }
 
 // Host auto-next: count ONLY host-sent messages (greeting, replies and
-// nudge are all host-sent; guest messages never count). At exactly 5 the
-// host chat ends after a short grace (so the guest sees the 5th reply),
+// nudge are all host-sent; guest messages never count). At a random 3-4
+// the host chat ends after a short grace (so the guest sees the last reply),
 // the guest is requeued searching for a human, and the existing
 // HOST_WAIT_MS (2s) poll path reconnects the host as a NEW chat only if
 // no human appears. A human arriving meanwhile matches via tryMatch.
 const hostAutoNextTimers=new Map();
 function hostMessageCount(chat){ return (chat.messages||[]).filter(m=>m.from===HOST_ID).length; }
+function hostAutoNextLimit(chat){ if(!chat.hostAutoNextAfter) chat.hostAutoNextAfter=HOST_AUTO_NEXT_AFTER(); return chat.hostAutoNextAfter; }
 function scheduleHostAutoNext(chat){
   if(!chat || !chat.isHost || !chat.active) return;
-  if(hostMessageCount(chat)<HOST_AUTO_NEXT_AFTER) return;
+  if(hostMessageCount(chat)<hostAutoNextLimit(chat)) return;
   if(hostAutoNextTimers.has(chat.id)) return;
   const guest=db.users[chat.users.find(u=>u!==HOST_ID)];
   if(!guest || isAdminAccount(guest)) return; // admin host-test exempt
@@ -1142,7 +1160,7 @@ function scheduleHostAutoNext(chat){
     hostAutoNextTimers.delete(chat.id);
     try{
       if(!chat.active || !chat.isHost) return; // already nexted/matched
-      if(hostMessageCount(chat)<HOST_AUTO_NEXT_AFTER) return;
+      if(hostMessageCount(chat)<hostAutoNextLimit(chat)) return;
       const g=db.users[chat.users.find(u=>u!==HOST_ID)];
       archiveChat(chat);
       db.stats.nextCount=(db.stats.nextCount||0)+1;
@@ -1159,19 +1177,19 @@ function scheduleHostAutoNext(chat){
 // Schedule a host reply: local reply computed first (preserves botAsks /
 // host state), DeepSeek may replace the text before it materializes.
 function scheduleHostReply(me, chat, text){
-  if(hostMessageCount(chat)>=HOST_AUTO_NEXT_AFTER){ scheduleHostAutoNext(chat); return; } // no 6th host reply
+  if(hostMessageCount(chat)>=hostAutoNextLimit(chat)){ scheduleHostAutoNext(chat); return; } // no extra host reply
   const local=hostReplyLocal(me, chat, text);
-  const hd=2400+Math.floor(Math.random()*1800);
+  const hd=hostTypingMs(local.text);
   chat.typing[HOST_ID]=now()+hd+800;
   const useDS=!!DEEPSEEK_KEY && !HOST_LOCAL_ONLY.has(local.intent);
-  const pending={ text:local.text, at:now()+hd,
+  const pending={ text:local.text, startedAt:now(), at:now()+hd,
     awaiting:useDS, deadline:now()+hd+DEEPSEEK_TIMEOUT_MS+1000 };
   chat.pendingHost=pending;
   setTimeout(()=>materializeHost(chat),hd+50);
   if(!useDS) return;
   deepseekReply(me, chat, text, local.lang).then(out=>{
     if(chat.pendingHost!==pending) return;        // newer message superseded
-    if(out) pending.text=out;
+    if(out){ pending.text=out; pending.at=Math.max(pending.at, Math.min((pending.startedAt||now())+6000,(pending.startedAt||now())+hostTypingMs(out))); }
     pending.awaiting=false;
     if(now()>=pending.at) pending.at=now()+300;   // brief typing beat
     chat.typing[HOST_ID]=pending.at+800; save();
@@ -1192,7 +1210,7 @@ function startHostChat(me){
   if (chat && chat.isHost) return chat;
   if (chat) return null;
   // "Hi" is not instant: typing indicator first, greeting lands after
-  // HOST_HI_TYPING_MS via the same pendingHost path as host replies.
+  // length-based typing delay via the same pendingHost path as host replies.
   const _hobby=String((me.interests||[])[0]||'').slice(0,24);
   const _greet=_hobby ? {text:'Hi! '+_hobby+' niye adda, naki game?',lang:'bl'}
     : pick([{text:'Hi 👋 adda naki game?',lang:'bl'},{text:'Hi! adda naki ekta game?',lang:'bl'},{text:'হাই 👋 আড্ডা নাকি খেলা?',lang:'bn'}]);
@@ -1200,15 +1218,16 @@ function startHostChat(me){
     favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
     commonInterests: me.interests||[], typing: { [HOST_ID]: now() },
     hostState:{topic:null,last:'greet',turns:0,lang:_greet.lang},
-    pendingHost: { text:_greet.text, greeting:true, at: now()+HOST_HI_TYPING_MS } };
+    hostAutoNextAfter: HOST_AUTO_NEXT_AFTER(),
+    pendingHost: { text:_greet.text, greeting:true, startedAt:now(), at: now()+Math.min(5000,Math.max(3000,hostTypingMs(_greet.text))) } };
   db.chats[chat.id]=chat; db.stats.hostChatCount=(db.stats.hostChatCount||0)+1; save();
-  setTimeout(()=>materializeHost(chat), HOST_HI_TYPING_MS+50);
+  setTimeout(()=>materializeHost(chat), Math.max(0,chat.pendingHost.at-now())+50);
   return chat;
 }
 const hostNudgeTimers=new Map(); // timers live outside db (never serialized)
 function scheduleHostNudge(chat){
   if(!chat || !chat.isHost) return;
-  if(hostMessageCount(chat)>=HOST_AUTO_NEXT_AFTER){ scheduleHostAutoNext(chat); return; }
+  if(hostMessageCount(chat)>=hostAutoNextLimit(chat)){ scheduleHostAutoNext(chat); return; }
   const old=hostNudgeTimers.get(chat.id); if(old) clearTimeout(old);
   const timer=setTimeout(()=>{
     hostNudgeTimers.delete(chat.id);
@@ -1459,6 +1478,8 @@ const server = http.createServer(async (req, res) => { try {
   if (p === '/api/register' && req.method === 'POST') {
     const username = String(body.username || '').trim();
     const password = String(body.password || '');
+    const contact = cleanContact(body.contact);
+    if (contact.error) return send(req, res, 400, { error: contact.error });
     if (username.length < 3 || password.length < 4)
       return send(req, res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
     const foundUser = userByUsername(username); const existing = (foundUser && !foundUser.isHost) ? foundUser : null;
@@ -1476,6 +1497,7 @@ const server = http.createServer(async (req, res) => { try {
       if (body.mood !== undefined && cleanMood(body.mood)) existing.mood = cleanMood(body.mood);
       if (body.bio !== undefined && String(body.bio).trim()) existing.bio = cleanBio(body.bio);
       if (typeof body.voiceCall === 'boolean') existing.voiceCall = body.voiceCall;
+      if (contact.value) existing.contact = contact.value;
       existing.token = crypto.randomBytes(24).toString('hex');
       existing.lastSeen = now(); existing.lastSource = sourceInfo(body).source;
       existing.loginCount = (existing.loginCount || 0) + 1; existing.lastLoginAt = now();
@@ -1487,7 +1509,7 @@ const server = http.createServer(async (req, res) => { try {
       gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20), ...(()=>{const i=sourceInfo(body);return{source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign};})(),
-      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true,
+      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true, contact: contact.value,
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
@@ -1538,11 +1560,14 @@ const server = http.createServer(async (req, res) => { try {
     if (username.length < 3 || password.length < 4)
       return send(req, res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
     if (/^guest_/i.test(username)) return send(req, res, 400, { error: 'Choose a username that does not start with guest_.' });
+    const contact = cleanContact(body.contact);
+    if (contact.error) return send(req, res, 400, { error: contact.error });
     const taken = userByUsername(username);
     if (taken && taken.id !== me.id)
       return send(req, res, 409, { error: 'That username is taken. Choose another, or log in with it.' });
     me.username = username; me.salt = crypto.randomBytes(8).toString('hex');
     me.pw = hashPw(password, me.salt); me.isGuest = false; me.emoji = emojiFor(username);
+    if (contact.value) me.contact = contact.value;
     me.upgradedAt = now();
     // Favorite that triggered the prompt is saved automatically.
     let favChat = null;
@@ -1587,6 +1612,12 @@ const server = http.createServer(async (req, res) => { try {
       me.voiceCall = body.voiceCall;
       if (!me.voiceCall) for (const c of [...liveCalls.values()])
         if (c.state !== 'ended' && (c.caller === me.id || c.callee === me.id)) finishCall(c, 'voice-off', me.id);
+    }
+    if (Array.isArray(body.quickMessages)) {
+      const list = body.quickMessages.map(x=>String(x||'').trim().slice(0,120)).filter(Boolean).slice(0,4);
+      if (list.some(x=>blockedShare(x)))
+        return send(req, res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️" });
+      me.quickMessages = list;
     }
     if (body.bio !== undefined) {
       if (String(body.bio||'').trim() && blockedShare(String(body.bio)))
@@ -1863,7 +1894,7 @@ const server = http.createServer(async (req, res) => { try {
           newToday: Object.values(db.users).filter(u => !u.isHost && dayKey(u.createdAt) === dayKey(now())).length,
           favoritePairs: chats.filter(c => c.favorite && !c.isHost).length, guests: Object.values(db.users).filter(u=>!u.isHost&&u.isGuest).length, accounts: Object.values(db.users).filter(u=>!u.isHost&&!u.isGuest).length,
           waiting: Object.values(db.users).filter(u => u.waiting && !u.banned && !u.isHost).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,isGuest:!!u.isGuest,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
-        messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, isGuest: !!u.isGuest, upgradedAt: u.upgradedAt||null, online: isOnlineUser(u), createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), activeToday: (u.loginDays||[]).includes(dayKey(now())), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
+        messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, isGuest: !!u.isGuest, contact: u.contact||'', upgradedAt: u.upgradedAt||null, online: isOnlineUser(u), createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), activeToday: (u.loginDays||[]).includes(dayKey(now())), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
@@ -1891,7 +1922,7 @@ const server = http.createServer(async (req, res) => { try {
       const lastAt = c => c.messages.length ? c.messages[c.messages.length - 1].at : c.createdAt;
       mine.sort((a, b) => lastAt(b) - lastAt(a));
       return send(req, res, 200, {
-        user: { id: u.id, username: u.username, emoji: u.emoji, gender: u.gender, isGuest: !!u.isGuest,
+        user: { id: u.id, username: u.username, emoji: u.emoji, gender: u.gender, isGuest: !!u.isGuest, contact: u.contact||'',
           banned: !!u.banned, isAdmin: !!u.isAdmin, online: isOnlineUser(u),
           createdAt: u.createdAt, lastSeen: u.lastSeen },
         totalChats: mine.length,
@@ -1995,7 +2026,7 @@ const server = http.createServer(async (req, res) => { try {
       const type=url.searchParams.get('type')||'users';
       const csv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
       let rows=[];
-      if(type==='users')rows=[['username','gender','lookingFor','interests','source','utm_source','utm_medium','utm_campaign','createdAt','lastSeen','loginCount','activeDays','banned'],...Object.values(db.users).filter(u=>!u.isHost).map(u=>[u.username,u.gender,u.lookingFor,(u.interests||[]).join('|'),u.source||'',u.utm_source||'',u.utm_medium||'',u.utm_campaign||'',new Date(u.createdAt).toISOString(),new Date(u.lastSeen).toISOString(),u.loginCount||0,(u.loginDays||[]).length,u.banned?'yes':'no'])];
+      if(type==='users')rows=[['username','contact','gender','lookingFor','interests','source','utm_source','utm_medium','utm_campaign','createdAt','lastSeen','loginCount','activeDays','banned'],...Object.values(db.users).filter(u=>!u.isHost).map(u=>[u.username,u.contact||'',u.gender,u.lookingFor,(u.interests||[]).join('|'),u.source||'',u.utm_source||'',u.utm_medium||'',u.utm_campaign||'',new Date(u.createdAt).toISOString(),new Date(u.lastSeen).toISOString(),u.loginCount||0,(u.loginDays||[]).length,u.banned?'yes':'no'])];
       else if(type==='traffic')rows=[['source','visits','users','conversionPct','sharePct','visitsToday','usersToday'],...analytics().sources.map(x=>[x.source,x.visits,x.users,x.conversion,x.share,x.visitsToday,x.usersToday])];
       else if(type==='chats')rows=[['chatId','users','isHost','favorite','active','createdAt','messageCount','lastMessage'],...Object.values(db.chats).map(c=>[c.id,c.users.map(x=>db.users[x]?.username||'').join(' / '),c.isHost?'yes':'no',c.favorite?'yes':'no',c.active?'yes':'no',new Date(c.createdAt).toISOString(),c.messages.length,c.messages.length?c.messages[c.messages.length-1].text:''])];
       else if(type==='reports')rows=[['id','by','against','reason','status','at'],...db.reports.map(r=>[r.id,r.by,r.against,r.reason,r.status||'open',new Date(r.at).toISOString()])];
