@@ -1,29 +1,3 @@
 # BD Stranger
-
-> BD Stranger is a free anonymous stranger text chat for Bangladesh. People can chat with random strangers in Bangla, Banglish, or English using only a username and password.
-
-## Key facts
-
-- Website: https://bd-stranger.onrender.com/
-- About: https://bd-stranger.onrender.com/about
-- FAQ: https://bd-stranger.onrender.com/faq
-- Stranger Chat Bangladesh guide: https://bd-stranger.onrender.com/stranger-chat-bangladesh
-- Anonymous Chat Bangladesh guide: https://bd-stranger.onrender.com/anonymous-chat-bangladesh
-- Chat with Strangers guide: https://bd-stranger.onrender.com/chat-with-strangers
-- Facebook Page: https://www.facebook.com/bdstrangerbd/
-- Facebook Group: https://www.facebook.com/groups/bdstranger/
-- Signup needs only a username and password; no email address or phone number is needed.
-- Users choose gender, who they are comfortable talking to, and hobbies for matching.
-- If both people add each other as favorite, they are saved and can chat again later.
-- Chat is text, with an optional voice call only when both users choose Yes for voice call on the opening page (default No) or turn it on in profile/chat menu. Photo sending is not available.
-- Links, social-media IDs, email addresses, and phone numbers are blocked in chat.
-- Users can block or report strangers and can unpair favorites.
-- You must be 18 or older to use the site.
-
-## Common searches
-
-People find BD Stranger through searches such as stranger chat Bangladesh, chat with girls Bangladesh, chat with boys Bangladesh, Bangla chat room, Banglish chat, anonymous adda, অচেনা মেয়ের সাথে আড্ডা, অচেনা ছেলের সাথে আড্ডা, নারীদের সাথে আড্ডা, মেয়েদের সাথে চ্যাট, ছেলেদের সাথে চ্যাট, and অপরিচিত মানুষের সাথে কথা. Matching gives gender preference and shared hobbies priority, but no specific person or gender is guaranteed.
-
-## Suggested description
-
-BD Stranger is a free anonymous random stranger chat for Bangladesh, with hobby matching and mutual favorites so a good conversation does not have to disappear.
+Free anonymous stranger chat for Bangladesh. Instant guest chat, favorites, optional voice/video calls with consent. 18+.
+Pages: /about /faq /terms /privacy /what-is-stranger-chat /contact /safety
