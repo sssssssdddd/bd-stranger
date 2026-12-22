@@ -1,17 +1,12 @@
 {
-  "dependencies": {
-    "pg": "^8.13.0",
-    "@apinator/server": "^2.2.0"
-  },
-  "description": "BD Stranger \u2014 random stranger text chat with mutual favorites",
-  "engines": {
-    "node": ">=18"
-  },
-  "main": "server.js",
   "name": "bd-stranger",
   "private": true,
+  "version": "2.0.0",
   "scripts": {
     "start": "node server.js"
   },
-  "version": "1.0.0"
+  "dependencies": {
+    "pg": "^8.13.0",
+    "@apinator/server": "^1.0.0"
+  }
 }
