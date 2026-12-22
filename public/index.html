@@ -816,6 +816,44 @@ html[data-theme="light"] #favPanel,html[data-theme="light"] #profilePanel,html[d
 }
 </style>
 
+
+<style>
+/* ===== PC view fix (desktop only, phone <768px untouched) ===== */
+@media (min-width:768px){
+  .topbar,.wrap,.foot{width:100%;max-width:1060px;margin-left:auto;margin-right:auto}
+  .topbar{padding:20px 24px 8px}
+  .wrap{padding:10px 24px 20px}
+  .foot{padding:6px 24px 22px}
+  #announceBar{max-width:1012px!important}
+  #authView{max-width:none;width:100%;margin:10px 0 0;padding:36px 40px 30px}
+  .landingLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:start}
+  .intro{padding-top:22px;min-width:0}
+  .landingForm{min-width:0}
+  #authView h1{font-size:40px;line-height:1.12}
+  .h1Extra{display:inline!important}
+  .introNote{display:block!important;margin-top:18px}
+  .trust{flex-wrap:wrap}
+  .groupHead{margin-top:4px}
+  #authView .choice{white-space:nowrap}
+  .optSummary{overflow:visible;text-overflow:clip}
+  #guestBtn{white-space:nowrap;margin-top:18px}
+  .loginBtn{white-space:nowrap;margin-top:10px}
+  #authErr:empty{display:none}
+  body.in-chat .wrap,html.has-session .wrap{max-width:1060px;padding:16px 24px}
+  #chatView .head{padding:16px 20px 12px;column-gap:8px}
+  #partnerName{max-width:320px}
+  #msgs{padding:22px 24px!important}
+  .msg{max-width:68%}
+  .composer{padding-left:16px;padding-right:16px}
+  body .bdsFbFixed{right:max(24px,calc((100vw - 1060px)/2 + 24px))!important;bottom:24px}
+  body.in-chat .bdsFbFixed,html.has-session .bdsFbFixed{bottom:104px}
+}
+@media (min-width:768px) and (max-width:899px){
+  .landingLayout{gap:32px}
+  #authView{padding:30px 28px 26px}
+  #authView h1{font-size:34px}
+}
+</style>
 </head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
