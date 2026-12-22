@@ -466,7 +466,18 @@ const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ F
 $('filterNote').innerHTML=(viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'')+(q?'<p>🔍 Search: <b>'+esc(q)+'</b> <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>':'');
 let html='';
 if(tab==='overview'){
-html='<div class="panel"><h3>🔴 Live calls right now</h3>'+liveCallCards()+'</div>'+genderPanel()+
+html=(()=>{const b=a.breakdown||{};const list=x=>(x||[]).slice(0,5).map(i=>esc(i.word)+' ('+i.count+')').join(', ')||'—';
+return '<div class="panel"><h3>🧩 Breakdown</h3><table>'+
+[['Views today / total',(b.viewsToday||0)+' / '+(b.viewsTotal||0)],
+['Audio vs Video calls',(b.audioCalls||0)+' ('+(b.audioPct||0)+'%) vs '+(b.videoCalls||0)+' ('+(b.videoPct||0)+'%)'],
+['Call connect rate',(b.connectRate||0)+'% ('+(b.callAccepted||0)+'/'+(b.callStarted||0)+' connected)'],
+['Male / Female',(b.male||0)+' / '+(b.female||0)],
+['New vs Returning today',(b.newToday||0)+' new / '+(b.returningToday||0)+' returning'],
+['Top hobbies',list(b.topHobbies)],['Top moods',list(b.topMoods)]]
+.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td></tr>').join('')+
+'</table><h4>👀 Views by hour (Dhaka)</h4>'+bars((b.hourlyViews||[]).map((v,i)=>({label:String(i),v})),'label','v')+
+'<p class="note">'+esc(b.note||'Call media is peer-to-peer; admin sees logs only.')+'</p></div>';})()+
+'<div class="panel"><h3>🔴 Live calls right now</h3>'+liveCallCards()+'</div>'+genderPanel()+
 '<div class="grid"><div class="panel"><h3>📈 Visitors, new &amp; active users — last 14 days</h3>'+
 lineChart(a.series14||[],[{key:'visits',label:'Visits',color:'#f59e0b'},{key:'newUsers',label:'New users',color:'#34d399'},{key:'activeUsers',label:'Active users',color:'#60a5fa'}])+'</div>'+
 '<div class="panel"><h3>📞 Calls per day — audio vs video</h3>'+

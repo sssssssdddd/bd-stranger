@@ -1095,7 +1095,7 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
       <label>Password</label><input id="password" type="password" autocomplete="current-password">
       <label>Phone number (for calling)</label><input id="regPhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="32"><label>Email (for calling)</label><input id="regEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="120"><label>Phone or email (optional)</label><input id="contact" autocomplete="email" inputmode="email" placeholder="01XXXXXXXXX or you@example.com" maxlength="120">
       <p class="sub" style="font-size:12px;margin:4px 0 0">Your phone number or email will not be shared with anyone.</p>
-      <button class="main" id="authBtn" style="margin-top:12px">Login →</button><button type="button" class="ghost" id="callRegisterBtn" style="margin-top:8px;width:100%">Register for calling (phone + email)</button><p class="sub" id="regMsg" style="font-size:13px"></p>
+      <button class="main" id="authBtn" style="margin-top:12px">Login →</button><p style="text-align:center;margin:8px 0 0"><a href="#" id="forgotLink">Forgot password?</a></p><button type="button" class="ghost" id="callRegisterBtn" style="margin-top:8px;width:100%">Register for calling (phone + email)</button><p class="sub" id="regMsg" style="font-size:13px"></p>
         <p class="sub" style="font-size:13px">Phone or email is optional. If you forget your password, it cannot be recovered.</p>
     </div>
     </div>
@@ -1246,7 +1246,7 @@ html[data-theme="light"] #videoCallBtn{background:#d9f5e6}
 <button class="ghost" id="gateClose" style="width:100%;margin-top:8px">Not now — keep text chat</button>
 </div></div>
 <div id="toasts"></div>
-<footer class="foot">Guest chat needs no signup · Free account only to save favorites · No email or phone needed<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.<br><a href="/about" style="color:inherit">About</a> · <a href="/faq" style="color:inherit">FAQ</a> · <a href="/stranger-chat-bangladesh" style="color:inherit">Stranger Chat Bangladesh</a> · <a href="/anonymous-chat-bangladesh" style="color:inherit">Anonymous Chat</a> · <a href="/chat-with-strangers" style="color:inherit">Chat with Strangers</a></footer>
+<footer class="foot">Guest chat needs no signup · Free account only to save favorites · No email or phone needed<br>Links and social IDs can't be shared in chat. Never share your name, address, or phone number. Report any problem.<br>You must be 18 or older to use this site.<br><a href="/about" style="color:inherit">About</a> · <a href="/faq" style="color:inherit">FAQ</a> · <a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a> · <a href="/what-is-stranger-chat" style="color:inherit">Guide</a> · <a href="/contact" style="color:inherit">Contact</a> · <a href="/safety" style="color:inherit">Safety</a> · <a href="/stranger-chat-bangladesh" style="color:inherit">Stranger Chat Bangladesh</a></footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
@@ -2632,6 +2632,30 @@ if (token) {
   $id('callBtn').onclick=function(){ if(guard('voice')) startVoiceCall(); };
   $id('videoCallBtn').onclick=function(){ if(guard('video')) startVideoCall(); };
 })();
+</script>
+<div id="forgotModal" class="hidden" style="position:fixed;inset:0;z-index:120;background:rgba(3,7,14,.72);display:none;place-items:center;padding:16px">
+ <div style="width:min(420px,100%);background:#0e1622;color:#e6f2ec;border:1px solid rgba(167,243,208,.25);border-radius:20px;padding:22px">
+  <h3 style="margin:0 0 6px">Forgot password</h3>
+  <p style="color:#a9c4b8;font-size:14px">Enter your username and the phone + email you registered with. No verification code needed.</p>
+  <label>Username</label><input id="fpUser" autocomplete="username">
+  <label>Phone number</label><input id="fpPhone" inputmode="tel" autocomplete="tel">
+  <label>Email</label><input id="fpEmail" inputmode="email" autocomplete="email">
+  <label>New password</label><input id="fpPass" type="password" autocomplete="new-password">
+  <p class="err" id="fpErr"></p>
+  <button class="main" id="fpBtn">Set new password</button>
+  <button class="ghost" id="fpCancel" style="margin-top:8px;width:100%">Cancel</button>
+ </div></div>
+<script>
+(function(){var m=document.getElementById('forgotModal');
+function open(){m.style.display='grid';} function close(){m.style.display='none';}
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='forgotLink'){e.preventDefault();open();}});
+document.getElementById('fpCancel').onclick=close;
+document.getElementById('fpBtn').onclick=async function(){
+ var err=document.getElementById('fpErr');err.textContent='';
+ try{var r=await fetch('/api/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({username:fpUser.value,phone:fpPhone.value,email:fpEmail.value,newPassword:fpPass.value})});
+  var d=await r.json(); if(!r.ok)throw new Error(d.error||'Failed');
+  close(); alert('Password changed. Please log in.');}catch(e){err.textContent=e.message;}};})();
 </script>
 </body>
 </html>
