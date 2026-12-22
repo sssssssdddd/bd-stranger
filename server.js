@@ -1427,6 +1427,19 @@ function analytics(){
     emojiMessagePct:msgs.length?Math.round(emojiMsgs/msgs.length*100):0,
     peakHours:hours, peakHour:hours.indexOf(Math.max(...hours)),
     gender:genderBreakdown(),
+    breakdown:(()=>{ const ev=db.callEvents||[]; const ring=ev.filter(e=>e.event==='ringing');
+      const audio=ring.filter(e=>e.kind!=='video').length, video=ring.filter(e=>e.kind==='video').length;
+      const started=db.stats.callCount||ring.length, accepted=db.stats.callAccepted||0;
+      const moods={}; users.forEach(u=>{if(u.mood)moods[u.mood]=(moods[u.mood]||0)+1;});
+      const hourly=Array(24).fill(0); (db.visits||[]).forEach(v=>{hourly[new Date(v.at+6*3600e3).getUTCHours()]++;});
+      return { viewsToday:visits.filter(v=>dayKey(v.at)===today).length, viewsTotal:visits.length,
+        audioCalls:audio, videoCalls:video, audioPct:pct(audio,audio+video), videoPct:pct(video,audio+video),
+        callStarted:started, callAccepted:accepted, connectRate:pct(accepted,started),
+        male:users.filter(u=>u.gender==='male').length, female:users.filter(u=>u.gender==='female').length,
+        newToday:users.filter(u=>dayKey(u.createdAt)===today).length,
+        returningToday:users.filter(u=>dayKey(u.createdAt)!==today&&(u.loginDays||[]).includes(today)).length,
+        topHobbies:top(interests), topMoods:top(moods), hourlyViews:hourly,
+        note:'Call media is peer-to-peer; admin sees logs only, never audio/video.' }; })(),
     mostActive:Object.entries(sentBy).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([uid,count])=>({username:db.users[uid]?.username||'?',emoji:db.users[uid]?.emoji||'',messages:count})) };
 }
 // ---------- http ----------
@@ -1458,7 +1471,7 @@ function readBody(req) {
 // ETag/304. HTML revalidates (no-cache) so deploys show immediately;
 // images/text cache 7 days but still revalidate via ETag after that.
 const staticCache = new Map();
-function serveStatic(req, res, file, type, cacheControl) {
+function serveStatic(req, res, file, type, cacheControl, statusCode) {
   let entry = staticCache.get(file);
   if (!entry) {
     const full = path.join(__dirname, 'public', file);
@@ -1469,12 +1482,12 @@ function serveStatic(req, res, file, type, cacheControl) {
     staticCache.set(file, entry);
   }
   const headers = { 'Content-Type': type, 'Cache-Control': cacheControl, 'ETag': entry.etag, 'Vary': 'Accept-Encoding' };
-  if (req.headers['if-none-match'] === entry.etag) { res.writeHead(304, headers); return res.end(); }
+  if (!statusCode && req.headers['if-none-match'] === entry.etag) { res.writeHead(304, headers); return res.end(); }
   const useGz = /gzip/.test(req.headers['accept-encoding'] || '') && entry.gz.length < entry.data.length;
   const body = useGz ? entry.gz : entry.data;
   if (useGz) headers['Content-Encoding'] = 'gzip';
   headers['Content-Length'] = body.length;
-  res.writeHead(200, headers);
+  res.writeHead(statusCode||200, headers);
   return res.end(req.method === 'HEAD' ? undefined : body);
 }
 
@@ -1492,9 +1505,10 @@ const server = http.createServer(async (req, res) => { try {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  const guidePages = ['/stranger-chat-bangladesh', '/anonymous-chat-bangladesh', '/chat-with-strangers'];
-  if (p === '/' || p === '/index.html' || (p === '/admin-boss' || p === '/admin-boss/' || p === '/admin.html') || p === '/about' || p === '/about.html' || p === '/faq' || p === '/faq.html' || guidePages.includes(p) || guidePages.includes(p.replace(/\.html$/, ''))) {
-    const file = (p.startsWith('/admin-boss') || p === '/admin.html') ? 'admin.html' : (p.startsWith('/about') ? 'about.html' : (p.startsWith('/faq') ? 'faq.html' : (guidePages.includes(p.replace(/\.html$/, '')) ? p.replace(/^\//, '').replace(/\.html$/, '') + '.html' : 'index.html')));
+  const seoPages = ['about','faq','terms','privacy','what-is-stranger-chat','contact','safety','stranger-chat-bangladesh','anonymous-chat-bangladesh','chat-with-strangers'];
+  const seoSlug = p.replace(/^\//,'').replace(/\.html$/,'');
+  if (p === '/' || p === '/index.html' || p === '/admin-boss' || p === '/admin-boss/' || p === '/admin.html' || seoPages.includes(seoSlug)) {
+    const file = (p.startsWith('/admin-boss') || p === '/admin.html') ? 'admin.html' : (seoPages.includes(seoSlug) ? seoSlug + '.html' : 'index.html');
     return serveStatic(req, res, file, 'text/html; charset=utf-8', 'no-cache');
   }
   if (p === '/logo.png' || p === '/favicon.png' || p === '/bg.jpg') {
@@ -1503,7 +1517,7 @@ const server = http.createServer(async (req, res) => { try {
   if (p === '/robots.txt' || p === '/sitemap.xml' || p === '/llms.txt') {
     return serveStatic(req, res, path.basename(p), p.endsWith('.xml') ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8', 'public, max-age=86400');
   }
-  if (!p.startsWith('/api/')) { res.writeHead(404); return res.end('Not found'); }
+  if (!p.startsWith('/api/')) { return serveStatic(req, res, '404.html', 'text/html; charset=utf-8', 'no-cache', 404); }
 
   const body = req.method === 'POST' ? await readBody(req) : {};
 
@@ -1609,6 +1623,21 @@ const server = http.createServer(async (req, res) => { try {
     // No session until login (boss rule: register, then log in).
     return send(req,res,200,{registered:true,
       message:'Registered. Now log in to use voice & video calling.'});
+  }
+  if (p === '/api/forgot-password' && req.method === 'POST') {
+    // No verification codes (boss rule): username + BOTH registered
+    // phone and email must match the account exactly to set a new password.
+    const u = userByUsername(String(body.username || '').trim());
+    const phone = String(body.phone || '').replace(/\D/g, '');
+    const email = String(body.email || '').trim().toLowerCase();
+    const next = String(body.newPassword || '');
+    if (!u || u.isHost || u.isGuest || u.isAdmin || !u.phone || !u.email ||
+        String(u.phone).replace(/\D/g,'') !== phone || String(u.email).toLowerCase() !== email)
+      return send(req, res, 400, { error: 'Username, phone and email do not match a registered account.' });
+    if (next.length < 6) return send(req, res, 400, { error: 'New password must be at least 6 characters.' });
+    u.salt = crypto.randomBytes(8).toString('hex'); u.pw = hashPw(next, u.salt);
+    u.token = crypto.randomBytes(24).toString('hex'); u.tokens = [];
+    save(); return send(req, res, 200, { ok: true });
   }
   if (p === '/api/login' && req.method === 'POST') {
     const u = userByUsername(body.username) || findByEmail(body.username);
