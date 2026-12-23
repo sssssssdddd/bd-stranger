@@ -199,8 +199,11 @@ body.auth-open #loginForm{border-top:0;padding-top:0}
 /* app nav (zip favorites/people/notifications/settings header) */
 #appNav{display:none;gap:4px;flex-wrap:nowrap;overflow-x:auto;align-items:center;scrollbar-width:none}
 body.in-chat #appNav{display:flex}
-#appNav button{background:transparent;border:1px solid transparent;color:var(--mut);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+#appNav button{background:transparent;border:1px solid transparent;color:var(--mut);border-radius:10px;width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative}
+#appNav button svg{width:20px;height:20px;flex:none}
+#appNav button:hover{color:var(--txt)}
 #appNav button.on{background:var(--cont);border-color:var(--line);color:var(--grn)}
+#appNav .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* full views */
 .fullView{display:none}
 body.view-favorites #favPanel,body.view-people #peoplePanel,body.view-notifications #notifPanel,
@@ -256,7 +259,7 @@ body.call-full .callCard{pointer-events:auto;background:rgba(15,20,27,.92);margi
 /* gate/forgot full page feel */
 #callGate{background:#070B12}.gateCard,.forgotCard{border-radius:16px}
 #forgotModal{background:#070B12!important}
-@media(max-width:640px){#appNav button{padding:7px 8px;font-size:13px}.fullView h2{font-size:26px}}
+@media(max-width:640px){#appNav button{width:38px;height:38px}.fullView h2{font-size:26px}}
 
 body:has(#callScreen.open) #callWarn{display:none!important}body.call-full #localVideo{position:fixed;right:16px;bottom:200px;z-index:95;width:96px;height:128px}
 
@@ -395,11 +398,11 @@ body.auth-open .landingForm{padding:16px 20px}
     <button type="button" id="partnerVoiceStatus" title="Stranger call: Off" aria-label="Stranger call: Off">Stranger call: Off</button>
   </div>
   <nav id="appNav" aria-label="App">
-    <button type="button" data-view="">Chat</button>
-    <button type="button" data-view="people">People</button>
-    <button type="button" data-view="favorites">Favorites</button>
-    <button type="button" data-view="notifications">Notifications</button>
-    <button type="button" data-view="settings">Settings</button>
+    <button type="button" data-view="" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="srOnly">Chat</span></button>
+    <button type="button" data-view="people" aria-label="People" title="People"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.6 2.2 3 4.7"/></svg><span class="srOnly">People</span></button>
+    <button type="button" data-view="favorites" aria-label="Favorites" title="Favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9Z"/></svg><span class="srOnly">Favorites</span></button>
+    <button type="button" data-view="notifications" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16H6c1.2-1.6 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.4 2 6Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg><span class="srOnly">Notifications</span></button>
+    <button type="button" data-view="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="srOnly">Settings</span></button>
   </nav>
   <div id="callBar" role="status" aria-live="polite">
       <span class="callPulse"></span><span class="callStatus" id="callStatus">Voice call</span>
