@@ -55,7 +55,7 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 </style></head><body><div class="wrap">
 <div id="loginView" class="card"><div class="gateBrand"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M4 6C4 3.79086 5.79086 2 8 2H22C24.2091 2 26 3.79086 26 6V16C26 18.2091 24.2091 20 22 20H12L6 24.5V20H8C5.79086 20 4 18.2091 4 16V6Z" fill="#2BD98F"/><path d="M14 13C14 10.7909 15.7909 9 18 9H28C30.2091 9 32 10.7909 32 13V21C32 23.2091 30.2091 25 28 25H26V29L21 25H18C15.7909 25 14 23.2091 14 21V13Z" fill="#070B12" stroke="#2BD98F" stroke-width="2"/></svg><b>BD Stranger</b><span>Stranger chat Bangladesh</span></div><h1>Admin</h1>
 <p class="sub">Enter the password to open the dashboard.</p>
-<label>Password</label><input id="adminPassword" type="password" autocomplete="current-password">
+<label>Password</label><input id="adminPassword" name="bds-admin-password" type="password" autocomplete="current-password">
 <p class="err" id="loginErr"></p><button class="main" id="loginBtn">Open dashboard →</button><p><button class="ghost themeBtn">☀️ Light mode</button></p><a class="backLink" href="/">← Back to BD Stranger</a></div>
 
 <div id="adminView" class="hidden">
@@ -75,7 +75,9 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 <div class="stats" id="adminStats"></div>
 
 <div class="card">
-<input id="searchBox" name="bds-admin-search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="🔍 Search users / chats / messages / reports / source…">
+<!-- readonly until focus + non-username name: stops browser credential
+     autofill (saved site username, e.g. "rahat") landing in search on reload -->
+<input id="searchBox" type="search" name="admin-search-q" value="" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="🔍 Search users / chats / messages / reports / source…">
 <div id="filterNote"></div>
 <div id="adminBody" style="overflow-x:auto"></div>
 </div></div></div>
@@ -126,8 +128,21 @@ $('loginBtn').onclick=doLogin;$('adminPassword').addEventListener('keydown',e=>{
 function showGate(msg){clearInterval(liveTimer);dropToken();adminData=null;$('adminView').classList.add('hidden');$('loginView').classList.remove('hidden');if(msg)$('loginErr').textContent=msg;}
 $('logoutBtn').onclick=async()=>{try{await api('/api/admin/logout',{});}catch(e){}showGate('');};
 $('refreshBtn').onclick=()=>loadAdmin(currentTab);
-$('searchBox').addEventListener('input',()=>{resetPages();render();});
-async function enterAdmin(){$('searchBox').value='';resetPages();$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');
+/* Search autofill guard: browser may restore/fill a saved username into
+   this box on reload despite autocomplete=off. It stays readonly until
+   the owner actually focuses it, and any value arriving without typing
+   (autofill / form restoration) is cleared on load, pageshow and enter. */
+let searchTyped=false;
+function clearSearchBox(){const s=$('searchBox');if(s.value){s.value='';}s.readOnly=true;searchTyped=false;}
+$('searchBox').addEventListener('focus',()=>{$('searchBox').readOnly=false;});
+$('searchBox').addEventListener('blur',()=>{if(!$('searchBox').value)$('searchBox').readOnly=true;});
+$('searchBox').addEventListener('keydown',()=>{searchTyped=true;});
+$('searchBox').addEventListener('paste',()=>{searchTyped=true;});
+$('searchBox').addEventListener('input',()=>{if(!searchTyped&&document.activeElement!==$('searchBox')){$('searchBox').value='';return;}resetPages();render();});
+clearSearchBox();
+window.addEventListener('pageshow',()=>{if(!searchTyped)clearSearchBox();});
+[50,300,1000].forEach(ms=>setTimeout(()=>{if(!searchTyped&&document.activeElement!==$('searchBox')&&$('searchBox').value){clearSearchBox();resetPages();if(adminData)render();}},ms));
+async function enterAdmin(){clearSearchBox();resetPages();$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');
 const primary={live:'overview',messages:'chats',reports:'chats',analytics:'sources'}[currentTab]||currentTab;
 document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===primary));
 await loadAdmin(currentTab);
@@ -139,10 +154,10 @@ function setTab(tab,filter){location.href=adminUrl(tab,filter||'');}
 document.addEventListener('click',e=>{const b=e.target.closest('.subTabs .tab');if(b){e.preventDefault();setTab(b.dataset.tab,'');}});
 window.gotoView=(tab,filter)=>{location.href=adminUrl(tab,filter||'');};
 window.clearFilter=()=>{location.href=adminUrl(currentTab,'');};
-window.clearSearch=()=>{$('searchBox').value='';resetPages();render();};
+window.clearSearch=()=>{clearSearchBox();resetPages();render();};
 async function ctl(fn){try{await fn();loadAdmin(currentTab);}catch(e){alert(e.message);}}
-window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?')){$('searchBox').value=name;ctl(()=>api('/api/admin/ban',{userId:id,banned}));}};
-window.deleteUser=(id,name,btn)=>{const td=btn.closest('td');const orig=td.innerHTML;td.innerHTML='<span class="sub">Delete "'+esc(name)+'" and all its chats? Type exact username:</span> <input id="delConfirm-'+id+'" placeholder="'+esc(name)+'" autocomplete="off" style="max-width:160px"> <button class="ghost danger" id="delYes-'+id+'">Confirm delete</button> <button class="ghost" id="delNo-'+id+'">Cancel</button> <span id="delMsg-'+id+'" class="sub"></span>';const inp=document.getElementById('delConfirm-'+id);inp.focus();document.getElementById('delNo-'+id).onclick=()=>{td.innerHTML=orig;};document.getElementById('delYes-'+id).onclick=async()=>{const typed=inp.value.trim();const msg=document.getElementById('delMsg-'+id);if(typed!==name){msg.textContent='Username did not match — nothing deleted.';return;}msg.textContent='Deleting…';try{const d=await api('/api/admin/delete-user',{userId:id,confirmUsername:typed});td.innerHTML='<span>Deleted '+esc(d.deleted)+' ✅ Chats removed: '+d.chatsRemoved+'</span>';setTimeout(()=>loadAdmin(currentTab),800);}catch(e){msg.textContent=e.message;}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('delYes-'+id).click();if(e.key==='Escape')td.innerHTML=orig;});};
+window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?')){searchTyped=true;$('searchBox').readOnly=false;$('searchBox').value=name;ctl(()=>api('/api/admin/ban',{userId:id,banned}));}};
+window.deleteUser=(id,name,btn)=>{const td=btn.closest('td');const orig=td.innerHTML;td.innerHTML='<span class="sub">Delete "'+esc(name)+'" and all its chats? Type exact username:</span> <input id="delConfirm-'+id+'" name="admin-del-confirm-q" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="'+esc(name)+'" autocomplete="off" style="max-width:160px"> <button class="ghost danger" id="delYes-'+id+'">Confirm delete</button> <button class="ghost" id="delNo-'+id+'">Cancel</button> <span id="delMsg-'+id+'" class="sub"></span>';const inp=document.getElementById('delConfirm-'+id);inp.focus();document.getElementById('delNo-'+id).onclick=()=>{td.innerHTML=orig;};document.getElementById('delYes-'+id).onclick=async()=>{const typed=inp.value.trim();const msg=document.getElementById('delMsg-'+id);if(typed!==name){msg.textContent='Username did not match — nothing deleted.';return;}msg.textContent='Deleting…';try{const d=await api('/api/admin/delete-user',{userId:id,confirmUsername:typed});td.innerHTML='<span>Deleted '+esc(d.deleted)+' ✅ Chats removed: '+d.chatsRemoved+'</span>';setTimeout(()=>loadAdmin(currentTab),800);}catch(e){msg.textContent=e.message;}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('delYes-'+id).click();if(e.key==='Escape')td.innerHTML=orig;});};
 window.contactAction=(id,act)=>{if(act==='delete'&&!confirm('Delete this contact message?'))return;ctl(()=>api('/api/admin/contact-action',{id,action:act}));};
 window.reportAction=(id,act)=>{if(act==='ban'&&!confirm('Ban reported user and resolve?'))return;ctl(()=>api('/api/admin/report-action',{id,action:act}));};
 window.hostSet=on=>{if(on||confirm('Turn AI host OFF? Users will only match humans.'))ctl(()=>api('/api/admin/settings',{hostEnabled:on}));};
@@ -439,11 +454,11 @@ html+='<div class="stats">'+[['🔁 Retention D1',a.retention.d1+'%'],['🔁 Ret
 else if(tab==='controls'){const hostOn=!(adminData.settings&&adminData.settings.hostEnabled===false);
 html+='<div class="subTabs"><button class="tab on" data-tab="controls">⚙️ Settings</button><button class="tab" data-tab="reports">🚩 Reports &amp; contact</button></div><div class="panel"><h3>Settings</h3><div class="row"><span>AI Host: <b>'+(hostOn?'ON 🟢':'OFF 🔴')+'</b></span>'+
 '<button class="ghost ok" onclick="hostSet(true)">Host ON</button><button class="ghost danger" onclick="hostSet(false)">Host OFF</button></div>'+
-'<label>📣 Announcement banner (shown on site, empty = hidden)</label><div class="row"><input id="announceInput" maxlength="300" value="'+esc((adminData.settings&&adminData.settings.announcement)||'')+'" placeholder="e.g. Tonight 9pm — everyone come online!">'+
+'<label>📣 Announcement banner (shown on site, empty = hidden)</label><div class="row"><input id="announceInput" name="admin-announce-q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore maxlength="300" value="'+esc((adminData.settings&&adminData.settings.announcement)||'')+'" placeholder="e.g. Tonight 9pm — everyone come online!">'+
 '<button class="ghost ok" onclick="announceSave()">Save</button><button class="ghost" onclick="announceClear()">Clear</button></div>'+
-'<h3>🔑 Change admin password</h3><label>Current password</label><input id="adminCurPw" type="password" autocomplete="current-password">'+
-'<label>New password</label><input id="adminNewPw" type="password" autocomplete="new-password">'+
-'<label>Confirm new password</label><input id="adminNewPw2" type="password" autocomplete="new-password">'+
+'<h3>🔑 Change admin password</h3><label>Current password</label><input id="adminCurPw" name="bds-admin-current-password" type="password" autocomplete="current-password">'+
+'<label>New password</label><input id="adminNewPw" name="bds-admin-new-password" type="password" autocomplete="new-password">'+
+'<label>Confirm new password</label><input id="adminNewPw2" name="bds-admin-new-password-confirm" type="password" autocomplete="new-password">'+
 '<p class="err" id="adminPwErr"></p><button class="ghost ok" onclick="changeAdminPw()">Change admin password</button>'+
 '<h3>Moderation &amp; Reports</h3><p class="sub">Automated safety rules for stranger chats and calls. To reset a user password, select them in Admin Users.</p>'+
 [['autoFlagSpam','Auto-flag spam & links','Send external links to moderation queue (link sharing is already blocked in chat)'],
