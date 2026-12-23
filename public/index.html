@@ -623,6 +623,7 @@ body.game-open #msgWarn{min-height:0;margin:0}
  /* phone battle: partner sea is the tap board; own fleet stays on PC */
  #gamePanel[data-kind="battleship"][data-ship-phase="battle"] .shipBox:first-child{display:none}
 }
+button.main:disabled{opacity:.45;cursor:not-allowed}
 </style></head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -656,8 +657,8 @@ body.game-open #msgWarn{min-height:0;margin:0}
    <section class="landingForm" aria-label="Chat preferences">
     <div class="zipGrid">
      <div class="zipField"><label for="genderSelect">I am</label>
-      <select id="genderSelect" class="dropSelect" aria-label="I am"><option value="any" selected>Anyone</option><option value="male">Male</option><option value="female">Female</option></select>
-      <div class="row srOnlyRow" id="genderRow" aria-hidden="true"><button class="choice on" data-v="any">Anyone</button><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div></div>
+      <select id="genderSelect" class="dropSelect" aria-label="I am" required><option value="" selected>Select Male / Female</option><option value="male">Male</option><option value="female">Female</option></select>
+      <div class="row srOnlyRow" id="genderRow" aria-hidden="true"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div></div>
      <div class="zipField"><label for="lookSelect">Looking for</label>
       <select id="lookSelect" class="dropSelect" aria-label="Looking for"><option value="any" selected>Anyone</option><option value="male">Male</option><option value="female">Female</option></select>
       <div class="row srOnlyRow" id="lookRow" aria-hidden="true"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button><button class="choice on" data-v="any">Anyone</button></div></div>
@@ -672,7 +673,7 @@ body.game-open #msgWarn{min-height:0;margin:0}
     <input id="bioInput" type="hidden" value=""><span id="optionalGroup" class="hidden"><button type="button" id="optionalToggle" aria-expanded="true"></button><span id="optionalSummary"></span><span id="optionalBody"></span></span>
     <div id="callRow"><span class="callLabel"><span aria-hidden="true">📞</span>Call</span>
      <span class="switchWrap"><span id="callStateLabel">Off</span><button type="button" id="callSwitch" role="switch" aria-checked="false" aria-label="Call on or off"></button></span></div>
-    <button class="main" id="guestBtn">Start chatting as guest</button>
+    <button class="main" id="guestBtn" disabled>Start chatting as guest</button><p class="sub" id="genderPrompt" style="text-align:center;margin:8px 0 0">Please select I am Male or Female to start.</p>
     <p class="err" id="authErr"></p>
     <div id="loginForm" class="hidden">
       <button type="button" class="ghost" id="authBack">← Back</button>
@@ -756,9 +757,9 @@ body.game-open #msgWarn{min-height:0;margin:0}
       <button type="button" class="ghost" id="profileLogout">Logout</button></div>
       <div class="head"><span class="avatar" id="myEmoji">🦊</span><div><b id="myName"></b></div></div>
       <label>I am (Gender)</label>
-      <div class="row" id="genderRow2"><button class="choice" data-v="any">Anyone</button><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div>
+      <div class="row" id="genderRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div>
       <label>Looking for</label>
-      <div class="row" id="lookRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button><button class="choice" data-v="any">Everyone</button></div>
+      <div class="row" id="lookRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button><button class="choice" data-v="any">Anyone</button></div>
       <label>Hobbies</label>
       <div id="hobbyChips2"></div>
       <div class="row" style="margin-top:8px">
@@ -926,7 +927,9 @@ body.game-open #msgWarn{min-height:0;margin:0}
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
-let gender = 'any', lookingFor = 'any', gender2 = 'any', lookingFor2 = 'any';
+let gender = '', lookingFor = 'any', gender2 = '', lookingFor2 = 'any';
+const MF=v=>v==='male'||v==='female';
+function syncGenderGate(){const ok=MF(gender);const b=$('guestBtn');if(b)b.disabled=!ok;const pr=$('genderPrompt');if(pr)pr.textContent=ok?'':'Please select I am Male or Female to start.';return ok;}
 let callChoice = 'off', callChoice2 = 'off', callTouched = false; // single Call On/Off, defaults Off on every load
 let voiceChoice = 'off', voiceChoice2 = 'off', videoChoice = 'off', videoChoice2 = 'off'; // internal mirrors of callChoice for server fields
 function setCallChoice(v){ callChoice=v; voiceChoice=v; videoChoice=v; }
@@ -956,11 +959,12 @@ function pickRow(rowId, cb) {
     b.classList.add('on'); cb(b.dataset.v);
   });
 }
-pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
+pickRow('genderRow', v => {gender = v; syncGenderGate();}); pickRow('lookRow', v => {lookingFor = v; syncGenderGate();});
 $('genderSelect').onchange = e => { gender = e.target.value;
-  document.querySelectorAll('#genderRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender)); };
+  document.querySelectorAll('#genderRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender)); syncGenderGate(); };
 $('lookSelect').onchange = e => { lookingFor = e.target.value;
-  document.querySelectorAll('#lookRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor)); };
+  document.querySelectorAll('#lookRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor)); syncGenderGate(); };
+syncGenderGate();
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
 function syncCallSwitch(){
   const on = callChoice === 'on';
@@ -1106,6 +1110,7 @@ $('authBtn').onclick = async () => {
     } catch (e) { $('authErr').textContent = e.message; }
     return;
   }
+  if(!syncGenderGate()){ $('authErr').textContent='Please select I am Male or Female to start.'; return; }
   try {
     const contact = $('contact').value.trim();
     if (contact && !validContact(contact)) { $('authErr').textContent = 'Enter a valid phone number or email, or leave it blank.'; return; }
@@ -1160,6 +1165,7 @@ $('authBack').onclick = closeAuth;
 $('authTabLogin').onclick = () => setAuthMode('login');
 $('authTabRegister').onclick = () => setAuthMode('register');
 $('guestBtn').onclick = async () => {
+  if(!syncGenderGate()){ $('authErr').textContent='Please select I am Male or Female to start.'; return; }
   try {
     const d = await api('/api/guest', { gender, lookingFor, voiceCall: callChoice === 'on', videoCall: callChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
     token = d.token; localStorage.setItem('bds_token', token); me = d.me;
@@ -1436,6 +1442,7 @@ function enterChat() {
   } else startChat();
 }
 $('saveProfile').onclick = async () => {
+  if(!MF(gender2)){ alert('Please select I am Male or Female.'); return; }
   try {
     const d = await api('/api/profile', { gender: gender2, lookingFor: lookingFor2, voiceCall: callChoice2 === 'on', videoCall: callChoice2 === 'on',
       interests: [...selectedHobbies2], mood: mood2, bio: $('bioInput2').value.trim() });
@@ -2632,6 +2639,7 @@ vcTeardown = function(statusText, opts){
   function closeGate(){ $id('callGate').classList.add('hidden'); }
   $id('gateClose').onclick=closeGate;
   async function register(u,p,ph,em,msgEl,errEl){
+    if(!(gender==='male'||gender==='female')){errEl.textContent='Please select I am Male or Female first (on the home screen).';return;}
     errEl.textContent=''; msgEl.textContent='Registering…';
     try{ var d=await api('/api/call-register',{username:u,password:p,phone:ph,email:em,gender:gender,lookingFor:lookingFor});
       msgEl.textContent=d.message||'Registered. Now log in.'; return d;

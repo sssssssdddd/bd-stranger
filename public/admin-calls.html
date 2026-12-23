@@ -2,13 +2,14 @@
 <html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BD Stranger — Admin Calls</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#070B12">
+<meta name="theme-color" content="#070B12"><link rel="icon" href="/favicon.png">
 <script>/* Default: dark. A saved light choice stays light (persistent). One-time migration: earlier builds saved 'light' automatically on first load, so force dark once, then respect the user's own choice. */try{var _t=localStorage.getItem('bds_theme');if(localStorage.getItem('bds_theme_dark_default')!=='1'){_t='dark';localStorage.setItem('bds_theme','dark');localStorage.setItem('bds_theme_dark_default','1');}document.documentElement.dataset.theme=(_t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <style id="stitch-zip-v4-admin">
 /* stitch-zip-v3 admin: zip admin_dashboard tokens, flat, radius 12, Alata/Instrument */
 :root{--ground:#070B12;--low:#0F141B;--cont:#181C23;--high:#222730;--line:#2C3139;--txt:#DFE2ED;--mut:#A8ABB5;--grn:#2BD98F;--on-grn:#003921;--danger:#DE3730}
-*{box-sizing:border-box;font-family:"Instrument Sans",system-ui,sans-serif} body{margin:0;background:#070b12;color:var(--txt)}
+html[data-theme="light"]{--ground:#F4F7F5;--low:#FFFFFF;--cont:#EEF3F0;--high:#E2EAE5;--line:#CBD8D0;--txt:#14201A;--mut:#5A6B62;--grn:#0B8A57;--on-grn:#FFFFFF;--danger:#C62828}
+*{box-sizing:border-box;font-family:"Instrument Sans",system-ui,sans-serif} body{margin:0;background:var(--ground);color:var(--txt)}
 .hidden{display:none!important} h1,h2,h3{font-family:"Alata",sans-serif;font-weight:400} a{color:var(--grn)}
 .wrap{max-width:1400px;margin:0 auto;padding:24px 32px;width:100%} .card,.panel,.stat,.liveCard{background:var(--low);border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--txt)}
 #loginView{max-width:520px;margin:48px auto} .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.sp{flex:1}
@@ -49,6 +50,7 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 .names{font-size:15px;overflow-wrap:anywhere;line-height:1.6}.liveDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--grn);margin-right:6px}
 #adminBody table{min-width:560px}td,th{overflow-wrap:anywhere}td button{margin:2px 2px 2px 0}
 .livepill{overflow-wrap:anywhere;line-height:1.5}
+.chatCard{display:block;width:100%;text-align:left;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 10px;color:var(--txt);cursor:pointer}.chatCard:hover{border-color:var(--grn)}.chatWho{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px}.chatWho .vs{color:var(--grn);font-weight:700}.person{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.dot{width:10px;height:10px;border-radius:50%;background:#6b7280;display:inline-block}.dot.on{background:var(--grn)}.chatMeta{color:var(--mut);font-size:13px;margin-top:6px;line-height:1.6;overflow-wrap:anywhere}.liveBadge{color:var(--on-grn);background:var(--grn);border-radius:9999px;padding:2px 9px;font-size:12px;font-weight:700}.endedBadge{color:var(--mut);border:1px solid var(--line);border-radius:9999px;padding:2px 9px;font-size:12px}.filterRow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.history{display:flex;flex-direction:column;gap:8px;margin-top:14px}.bubble{max-width:78%;background:var(--cont);border:1px solid var(--line);border-radius:14px;padding:10px 14px;overflow-wrap:anywhere;line-height:1.55}.bubble.right{align-self:flex-end;border-color:var(--grn)}.bubble small{display:block;color:var(--mut);margin-top:4px}@media(max-width:640px){.bubble{max-width:92%}.chatWho{font-size:15px}}
 @media(max-width:640px){.srcRow{grid-template-columns:1fr auto}.srcTrack{grid-column:1/-1;order:3}.dateCol{flex-basis:48px}.wrap{padding:14px}.panel,.card{padding:16px}h3{font-size:19px;line-height:1.35}}
 </style></head><body><div class="wrap">
 <div id="loginView" class="card"><div class="gateBrand"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M4 6C4 3.79086 5.79086 2 8 2H22C24.2091 2 26 3.79086 26 6V16C26 18.2091 24.2091 20 22 20H12L6 24.5V20H8C5.79086 20 4 18.2091 4 16V6Z" fill="#2BD98F"/><path d="M14 13C14 10.7909 15.7909 9 18 9H28C30.2091 9 32 10.7909 32 13V21C32 23.2091 30.2091 25 28 25H26V29L21 25H18C15.7909 25 14 23.2091 14 21V13Z" fill="#070B12" stroke="#2BD98F" stroke-width="2"/></svg><b>BD Stranger</b><span>Stranger chat Bangladesh</span></div><h1>Admin</h1>
@@ -101,6 +103,10 @@ function saveToken(t){token=t;try{localStorage.setItem('bds_admin_token',t);sess
 function dropToken(){token='';try{localStorage.removeItem('bds_admin_token');sessionStorage.removeItem('bds_admin_token');}catch(e){}}
 const COLORS=['#059669','#2563eb','#f59e0b','#ec4899','#8b5cf6','#06b6d4','#ef4444','#84cc16','#f97316','#64748b'];
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
+function contactHtml(u){const parts=[];if(u.phone)parts.push('📱 '+esc(u.phone));if(u.email)parts.push('✉️ '+esc(u.email));if(u.contact&&u.contact!==u.phone&&u.contact!==u.email)parts.push(esc(u.contact));return parts.length?parts.join('<br>'):'<span class="sub">—</span>';}
+function personHtml(p){if(!p)return '';const type=p.isHost?'host':(p.isGuest?'guest':'registered');return '<span class="person"><span class="dot'+(p.online?' on':'')+'" title="'+(p.online?'online':'offline')+'"></span>'+(p.emoji?esc(p.emoji)+' ':'')+'<b>'+esc(p.username)+'</b><span class="srcbadge">'+type+'</span>'+(p.banned?'<span class="srcbadge">banned</span>':'')+'</span>';}
+function chatWhoHtml(c){const ps=c.participants&&c.participants.length?c.participants:(c.users||[]).map(n=>({username:n,isHost:n==='BD Stranger',online:!!c.active}));return '<span class="chatWho">'+ps.map(personHtml).join('<span class="vs">↔</span>')+'</span>';}
+function chatCardHtml(c){return '<button class="chatCard" onclick="viewChat(\''+c.chatId+'\')" title="Open full conversation">'+chatWhoHtml(c)+'<span class="chatMeta">'+(c.active?'<span class="liveBadge">🔴 LIVE</span>':'<span class="endedBadge">Ended</span>')+' '+(c.isHost?'🤖 Host chat':'👤 Human chat')+(c.favorite?' · ❤️ Favorite':'')+' · ✉️ '+c.messageCount+' messages<br>Started: '+new Date(c.createdAt).toLocaleString('en-GB')+' · Last: '+new Date(c.lastAt).toLocaleString('en-GB')+(c.lastMessage?'<br>Last message: '+esc(c.lastMessage):'')+'<br><b class="ok">Tap to open full history →</b></span></button>';}
 const PAGE_SIZE=30;let listPages={},pageHandlers={};
 function resetPages(){listPages={};}
 function paged(key,rows,onPage){rows=rows||[];if(onPage)pageHandlers[key]=onPage;else delete pageHandlers[key];
@@ -135,8 +141,9 @@ window.gotoView=(tab,filter)=>{location.href=adminUrl(tab,filter||'');};
 window.clearFilter=()=>{location.href=adminUrl(currentTab,'');};
 window.clearSearch=()=>{$('searchBox').value='';resetPages();render();};
 async function ctl(fn){try{await fn();loadAdmin(currentTab);}catch(e){alert(e.message);}}
-window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?'))ctl(()=>api('/api/admin/ban',{userId:id,banned}));};
+window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?')){$('searchBox').value=name;ctl(()=>api('/api/admin/ban',{userId:id,banned}));}};
 window.deleteUser=(id,name,btn)=>{const td=btn.closest('td');const orig=td.innerHTML;td.innerHTML='<span class="sub">Delete "'+esc(name)+'" and all its chats? Type exact username:</span> <input id="delConfirm-'+id+'" placeholder="'+esc(name)+'" autocomplete="off" style="max-width:160px"> <button class="ghost danger" id="delYes-'+id+'">Confirm delete</button> <button class="ghost" id="delNo-'+id+'">Cancel</button> <span id="delMsg-'+id+'" class="sub"></span>';const inp=document.getElementById('delConfirm-'+id);inp.focus();document.getElementById('delNo-'+id).onclick=()=>{td.innerHTML=orig;};document.getElementById('delYes-'+id).onclick=async()=>{const typed=inp.value.trim();const msg=document.getElementById('delMsg-'+id);if(typed!==name){msg.textContent='Username did not match — nothing deleted.';return;}msg.textContent='Deleting…';try{const d=await api('/api/admin/delete-user',{userId:id,confirmUsername:typed});td.innerHTML='<span>Deleted '+esc(d.deleted)+' ✅ Chats removed: '+d.chatsRemoved+'</span>';setTimeout(()=>loadAdmin(currentTab),800);}catch(e){msg.textContent=e.message;}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('delYes-'+id).click();if(e.key==='Escape')td.innerHTML=orig;});};
+window.contactAction=(id,act)=>{if(act==='delete'&&!confirm('Delete this contact message?'))return;ctl(()=>api('/api/admin/contact-action',{id,action:act}));};
 window.reportAction=(id,act)=>{if(act==='ban'&&!confirm('Ban reported user and resolve?'))return;ctl(()=>api('/api/admin/report-action',{id,action:act}));};
 window.hostSet=on=>{if(on||confirm('Turn AI host OFF? Users will only match humans.'))ctl(()=>api('/api/admin/settings',{hostEnabled:on}));};
 window.changeAdminPw=async()=>{const cur=$('adminCurPw').value,next=$('adminNewPw').value,next2=$('adminNewPw2').value;
@@ -290,6 +297,7 @@ function callsPanel(){
 function render(){if(!adminData)return;const tab=currentTab,q=($('searchBox').value||'').toLowerCase();
 const match=x=>!q||JSON.stringify(x).toLowerCase().includes(q);
 const s=adminData.stats,a=adminData.analytics,L=adminData.live;
+$('searchBox').style.display=['users','chats','messages','reports','live','calls','sources'].includes(tab)?'':'none';
 $('livePill').textContent='🟢 '+genderOf().onlineTotal+' online (♂ '+genderOf().onlineMale+' · ♀ '+genderOf().onlineFemale+' · Anyone '+genderOf().onlineAnyone+') · ⏳ '+s.waiting+' searching · 📹 '+(((adminData.calls||{}).live||{}).videoPeople||0)+' video · 🎙️ '+(((adminData.calls||{}).live||{}).audioPeople||0)+' audio';
 const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['🟢','Online now',genderOf().onlineTotal,'users','online','Tap to see who is online'],
@@ -364,7 +372,7 @@ else if(tab==='live'){html+='<div class="subTabs"><button class="tab" data-tab="
 const onlinePg=paged('liveOnline',L.onlineUsers.filter(match)),activeChatsPg=paged('liveChats',L.activeChats.filter(match)),liveMsgPg=paged('liveMessages',L.recentMessages.filter(match));
 html+=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is saying what to whom, live.</p><h3>🟢 Online now ('+L.onlineUsers.length+')</h3>'+
 (L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+onlinePg.rows.map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.isGuest?' <span class="srcbadge">guest</span>':' <span class="srcbadge">account</span>')+(u.banned?' ⛔':'')+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>'+onlinePg.controls:'<p class="sub">Nobody online.</p>')+
-'<h3>💬 Active chats ('+L.activeChats.length+')</h3>'+(L.activeChats.length?'<table><tr><th>Chatting</th><th>Msgs</th><th>Last message</th><th></th></tr>'+activeChatsPg.rows.map(c=>'<tr><td>'+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+esc(c.lastMessage)+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>'+activeChatsPg.controls:'<p class="sub">No active chats.</p>')+
+'<h3>💬 Active chats — who is chatting with whom ('+L.activeChats.length+')</h3>'+(L.activeChats.length?activeChatsPg.rows.map(chatCardHtml).join('')+activeChatsPg.controls:'<p class="sub">No active chats.</p>')+
 callsSummaryPanel()+'<h3>✉️ Recent messages</h3>'+liveMsgPg.rows.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+liveMsgPg.controls;}
 else if(tab==='calls'){
 const C=adminData.calls||{active:[],recent:[]};const callLogPg=paged('callLog',(C.recent||[]).filter(match));
@@ -375,11 +383,12 @@ callsPanel()+
 '<div class="panel"><h3>🗂️ Call event log ('+callLogPg.total+')</h3>'+
 (callLogPg.total?'<div class="tableWrap"><table><tr><th>When</th><th>Type</th><th>Caller</th><th>Callee</th><th>Event</th><th>Connected</th><th>Duration</th><th>Reason</th></tr>'+
 callLogPg.rows.map(e=>'<tr><td>'+new Date(e.at).toLocaleString('en-GB')+'</td><td>'+(e.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(e.caller)+'</td><td>'+esc(e.callee)+'</td><td>'+esc(e.event)+'</td><td>'+(e.connected?'✅':'—')+'</td><td>'+(e.durationSec?Math.floor(e.durationSec/60)+':'+String(e.durationSec%60).padStart(2,'0'):'—')+'</td><td>'+esc(e.reason||'')+'</td></tr>').join('')+'</table></div>'+callLogPg.controls:'<p class="sub">No call events yet — data is collecting.</p>')+'</div>';}
-else if(tab==='chats'){html+='<div class="subTabs"><button class="tab on" data-tab="chats">💬 Chats</button><button class="tab" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);const chatsPg=paged('chats',rows);
-html+='<h3 id="listTitle">Chats ('+rows.length+')</h3>'+(rows.length?'<table><tr><th>Chatting</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
-chatsPg.rows.map(c=>'<tr><td>'+(c.favorite?'❤️ ':'')+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+(c.active?' 🟢':'')+'</td><td>'+c.messageCount+'</td><td>'+
-esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>'+chatsPg.controls:'<p class="sub">No chats in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all chats</button></p>');}
-else if(tab==='messages'){html+='<div class="subTabs"><button class="tab" data-tab="chats">💬 Chats</button><button class="tab on" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';const rows=(adminData.messages||[]).filter(match);const messagesPg=paged('messages',rows);html+='<h3 id="listTitle">✉️ Latest messages ('+rows.length+')</h3>'+
+else if(tab==='chats'){html+='<div class="subTabs"><button class="tab on" data-tab="chats">💬 Chats</button><button class="tab" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';let rows=adminData.chats.filter(match);
+if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);else if(viewFilter==='live')rows=rows.filter(c=>c.active);else if(viewFilter==='ended')rows=rows.filter(c=>!c.active);else if(viewFilter==='human')rows=rows.filter(c=>!c.isHost);else if(viewFilter==='host')rows=rows.filter(c=>c.isHost);
+rows=rows.slice().sort((x,y)=>((y.active?1:0)-(x.active?1:0))||((y.lastAt||0)-(x.lastAt||0)));
+const chatsPg=paged('chats',rows);const fbtn=(f,label)=>'<button class="gbtn'+(viewFilter===f?' on':'')+'" onclick="gotoView(\'chats\',\''+f+'\')">'+label+'</button>';
+html+='<h3 id="listTitle">💬 Chats ('+rows.length+') — who is chatting with whom'+(s.chats>adminData.chats.length?' <small>of '+s.chats+' total — latest '+adminData.chats.length+' loaded</small>':'')+'</h3><p class="sub">Live chats first. Tap any chat to open its complete history.</p><div class="filterRow">'+fbtn('','All')+fbtn('live','🔴 Live')+fbtn('ended','Ended')+fbtn('human','👤 Human')+fbtn('host','🤖 Host')+fbtn('favorite','❤️ Favorites')+'</div>'+(rows.length?chatsPg.rows.map(chatCardHtml).join('')+chatsPg.controls:'<p class="sub">No chats in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all chats</button></p>');}
+else if(tab==='messages'){html+='<div class="subTabs"><button class="tab" data-tab="chats">💬 Chats</button><button class="tab on" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';const rows=(adminData.messages||[]).filter(match);const messagesPg=paged('messages',rows);html+='<h3 id="listTitle">✉️ Latest messages ('+rows.length+(s.messages>rows.length&&!q?' of '+s.messages+' total':'')+')</h3>'+
 (rows.length?messagesPg.rows.map(m=>'<div class="msg">'+(m.isHost?'🤖 ':'')+'<b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small> <button class="ghost" onclick="viewChat(\''+m.chatId+'\')">Open chat</button></div>').join('')+messagesPg.controls:'<p class="sub">No messages match right now. <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>');}
 else if(tab==='users'){let rows=adminData.users.filter(match);
 if(viewFilter==='online')rows=rows.filter(u=>u.online&&!u.banned);
@@ -393,12 +402,12 @@ if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')
 rows=rows.slice().sort((x,y)=>((y.online&&!y.banned)-(x.online&&!x.banned))||((y.lastSeen||0)-(x.lastSeen||0)));
 const usersPg=paged('users',rows);
 html+=genderPanel()+'<h3 id="listTitle">Users ('+rows.length+')</h3><p class="sub">Tap a user name (or Chats) to see every chat of that user.</p>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Phone / Email</th><th>Source</th><th>Status</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
-usersPg.rows.map(u=>'<tr><td>'+u.emoji+'</td><td><button class="userLink" title="See chats of '+esc(u.username)+'" onclick="viewUserChats(\''+u.id+'\')">'+esc(u.username)+'</button> '+(u.isGuest?'<span class="srcbadge">guest</span>':'<span class="srcbadge">account</span>')+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td>'+(u.contact?esc(u.contact):'<span class="sub">—</span>')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
+usersPg.rows.map(u=>'<tr><td>'+u.emoji+'</td><td><button class="userLink" title="See chats of '+esc(u.username)+'" onclick="viewUserChats(\''+u.id+'\')">'+esc(u.username)+'</button> '+(u.isGuest?'<span class="srcbadge">guest</span>':'<span class="srcbadge">account</span>')+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td>'+contactHtml(u)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
 (u.online&&!u.banned?'<b class="ok">🟢 Online</b>':'<span class="sub">⚪ Offline</span>')+'</td><td>'+genderBadge(u.gender)+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
 new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td><button class="ghost ok" onclick="viewUserChats(\''+u.id+'\')">Chats</button> '+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>'+(['asif','tamimiqbal33112'].includes(u.username.toLowerCase())?' <small>protected guest</small>':' <button class="ghost danger" onclick="deleteUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\',this)">🗑 Delete</button>'))+'</td></tr>').join('')+'</table>'+usersPg.controls:'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
-else if(tab==='sources'){
-html+='<div class="subTabs"><button class="tab on" data-tab="sources">🌐 Traffic sources</button><button class="tab" data-tab="analytics">📊 Analytics</button></div>'+'<div class="grid"><div class="panel"><h3>Users by source</h3>'+sourceBars(a.sources,'users','Users')+'</div>'+
-'<div class="panel"><h3>👀 Visits by source</h3>'+sourceBars(a.sources,'visits','Visits')+'</div></div>'+
+else if(tab==='sources'){const srcRows=(a.sources||[]).filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));const aF=Object.assign({},a,{sources:srcRows});
+html+='<div class="subTabs"><button class="tab on" data-tab="sources">🌐 Traffic sources</button><button class="tab" data-tab="analytics">📊 Analytics</button></div>'+'<div class="grid"><div class="panel"><h3>Users by source</h3>'+sourceBars(srcRows,'users','Users')+'</div>'+
+'<div class="panel"><h3>👀 Visits by source</h3>'+sourceBars(srcRows,'visits','Visits')+'</div></div>'+
 '<div class="panel"><h3>🌐 Traffic source analysis — Google / Facebook / others</h3>'+sourceTable(a)+'</div>'+
 '<div class="grid"><div class="panel"><h3>📈 Visits — last 14 days</h3>'+bars((a.visitGrowth||[]).map(r=>({label:r.date.slice(5),v:r.visits})),'label','v')+'</div>'+
 '<div class="panel"><h3>🏷️ UTM campaigns</h3>'+chips(a.utm)+'</div></div>';}
@@ -451,9 +460,9 @@ esc(r.by)+'</b> → <b>'+esc(r.against)+'</b> · <b>'+esc(r.status||'open')+'</b
 '<button class="ghost ok" onclick="reportAction(\''+r.id+'\',\'resolve\')">Resolve</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'dismiss\')">Dismiss</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'reopen\')">Reopen</button>'+
-'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button></div>').join('')+reportsPg.controls:'<p class="sub">No reports in this list. 🎉 <button class="ghost" onclick="clearFilter()">✕ Show all reports</button></p>');
+'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button>'+(r.snapshot&&r.snapshot.length?'<details><summary class="sub">Chat snapshot ('+r.snapshot.length+' msgs)</summary>'+r.snapshot.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+'</div>').join('')+'</details>':'')+'</div>').join('')+reportsPg.controls:'<p class="sub">No reports in this list. 🎉 <button class="ghost" onclick="clearFilter()">✕ Show all reports</button></p>');
 const cms=(adminData.contactMessages||[]).filter(match);const contactPg=paged('contact',cms);
-html+='<h3>✉️ Contact messages ('+cms.length+')</h3>'+(cms.length?contactPg.rows.map(m=>'<div class="panel"><b>'+esc(m.name)+'</b> · '+esc(m.email)+'<br>'+esc(m.message)+'<br><small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+contactPg.controls:'<p class="sub">No contact messages yet.</p>');}
+html+='<h3>✉️ Contact messages ('+cms.length+')</h3>'+(cms.length?contactPg.rows.map(m=>'<div class="panel"><b>'+esc(m.name)+'</b> · '+esc(m.email)+' · <b>'+esc(m.status||'open')+'</b><br>'+esc(m.message)+'<br><small>'+new Date(m.at).toLocaleString('en-GB')+'</small><br><button class="ghost ok" onclick="contactAction(\''+m.id+'\',\'resolve\')">Resolve</button><button class="ghost" onclick="contactAction(\''+m.id+'\',\'reopen\')">Reopen</button><button class="ghost danger" onclick="contactAction(\''+m.id+'\',\'delete\')">Delete</button></div>').join('')+contactPg.controls:'<p class="sub">No contact messages yet.</p>');}
 /* Preserve half-typed Controls inputs across re-renders (search typing,
    auto-refresh) instead of wiping them. */
 const keep={};['announceInput','adminCurPw','adminNewPw','adminNewPw2'].forEach(i=>{const el=$(i);if(el)keep[i]=el.value;});
@@ -479,7 +488,7 @@ const drawUserChats=()=>{const userChatsPg=paged('userChats',chats,()=>drawUserC
 $('adminBody').innerHTML='<a class="ghost tab" href="/admin-users.html">← Back to users</a>'+
 '<h3>'+(user.emoji||'')+' '+esc(user.username||'')+(user.isAdmin?' 👑':'')+(user.banned?' ⛔ BANNED':'')+(user.online?' 🟢 online':' ⚪ offline')+'</h3>'+
 '<p class="sub">Chats: <b>'+total+'</b> · ✉️ Messages in these chats: <b>'+msgTotal+'</b> · 👤 With people: <b>'+(chats.length-hostN)+'</b> · 🤖 With host: <b>'+hostN+'</b>'+
-(user.contact?'<br>📱 Phone / Email: <b>'+esc(user.contact)+'</b>':'')+
+((user.phone||user.email||user.contact)?'<br>📱 Phone / Email: <b>'+contactHtml(user)+'</b>':'')+
 (user.lastSeen?'<br>Last seen: '+new Date(user.lastSeen).toLocaleString('en-GB'):'')+'</p>'+
 (chats.length?'<table><tr><th>Chatting with</th><th>Type</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
 userChatsPg.rows.map(c=>{const partner=c.partner||(c.users||[]).filter(x=>x!==user.username).join(', ')||'—';
@@ -492,10 +501,9 @@ async function openChat(chatId,backUserId){clearInterval(liveTimer);
 const back=backUserId?'<a class="ghost tab" href="/admin-users.html?user='+encodeURIComponent(backUserId)+'">← Back to user chats</a>'
 :'<a class="ghost tab" href="'+adminUrl(currentTab,viewFilter)+'">← Back</a>';
 try{const d=await api('/api/admin/chat?id='+encodeURIComponent(chatId));
-const drawChat=()=>{const chatMsgPg=paged('chatMessages',d.messages,()=>drawChat());
-$('adminBody').innerHTML=back+'<h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+
-(d.messages.length?chatMsgPg.rows.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+chatMsgPg.controls:'<p class="sub">No messages in this chat yet.</p>');};
-drawChat();
+$('adminBody').innerHTML=back+'<h3>💬 Full conversation</h3>'+chatWhoHtml(d)+'<p class="sub">'+(d.active?'<span class="liveBadge">🔴 LIVE</span>':'<span class="endedBadge">Ended</span>')+' '+(d.isHost?'🤖 Host chat':'👤 Human chat')+(d.favorite?' · ❤️ Favorite':'')+' · ✉️ '+d.messages.length+' messages (complete history, A to Z)'+(d.createdAt?'<br>Started: '+new Date(d.createdAt).toLocaleString('en-GB'):'')+(d.endedAt?' · Ended: '+new Date(d.endedAt).toLocaleString('en-GB'):'')+'</p>'+
+(d.messages.length?'<div class="history">'+d.messages.map(m=>'<div class="bubble'+(m.side===1?' right':'')+'"><b>'+esc(m.from)+'</b><br>'+esc(m.text)+'<small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+'</div>':'<p class="sub">No messages in this chat yet.</p>');
+$('adminBody').scrollIntoView({behavior:'smooth',block:'start'});
 }catch(e){$('adminBody').innerHTML=back+'<p class="err">'+esc(e.message)+'</p>';}};
 if(token)enterAdmin();
 
