@@ -2524,15 +2524,26 @@ const server = http.createServer(async (req, res) => { try {
       if (p === '/api/game/start') {
         const kind = String(body.kind || '');
         if (!GAME_KINDS.includes(kind)) return send(req, res, 400, { error: 'Unknown game.' });
+        // Boss rule 23 Dec night: guests may play ONLY Ludo; every
+        // other game needs a registered (logged-in) account.
+        if (kind !== 'ludo' && me.isGuest)
+          return send(req, res, 403, { error: 'Register to play ' + GAME_NAMES[kind] +
+            ' — guests can play Ludo free.', code: 'need_account' });
         if (g && (g.status === 'active' || g.status === 'invite'))
           return send(req, res, 409, { error: 'A game is already open — finish or close it first.' });
         chat.game = newGame(chat, kind, pIdx);
         db.stats.gameCount = (db.stats.gameCount || 0) + 1;
-        gameTouch(chat, GAME_NAMES[kind] + ' invitation sent — partner taps Accept.');
+        const partner = db.users[chat.users[1 - pIdx]];
+        gameTouch(chat, GAME_NAMES[kind] + ' invitation sent — ' +
+          (kind !== 'ludo' && partner && partner.isGuest
+            ? 'partner must register to accept.' : 'partner taps Accept.'));
       } else if (p === '/api/game/respond') {
         if (!g || g.status !== 'invite') return send(req, res, 409, { error: 'No game invitation.' });
         if (body.accept) {
           if (pIdx === g.invitedBy) return send(req, res, 400, { error: 'Partner must accept.' });
+          if (g.kind !== 'ludo' && me.isGuest)
+            return send(req, res, 403, { error: 'Register to play ' + g.name +
+              ' — guests can play Ludo free.', code: 'need_account' });
           g.status = 'active'; g.turn = g.kind === 'draw' ? g.state.drawer : g.first;
           gameTouch(chat, g.name + ' started!');
         } else { g.status = 'declined'; gameTouch(chat, g.name + ' declined.'); }
@@ -2551,6 +2562,9 @@ const server = http.createServer(async (req, res) => { try {
       } else if (p === '/api/game/rematch') {
         if (!g || !['finished','declined','closed'].includes(g.status))
           return send(req, res, 409, { error: 'Finish the game first.' });
+        if (g.kind !== 'ludo' && me.isGuest)
+          return send(req, res, 403, { error: 'Register to play ' + g.name +
+            ' — guests can play Ludo free.', code: 'need_account' });
         chat.game = newGame(chat, g.kind, pIdx);
         gameTouch(chat, 'Rematch invitation sent — partner taps Accept.');
       } else return send(req, res, 404, { error: 'Unknown game action.' });
