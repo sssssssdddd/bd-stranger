@@ -1425,7 +1425,11 @@ function enterChat() {
     // when the push channel silently delivers nothing.
     document.hidden ? 8000
       : (currentChat && !currentChat.isHost) ? 1200
-      : rtConnected ? 15000 : 2000); })();
+      // Host chat / searching: poll 2s even with realtime — this poll
+      // is what pulls a second human in to replace the host, and it
+      // keeps lastSeen fresh so a newcomer can match us. At 15s two
+      // guests could both sit with the host (boss, 23 Dec 23:23).
+      : 2000); })();
   startRealtime();
   if (callResetNeeded) {
     api('/api/profile', { voiceCall: callChoice2 === 'on', videoCall: callChoice2 === 'on' }).then(d => { me = d.me; }).catch(() => {}).finally(() => startChat());
