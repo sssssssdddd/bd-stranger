@@ -30,7 +30,23 @@ th{color:var(--mut);font-size:12px}.tableWrap{overflow-x:auto}.row{display:flex;
 .userLink{color:var(--grn);cursor:pointer;background:none;border:0;padding:0;font:inherit}
 .gateBrand{display:flex;align-items:center;gap:10px}.gateBrand img{width:36px;height:32px;object-fit:contain}
 @media(max-width:640px){.wrap{padding:16px}.card{padding:16px}}
-img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:50}.bdsFbFixed a{width:44px;height:44px;border-radius:50%;background:#181C23;border:1px solid #2C3139;color:#A8ABB5;display:inline-flex;align-items:center;justify-content:center}.bdsFbFixed svg{width:18px;height:18px}.stat>*{display:block}.stat{text-align:left}.topbar>div{flex:1;min-width:260px}</style></head><body><div class="wrap">
+img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:50}.bdsFbFixed a{width:44px;height:44px;border-radius:50%;background:#181C23;border:1px solid #2C3139;color:#A8ABB5;display:inline-flex;align-items:center;justify-content:center}.bdsFbFixed svg{width:18px;height:18px}.stat>*{display:block}.stat{text-align:left}.topbar>div{flex:1;min-width:260px}
+.chartWrap{overflow-x:auto}.chartWrap svg{min-width:640px;width:100%;height:auto;display:block}
+.chartLegend{font-size:14px;color:var(--txt);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chartLegend i,.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin:0 4px 0 12px;vertical-align:-2px}.chartLegend i:first-child{margin-left:0}
+.srcList{display:grid;gap:14px;margin-top:8px}.srcRow{display:grid;grid-template-columns:minmax(110px,1.2fr) 2fr auto;gap:12px;align-items:center;font-size:15px}
+.srcRow .srcName{font-weight:600;overflow-wrap:anywhere}.srcTrack{height:16px;background:var(--high);border-radius:9999px;overflow:hidden}.srcTrack>i{display:block;height:100%;border-radius:9999px;min-width:3px}
+.srcVal{font-size:15px;white-space:nowrap}.srcVal b{font-size:17px}.srcTotal{font-size:14px;color:var(--mut);margin:0 0 4px}
+.dateChart{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;padding:8px 2px 4px}.dateCol{flex:1 0 52px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.dateVal{font-size:15px;font-weight:700;color:var(--txt)}.dateBarWrap{height:150px;width:100%;display:flex;align-items:flex-end;background:var(--cont);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.dateBar{width:100%;border-radius:8px 8px 0 0;min-height:3px}.dateLab{font-size:13px;color:var(--mut);white-space:nowrap;text-align:center;line-height:1.35}
+.grid>*,.stats>*,.liveGrid>*{min-width:0}.stat .ic{font-size:20px}.stat b{font-size:26px}.stat span{font-size:14px}.stat small{color:var(--mut);font-size:12px}
+.chip,.gbadge,.srcbadge{display:inline-block;margin:2px 4px 2px 0;overflow-wrap:anywhere}.gbtn{margin:3px 4px 3px 0}
+.msg{overflow-wrap:anywhere;line-height:1.55}.msg small,.panel small{color:var(--mut)}
+.names{font-size:15px;overflow-wrap:anywhere;line-height:1.6}.liveDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--grn);margin-right:6px}
+#adminBody table{min-width:560px}td,th{overflow-wrap:anywhere}td button{margin:2px 2px 2px 0}
+.livepill{overflow-wrap:anywhere;line-height:1.5}
+@media(max-width:640px){.srcRow{grid-template-columns:1fr auto}.srcTrack{grid-column:1/-1;order:3}.dateCol{flex-basis:48px}.wrap{padding:14px}.panel,.card{padding:16px}h3{font-size:19px;line-height:1.35}}
+</style></head><body><div class="wrap">
 <div id="loginView" class="card"><div class="gateBrand"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M4 6C4 3.79086 5.79086 2 8 2H22C24.2091 2 26 3.79086 26 6V16C26 18.2091 24.2091 20 22 20H12L6 24.5V20H8C5.79086 20 4 18.2091 4 16V6Z" fill="#2BD98F"/><path d="M14 13C14 10.7909 15.7909 9 18 9H28C30.2091 9 32 10.7909 32 13V21C32 23.2091 30.2091 25 28 25H26V29L21 25H18C15.7909 25 14 23.2091 14 21V13Z" fill="#070B12" stroke="#2BD98F" stroke-width="2"/></svg><b>BD Stranger</b><span>Stranger chat Bangladesh</span></div><h1>Admin</h1>
 <p class="sub">Enter the password to open the dashboard.</p>
 <label>Password</label><input id="adminPassword" type="password" autocomplete="current-password">
@@ -147,8 +163,12 @@ render();
 /* After a card/filter click, bring the actual list into view instead of
    leaving the admin at the top with the names below the fold. */
 if(scrollToList){scrollToList=false;requestAnimationFrame(()=>{const t=document.getElementById('listTitle')||$('filterNote');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});}}
-function bars(rows,labelKey,valKey,suffix){const mx=Math.max(1,...rows.map(r=>r[valKey]));
-return rows.map((r,i)=>'<div class="bar"><span>'+esc(r[labelKey])+'</span><div class="track"><i style="width:'+Math.round(r[valKey]/mx*100)+'%;background:'+COLORS[i%COLORS.length]+'"></i></div><b>'+r[valKey]+(suffix||'')+'</b></div>').join('')||'<p class="sub">No data yet</p>';}
+function fmtDateLab(v){const m=String(v||'').match(/^(\d{2})-(\d{2})$/);if(!m)return v;const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[1]-1];return (+m[2])+'<br>'+mon;}
+function bars(rows,labelKey,valKey,suffix){if(!rows||!rows.length)return '<p class="sub">No data yet</p>';const mx=Math.max(1,...rows.map(r=>r[valKey]||0));
+return '<div class="dateChart">'+rows.map((r,i)=>{const v=r[valKey]||0;return '<div class="dateCol" title="'+esc(r[labelKey])+': '+v+(suffix||'')+'"><div class="dateVal">'+v+(suffix||'')+'</div><div class="dateBarWrap"><div class="dateBar" style="height:'+Math.max(2,Math.round(v/mx*100))+'%;background:'+COLORS[i%COLORS.length]+'"></div></div><div class="dateLab">'+fmtDateLab(r[labelKey])+'</div></div>';}).join('')+'</div>';}
+function sourceBars(rows,valKey,center){rows=(rows||[]).slice().sort((a,b)=>(b[valKey]||0)-(a[valKey]||0));const total=rows.reduce((n,r)=>n+(r[valKey]||0),0);
+if(!total)return '<p class="sub">No data yet — source tracking starts from now.</p>';const mx=Math.max(1,...rows.map(r=>r[valKey]||0));
+return '<p class="srcTotal">Total '+esc(center)+': <b>'+total+'</b></p><div class="srcList">'+rows.map((r,i)=>{const v=r[valKey]||0,pct=Math.round(v/total*100);return '<div class="srcRow"><span class="srcName">'+(i+1)+'. '+esc(r.source||r.label)+'</span><span class="srcTrack"><i style="width:'+Math.max(2,Math.round(v/mx*100))+'%;background:'+COLORS[i%COLORS.length]+'"></i></span><span class="srcVal"><b>'+v+'</b> · '+pct+'%</span></div>';}).join('')+'</div>';}
 function chips(arr){return arr&&arr.length?arr.map(x=>'<span class="chip">'+esc(x.word)+' ×'+x.count+'</span>').join(''):'<p class="sub">No data yet</p>';}
 function donut(rows,valKey,center){const total=rows.reduce((n,r)=>n+r[valKey],0);
 if(!total)return '<p class="sub">No data yet — source tracking starts from now.</p>';
@@ -185,9 +205,9 @@ function lineChart(rows,series){
   let g='';
   for(let i=0;i<=4;i++){const v=Math.round(mx*i/4),yy=y(v);
     g+='<line x1="'+P+'" y1="'+yy+'" x2="'+(W-P)+'" y2="'+yy+'" stroke="rgba(255,255,255,.09)"/>'+
-       '<text x="'+(P-6)+'" y="'+(yy+4)+'" fill="#8fb3a2" font-size="11" text-anchor="end">'+v+'</text>';}
+       '<text x="'+(P-6)+'" y="'+(yy+4)+'" fill="#8fb3a2" font-size="13" text-anchor="end">'+v+'</text>';}
   rows.forEach((r,i)=>{ if(i%2===0||rows.length<=8)
-    g+='<text x="'+x(i)+'" y="'+(H-10)+'" fill="#8fb3a2" font-size="10.5" text-anchor="middle">'+esc(String(r.date||'').slice(5))+'</text>'; });
+    g+='<text x="'+x(i)+'" y="'+(H-10)+'" fill="#8fb3a2" font-size="13" text-anchor="middle">'+esc(String(r.date||'').slice(8))+'/'+esc(String(r.date||'').slice(5,7))+'</text>'; });
   series.forEach(sr=>{
     const pts=rows.map((r,i)=>x(i)+','+y(r[sr.key]||0)).join(' ');
     g+='<polyline points="'+pts+'" fill="none" stroke="'+sr.color+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -204,13 +224,13 @@ function stackedBars(rows,aKey,bKey,aLabel,bLabel){
   let g='';
   for(let i=0;i<=4;i++){const v=Math.round(mx*i/4),yy=y(v);
     g+='<line x1="'+P+'" y1="'+yy+'" x2="'+(W-P)+'" y2="'+yy+'" stroke="rgba(255,255,255,.09)"/>'+
-       '<text x="'+(P-6)+'" y="'+(yy+4)+'" fill="#8fb3a2" font-size="11" text-anchor="end">'+v+'</text>';}
+       '<text x="'+(P-6)+'" y="'+(yy+4)+'" fill="#8fb3a2" font-size="13" text-anchor="end">'+v+'</text>';}
   rows.forEach((r,i)=>{
     const cx=P+i*(W-P*2)/Math.max(1,rows.length-1), a=r[aKey]||0, b=r[bKey]||0;
     g+='<rect x="'+(cx-bw/2)+'" y="'+y(a)+'" width="'+bw+'" height="'+Math.max(0,(H-P)-y(a))+'" rx="4" fill="#34d399"><title>'+esc(r.date)+' · '+esc(aLabel)+': '+a+'</title></rect>';
     g+='<rect x="'+(cx-bw/2)+'" y="'+y(a+b)+'" width="'+bw+'" height="'+Math.max(0,y(a)-y(a+b))+'" rx="4" fill="#60a5fa"><title>'+esc(r.date)+' · '+esc(bLabel)+': '+b+'</title></rect>';
     if(i%2===0||rows.length<=8)
-      g+='<text x="'+cx+'" y="'+(H-10)+'" fill="#8fb3a2" font-size="10.5" text-anchor="middle">'+esc(String(r.date||'').slice(5))+'</text>';
+      g+='<text x="'+cx+'" y="'+(H-10)+'" fill="#8fb3a2" font-size="13" text-anchor="middle">'+esc(String(r.date||'').slice(8))+'/'+esc(String(r.date||'').slice(5,7))+'</text>';
   });
   return '<div class="chartWrap"><svg viewBox="0 0 '+W+' '+H+'" role="img">'+g+'</svg></div>'+
     '<p class="chartLegend"><i style="background:#34d399"></i>'+esc(aLabel)+'<i style="background:#60a5fa"></i>'+esc(bLabel)+'</p>';
@@ -293,7 +313,7 @@ lineChart(a.series14||[],[{key:'visits',label:'Visits',color:'#f59e0b'},{key:'ne
 '<div class="panel"><h3>Calls per day — audio vs video</h3>'+
 stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls')+
 '<p class="note">From saved call events (latest '+((a.summary||{}).callEventsSaved||0)+' events). Older call history is still collecting.</p></div></div>'+
-'<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+donut(a.sources,'users','Users')+
+'<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+sourceBars(a.sources,'users','Users')+
 '<p><button class="ghost ok" onclick="gotoView(\'sources\',\'\')">Full traffic analysis →</button></p></div>'+
  '<div class="panel"><h3>🔴 Live now</h3><p>🟢 Online: <b>'+genderOf().onlineTotal+'</b> · ⏳ Searching: <b>'+s.waiting+'</b> · 💬 Active chats: <b>'+L.activeChats.length+'</b></p>'+
 (L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Chatting with</th></tr>'+L.onlineUsers.slice(0,8).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online right now.</p>')+
@@ -340,8 +360,8 @@ usersPg.rows.map(u=>'<tr><td>'+u.emoji+'</td><td><button class="userLink" title=
 (u.online&&!u.banned?'<b class="ok">🟢 Online</b>':'<span class="sub">⚪ Offline</span>')+'</td><td>'+genderBadge(u.gender)+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
 new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td><button class="ghost ok" onclick="viewUserChats(\''+u.id+'\')">Chats</button> '+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>'+(['asif','tamimiqbal33112'].includes(u.username.toLowerCase())?' <small>protected guest</small>':' <button class="ghost danger" onclick="deleteUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\',this)">🗑 Delete</button>'))+'</td></tr>').join('')+'</table>'+usersPg.controls:'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
 else if(tab==='sources'){
-html='<div class="grid"><div class="panel"><h3>Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
-'<div class="panel"><h3>👀 Visits by source</h3>'+donut(a.sources,'visits','Visits')+'</div></div>'+
+html='<div class="grid"><div class="panel"><h3>Users by source</h3>'+sourceBars(a.sources,'users','Users')+'</div>'+
+'<div class="panel"><h3>👀 Visits by source</h3>'+sourceBars(a.sources,'visits','Visits')+'</div></div>'+
 '<div class="panel"><h3>🌐 Traffic source analysis — Google / Facebook / others</h3>'+sourceTable(a)+'</div>'+
 '<div class="grid"><div class="panel"><h3>📈 Visits — last 14 days</h3>'+bars((a.visitGrowth||[]).map(r=>({label:r.date.slice(5),v:r.visits})),'label','v')+'</div>'+
 '<div class="panel"><h3>🏷️ UTM campaigns</h3>'+chips(a.utm)+'</div></div>';}
@@ -361,8 +381,8 @@ html='<div class="stats">'+[['🔁 Retention D1',a.retention.d1+'%'],['🔁 Rete
 '<div class="panel"><h3>📈 New users — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.newUsers})),'label','v')+'</div>'+
 '<div class="panel"><h3>💬 Messages — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.messages})),'label','v')+'</div>'+
 '<div class="panel"><h3>👥 Active users — 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.activeUsers})),'label','v')+'</div>'+
-'<div class="panel"><h3>🌐 Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
-'<div class="panel"><h3>👫 Gender — total &amp; online now</h3>'+donut([{source:'♂ Male',v:genderOf().totalMale},{source:'♀ Female',v:genderOf().totalFemale}],'v','Users')+
+'<div class="panel"><h3>🌐 Users by source</h3>'+sourceBars(a.sources,'users','Users')+'</div>'+
+'<div class="panel"><h3>👫 Gender — total &amp; online now</h3>'+sourceBars([{source:'♂ Male',v:genderOf().totalMale},{source:'♀ Female',v:genderOf().totalFemale},{source:'Anyone',v:genderOf().totalAnyone}],'v','Users')+
 '<p>♂ Total male <b>'+genderOf().totalMale+'</b> · 🟢 online <b>'+genderOf().onlineMale+'</b><br>♀ Total female <b>'+genderOf().totalFemale+'</b> · 🟢 online <b>'+genderOf().onlineFemale+'</b></p>'+
 '<p><button class="gbtn" onclick="gotoView(\'users\',\'male\')">♂ Male list</button><button class="gbtn" onclick="gotoView(\'users\',\'female\')">♀ Female list</button>'+
 '<button class="gbtn" onclick="gotoView(\'users\',\'online-male\')">🟢♂ Online male</button><button class="gbtn" onclick="gotoView(\'users\',\'online-female\')">🟢♀ Online female</button></p>'+
