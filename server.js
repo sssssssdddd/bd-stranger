@@ -343,6 +343,10 @@ function isAdminAccount(u){ return !!u && (!!u.isAdmin || String(u.username||'')
 function migrate(){ ensureHost(); for(const u of Object.values(db.users)) if(isAdminAccount(u)||u.isHost) u.waiting=false; db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps','callCount','callAccepted','callEnded','videoCallCount','videoConnected','connectedCount'])db.stats[k]=db.stats[k]||0; db.callEvents=db.callEvents||[]; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.voiceCall=!!u.voiceCall; u.videoCall=!!u.videoCall; u.favOnlineSeen=u.favOnlineSeen||null; u.isGuest=!!u.isGuest; u.pendingFavoriteChatId=u.pendingFavoriteChatId||null; u.phone=u.phone||''; u.email=u.email||''; delete u.emailVerifiedAt; delete u.verifyTokenHash; delete u.verifyExpiresAt; delete u.emailStatus; delete u.emailSentAt; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; db.contactMessages=db.contactMessages||[]; for(const u of Object.values(db.users)) u.notifications=Array.isArray(u.notifications)?u.notifications.slice(-50):[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
+const MF=v=>v==='male'||v==='female';
+function genderPairError(body){if(!MF(body&&body.gender))return 'Please select I am Male or Female.';if(body.lookingFor!==undefined&&!['any','male','female'].includes(body.lookingFor))return 'Looking for must be Anyone, Male or Female.';return null;}
+const lookOf=b=>['any','male','female'].includes(b&&b.lookingFor)?b.lookingFor:'any';
+function adminParticipant(id){const u=db.users[id];if(!u||u.isHost)return{username:'BD Stranger',emoji:'🤖',isGuest:false,isHost:true,online:true,banned:false};return{username:u.username,emoji:u.emoji||'',isGuest:!!u.isGuest,isHost:false,online:isOnlineUser(u),banned:!!u.banned};}
 let onlineCache = { at: 0, n: 0 };
 function onlineCount() { // cached 2s: called by every poll + /api/active
   if (now() - onlineCache.at < 2000) return onlineCache.n;
@@ -504,7 +508,7 @@ function addNotification(userId, type, text, sub, chatId, username) {
   u.notifications = u.notifications.slice(-50);
 }
 function compatible(a, b) {
-  const ok = (x, y) => x.lookingFor === 'any' || y.gender === 'any' || x.lookingFor === y.gender;
+  const ok = (x, y) => x.lookingFor === 'any' || x.lookingFor === y.gender;
   return ok(a, b) && ok(b, a);
 }
 function bannedPair(a, b) {
@@ -2126,13 +2130,13 @@ const server = http.createServer(async (req, res) => { try {
   }
   // --- auth ---
   if (p === '/api/guest' && req.method === 'POST') {
+    const gpErr=genderPairError(body); if(gpErr) return send(req,res,400,{error:gpErr,code:'need_gender_selection'});
     // Instant guest: no signup. Gender/preference only; token in
     // localStorage keeps the same guest (and chats) on this device.
     let username; do { username = 'guest_' + crypto.randomBytes(3).toString('hex'); } while (userByUsername(username));
     const i = sourceInfo(body);
     const u = { id: id(), username, salt: '', pw: '', isGuest: true,
-      gender: ['male','female','any'].includes(body.gender) ? body.gender : 'any',
-      lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
+      gender: body.gender, lookingFor: lookOf(body),
       interests: (Array.isArray(body.interests) ? body.interests : []).map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20),
       source:i.source, lastSource:i.source, referrer:i.referrer, utm_source:i.utm_source, utm_medium:i.utm_medium, utm_campaign:i.utm_campaign,
       mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true && body.videoCall !== false, videoCall: body.voiceCall === true && body.videoCall !== false,
@@ -2149,6 +2153,7 @@ const server = http.createServer(async (req, res) => { try {
     if (contact.error) return send(req, res, 400, { error: contact.error });
     if (username.length < 3 || password.length < 4)
       return send(req, res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
+    const gpErr2=genderPairError(body); if(gpErr2) return send(req,res,400,{error:gpErr2,code:'need_gender_selection'});
     const foundUser = userByUsername(username); const existing = (foundUser && !foundUser.isHost) ? foundUser : null;
     if (existing) {
       // Single-form auth: same username + correct password rejoins the
@@ -2157,8 +2162,7 @@ const server = http.createServer(async (req, res) => { try {
       if (hashPw(password, existing.salt) !== existing.pw)
         return send(req, res, 401, { error: 'Wrong password for this username. Enter the correct password, or choose a new username.' });
       if (existing.banned && !existing.isAdmin) return send(req, res, 403, { error: 'This account has been banned.' });
-      if (['male','female','any'].includes(body.gender)) existing.gender = body.gender;
-      if (['male','female','any'].includes(body.lookingFor)) existing.lookingFor = body.lookingFor;
+      existing.gender = body.gender; existing.lookingFor = lookOf(body);
       if (Array.isArray(body.interests) && body.interests.length)
         existing.interests = body.interests.map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20);
       if (body.mood !== undefined && cleanMood(body.mood)) existing.mood = cleanMood(body.mood);
@@ -2173,8 +2177,7 @@ const server = http.createServer(async (req, res) => { try {
     }
     const salt = crypto.randomBytes(8).toString('hex');
     const u = { id: id(), username, salt, pw: hashPw(password, salt),
-      gender: ['male','female','any'].includes(body.gender) ? body.gender : 'any',
-      lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
+      gender: body.gender, lookingFor: lookOf(body),
       interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20), ...(()=>{const i=sourceInfo(body);return{source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign};})(),
       mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true && body.videoCall !== false, videoCall: body.voiceCall === true && body.videoCall !== false, contact: contact.value,
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
@@ -2192,6 +2195,7 @@ const server = http.createServer(async (req, res) => { try {
     if(email.error) return send(req,res,400,{error:email.error});
     if(username.length<3||password.length<6)
       return send(req,res,400,{error:'Username must be at least 3 characters and password at least 6 characters.'});
+    const gpErr3=genderPairError(body); if(gpErr3) return send(req,res,400,{error:gpErr3,code:'need_gender_selection'});
     if(/^guest_/i.test(username)) return send(req,res,400,{error:'Choose a username that does not start with guest_.'});
     const byName=userByUsername(username);
     if(byName&&!byName.isHost) return send(req,res,409,{error:'That username is taken. Log in, or choose another.'});
@@ -2201,8 +2205,7 @@ const server = http.createServer(async (req, res) => { try {
     const i=sourceInfo(body);
     const u={id:id(),username,salt,pw:hashPw(password,salt),isGuest:false,
       phone:phone.value,email:email.value,
-      gender:['male','female','any'].includes(body.gender)?body.gender:'any',
-      lookingFor:['male','female','any'].includes(body.lookingFor)?body.lookingFor:'any',
+      gender:body.gender,lookingFor:lookOf(body),
       interests:(Array.isArray(body.interests)?body.interests:[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
       source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign,
       mood:cleanMood(body.mood),bio:cleanBio(body.bio),voiceCall:false,videoCall:false,
@@ -2337,8 +2340,12 @@ const server = http.createServer(async (req, res) => { try {
       message:'Saved. Calling is ready on your account.'});
   }
   if (p === '/api/profile' && req.method === 'POST') {
-    if (['male','female','any'].includes(body.gender)) me.gender = body.gender;
-    if (['male','female','any'].includes(body.lookingFor)) me.lookingFor = body.lookingFor;
+    if (body.gender!==undefined&&!MF(body.gender))
+      return send(req,res,400,{error:'Please select I am Male or Female.',code:'need_gender_selection'});
+    if (body.lookingFor!==undefined&&!['any','male','female'].includes(body.lookingFor))
+      return send(req,res,400,{error:'Looking for must be Anyone, Male or Female.',code:'need_gender_selection'});
+    if (MF(body.gender)) me.gender = body.gender;
+    if (['any','male','female'].includes(body.lookingFor)) me.lookingFor = body.lookingFor;
     if (Array.isArray(body.interests))
       me.interests = body.interests.map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20);
     if (body.mood !== undefined) me.mood = cleanMood(body.mood);
@@ -2415,6 +2422,7 @@ const server = http.createServer(async (req, res) => { try {
   }
 
   if (p === '/api/queue' && req.method === 'POST') { db.stats.queueCount=(db.stats.queueCount||0)+1;
+    if(!MF(me.gender)) return send(req,res,400,{error:'Please select I am Male or Female.',code:'need_gender_selection'});
     let chat = chatOf(me.id);
     if (!chat || chat.isHost) {
       if (chat && chat.isHost) archiveChat(chat); // fresh search; keep history for admin
@@ -2499,8 +2507,15 @@ const server = http.createServer(async (req, res) => { try {
       return send(req, res, 409, { error: 'This chat has ended. Finding a new stranger…' });
     const text = String(body.text || '').trim().slice(0, 2000);
     if (!text) return send(req, res, 400, { error: 'Message cannot be empty.' });
-    if (blockedShare(text))
+    if (blockedShare(text)) {
+      if (db.settings && db.settings.autoFlagSpam && !chat.isHost) {
+        db.reports.push({ id: id(), chatId: chat.id, by: 'auto-flag', against: me.username,
+          reason: 'Auto-flag: blocked link/social-ID share attempt', at: now(), status: 'open',
+          snapshot: chat.messages.slice(-20).map(m => ({ from: db.users[m.from]?.username || 'BD Stranger', text: m.text, at: m.at })) });
+        save();
+      }
       return send(req, res, 400, { error: "Links and social IDs can't be shared here — keep the chat on BD Stranger ❤️", code: 'blocked_share' });
+    }
     const replySrc = body.replyToId ? chat.messages.find(m => m.id === body.replyToId) : null;
     if (chat.isHost) materializeHost(chat, true); // keep the "Hi" ahead of the user's first message
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
@@ -2682,6 +2697,7 @@ const server = http.createServer(async (req, res) => { try {
   if (p === '/api/report' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
     if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
+    if (db.settings && db.settings.requireReportReason && !String(body.reason||'').trim()) return send(req,res,400,{error:'Please pick a report reason.'});
     db.reports.push({ id: id(), chatId: chat.id, by: me.username,
       against: db.users[chat.users.find(x => x !== me.id)].username,
       reason: String(body.reason || '').slice(0, 500), at: now(), status:'open',
@@ -2825,11 +2841,11 @@ const server = http.createServer(async (req, res) => { try {
           // host account, created today, was counted here only.
           newToday: Object.values(db.users).filter(u => !u.isHost && dayKey(u.createdAt) === dayKey(now())).length,
           favoritePairs: chats.filter(c => c.favorite && !c.isHost).length, guests: Object.values(db.users).filter(u=>!u.isHost&&u.isGuest).length, accounts: Object.values(db.users).filter(u=>!u.isHost&&!u.isGuest).length,
-          waiting: Object.values(db.users).filter(u => u.waiting && isOnlineUser(u)).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,isGuest:!!u.isGuest,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&isOnlineUser(u)).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
+          waiting: Object.values(db.users).filter(u => u.waiting && isOnlineUser(u)).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,isGuest:!!u.isGuest,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&isOnlineUser(u)).map(u=>u.username),activeChats:chats.filter(c=>c.active).sort((a,b)=>((b.messages.length?b.messages[b.messages.length-1].at:b.createdAt)-(a.messages.length?a.messages[a.messages.length-1].at:a.createdAt))).map(c=>({chatId:c.id,isHost:!!c.isHost,active:true,createdAt:c.createdAt,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),participants:c.users.map(adminParticipant),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
         messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, isGuest: !!u.isGuest, contact: u.contact||'', phone:u.phone||'', email:u.email||'', callReady:callReady(u), upgradedAt: u.upgradedAt||null, online: isOnlineUser(u), createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), activeToday: (u.loginDays||[]).includes(dayKey(now())), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
-        chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
+        chats: chats.sort((a,b)=>((b.active?1:0)-(a.active?1:0))||(((b.messages.length?b.messages[b.messages.length-1].at:b.createdAt))-((a.messages.length?a.messages[a.messages.length-1].at:a.createdAt)))).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
-          users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
+          users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), participants:c.users.map(adminParticipant), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
           messageCount: c.messages.length,
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })),
         reports: db.reports.slice().reverse(), contactMessages: (db.contactMessages||[]).slice().reverse(), calls: adminCalls(),
@@ -2854,7 +2870,7 @@ const server = http.createServer(async (req, res) => { try {
       const lastAt = c => c.messages.length ? c.messages[c.messages.length - 1].at : c.createdAt;
       mine.sort((a, b) => lastAt(b) - lastAt(a));
       return send(req, res, 200, {
-        user: { id: u.id, username: u.username, emoji: u.emoji, gender: u.gender, isGuest: !!u.isGuest, contact: u.contact||'',
+        user: { id: u.id, username: u.username, emoji: u.emoji, gender: u.gender, isGuest: !!u.isGuest, contact: u.contact||'', phone:u.phone||'', email:u.email||'',
           banned: !!u.banned, isAdmin: !!u.isAdmin, online: isOnlineUser(u),
           createdAt: u.createdAt, lastSeen: u.lastSeen },
         totalChats: mine.length,
@@ -2862,7 +2878,7 @@ const server = http.createServer(async (req, res) => { try {
           chatId: c.id, favorite: c.favorite, isHost: !!c.isHost,
           archived: !!c.archived, active: !!c.active, createdAt: c.createdAt,
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'),
-          partner: c.users.filter(x => x !== u.id)
+          participants:c.users.map(adminParticipant), partner: c.users.filter(x => x !== u.id)
             .map(x => db.users[x]?.username || 'BD Stranger').join(', '),
           lastAt: lastAt(c), messageCount: c.messages.length,
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })) });
@@ -2871,8 +2887,9 @@ const server = http.createServer(async (req, res) => { try {
       const chat = db.chats[url.searchParams.get('id')];
       if (!chat) return send(req, res, 404, { error: 'Chat not found.' });
       materializeHost(chat);
-      return send(req, res, 200, { users: chat.users.map(x => db.users[x]?.username || 'BD Stranger'),
-        messages: chat.messages.map(m => ({ from: db.users[m.from]?.username || 'BD Stranger', text: m.text, at: m.at })) });
+      return send(req, res, 200, { chatId:chat.id, isHost:!!chat.isHost, favorite:!!chat.favorite, active:!!chat.active, archived:!!chat.archived, createdAt:chat.createdAt, endedAt:chat.endedAt||null,
+        users: chat.users.map(x => db.users[x]?.username || 'BD Stranger'), participants:chat.users.map(adminParticipant),
+        messages: chat.messages.map(m => ({ from: db.users[m.from]?.username || 'BD Stranger', fromId:m.from, side:Math.max(0,chat.users.indexOf(m.from)), text: m.text, at: m.at })) });
     }
     if (p === '/api/admin/ban' && req.method === 'POST') {
       const u = db.users[body.userId] || Object.values(db.users).find(x=>x.username.toLowerCase()===String(body.username||'').toLowerCase());
@@ -2949,6 +2966,16 @@ const server = http.createServer(async (req, res) => { try {
       return send(req, res, 200, { ok: true, deleted: uname, chatsRemoved,
         usersLeft: Object.values(db.users).filter(x => !x.isHost).map(x => x.username) });
     }
+    if (p === '/api/admin/contact-action' && req.method === 'POST') {
+      const m = (db.contactMessages||[]).find(x => x.id === body.id);
+      if (!m) return send(req, res, 404, { error: 'Contact message not found.' });
+      const act = String(body.action || '');
+      if (act === 'resolve') m.status = 'resolved';
+      else if (act === 'reopen') m.status = 'open';
+      else if (act === 'delete') db.contactMessages = db.contactMessages.filter(x => x.id !== m.id);
+      else return send(req, res, 400, { error: 'Unknown action.' });
+      save(); return send(req, res, 200, { ok: true, status: m.status });
+    }
     if (p === '/api/admin/settings' && req.method === 'POST') {
       if(body.hostEnabled!==undefined)db.settings.hostEnabled=!!body.hostEnabled;
       for(const k of ['autoFlagSpam','autoBanReports','requireReportReason'])
@@ -2960,7 +2987,7 @@ const server = http.createServer(async (req, res) => { try {
       const type=url.searchParams.get('type')||'users';
       const csv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
       let rows=[];
-      if(type==='users')rows=[['username','contact','gender','lookingFor','interests','source','utm_source','utm_medium','utm_campaign','createdAt','lastSeen','loginCount','activeDays','banned'],...Object.values(db.users).filter(u=>!u.isHost).map(u=>[u.username,u.contact||'',u.gender,u.lookingFor,(u.interests||[]).join('|'),u.source||'',u.utm_source||'',u.utm_medium||'',u.utm_campaign||'',new Date(u.createdAt).toISOString(),new Date(u.lastSeen).toISOString(),u.loginCount||0,(u.loginDays||[]).length,u.banned?'yes':'no'])];
+      if(type==='users')rows=[['username','phone','email','contact','gender','lookingFor','interests','source','utm_source','utm_medium','utm_campaign','createdAt','lastSeen','loginCount','activeDays','banned'],...Object.values(db.users).filter(u=>!u.isHost).map(u=>[u.username,u.phone||'',u.email||'',u.contact||'',u.gender,u.lookingFor,(u.interests||[]).join('|'),u.source||'',u.utm_source||'',u.utm_medium||'',u.utm_campaign||'',new Date(u.createdAt).toISOString(),new Date(u.lastSeen).toISOString(),u.loginCount||0,(u.loginDays||[]).length,u.banned?'yes':'no'])];
       else if(type==='traffic')rows=[['source','visits','users','conversionPct','sharePct','visitsToday','usersToday'],...analytics().sources.map(x=>[x.source,x.visits,x.users,x.conversion,x.share,x.visitsToday,x.usersToday])];
       else if(type==='chats')rows=[['chatId','users','isHost','favorite','active','createdAt','messageCount','lastMessage'],...Object.values(db.chats).map(c=>[c.id,c.users.map(x=>db.users[x]?.username||'').join(' / '),c.isHost?'yes':'no',c.favorite?'yes':'no',c.active?'yes':'no',new Date(c.createdAt).toISOString(),c.messages.length,c.messages.length?c.messages[c.messages.length-1].text:''])];
       else if(type==='reports')rows=[['id','by','against','reason','status','at'],...db.reports.map(r=>[r.id,r.by,r.against,r.reason,r.status||'open',new Date(r.at).toISOString()])];
