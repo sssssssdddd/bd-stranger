@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
 Disallow: /admin-boss
+Disallow: /api/
+
 Sitemap: https://bd-stranger.onrender.com/sitemap.xml

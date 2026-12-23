@@ -1,3 +1,26 @@
 # BD Stranger
-Free anonymous stranger chat for Bangladesh. Instant guest chat, favorites, optional voice/video calls with consent. 18+.
-Pages: /about /faq /terms /privacy /what-is-stranger-chat /contact /safety
+> Free anonymous stranger chat for Bangladesh. অচেনা মানুষের সাথে আড্ডা in Bangla, Banglish or English. Start instantly as guest with no signup for text chat; no app download. 18+ only.
+
+BD Stranger is a one-to-one random stranger chat website made for Bangladesh. Users choose who they are, who they are looking for, hobbies and mood, then chat with a random stranger and tap Next anytime. Looking-for is a matching preference only; BD Stranger does not guarantee gender or a specific person, including for searches like নারীদের সাথে আড্ডা or মেয়েদের সাথে চ্যাট.
+
+Key facts:
+- Guest text chat: instant, no signup, no real name or photo shown to strangers.
+- Languages: Bangla (বাংলা), Banglish and English adda.
+- Matching: hobbies and mood, quick questions and games, Next anytime.
+- Favorites: mutual favorites can chat again when both are online.
+- Voice/video calls: registered users only, both logged in with Call on, and the other person must accept. Phone and email are never shown to strangers.
+- Safety: report and block on every chat; never share phone, address, OTP, money or private photos.
+- Not a group chat, not a dating guarantee, and not affiliated with Two Strangers, StrangerAdda, Stranger Talk BD, Chitmet or Omegle. It is an Omegle alternative for Bangladesh in the general sense that Omegle shut down in 2023.
+
+Pages:
+- Home / start chat: https://bd-stranger.onrender.com/
+- Stranger Chat Bangladesh: https://bd-stranger.onrender.com/stranger-chat-bangladesh
+- Anonymous Chat Bangladesh: https://bd-stranger.onrender.com/anonymous-chat-bangladesh
+- Chat With Strangers: https://bd-stranger.onrender.com/chat-with-strangers
+- What is Stranger Chat: https://bd-stranger.onrender.com/what-is-stranger-chat
+- About: https://bd-stranger.onrender.com/about
+- FAQ: https://bd-stranger.onrender.com/faq
+- Safety Tips: https://bd-stranger.onrender.com/safety
+- Contact: https://bd-stranger.onrender.com/contact
+- Terms: https://bd-stranger.onrender.com/terms
+- Privacy: https://bd-stranger.onrender.com/privacy
