@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px;bord
 th{color:var(--mut);font-size:12px}.tableWrap{overflow-x:auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chip,.gbadge,.srcbadge,.livepill{background:var(--cont);border:1px solid var(--line);border-radius:9999px;padding:4px 10px;font-size:12px;color:var(--mut)}
 .ok{color:var(--grn)} .danger{color:#FFB4AB} button.danger{background:var(--danger);color:#fff;border:0;border-radius:10px;padding:9px 14px}
-.err{color:#FFB4AB;font-size:13px}.msg{background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0}
+.err{color:#FFB4AB;font-size:13px}.pager{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:14px 0}.pager button:disabled{opacity:.45;cursor:not-allowed}.msg{background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0}
 .bar,.track{background:var(--high);border-radius:9999px;height:10px;overflow:hidden}.bar>i,.track>i{display:block;height:100%;background:var(--grn)}
 .chartWrap{background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:16px}.donut{border-radius:50%}
 .userLink{color:var(--grn);cursor:pointer;background:none;border:0;padding:0;font:inherit}
@@ -74,6 +74,16 @@ function saveToken(t){token=t;try{localStorage.setItem('bds_admin_token',t);sess
 function dropToken(){token='';try{localStorage.removeItem('bds_admin_token');sessionStorage.removeItem('bds_admin_token');}catch(e){}}
 const COLORS=['#059669','#2563eb','#f59e0b','#ec4899','#8b5cf6','#06b6d4','#ef4444','#84cc16','#f97316','#64748b'];
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML;}
+const PAGE_SIZE=30;let listPages={},pageHandlers={};
+function resetPages(){listPages={};}
+function paged(key,rows,onPage){rows=rows||[];if(onPage)pageHandlers[key]=onPage;else delete pageHandlers[key];
+const total=rows.length,pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+let page=Math.min(Math.max(1,listPages[key]||1),pages);listPages[key]=page;
+const start=(page-1)*PAGE_SIZE,slice=rows.slice(start,start+PAGE_SIZE);
+const info=total?('Showing '+(start+1)+'–'+(start+slice.length)+' of '+total+' · Page '+page+' of '+pages):'Showing 0 of 0 · Page 1 of 1';
+const controls='<div class="pager"><button class="ghost" '+(page<=1?'disabled':'')+' onclick="setListPage(\''+key+'\','+(page-1)+')">← Prev</button><span class="sub">'+info+'</span><button class="ghost" '+(page>=pages?'disabled':'')+' onclick="setListPage(\''+key+'\','+(page+1)+')">Next →</button></div>';
+return{rows:slice,controls,page,pages,total};}
+window.setListPage=(key,page)=>{listPages[key]=page;if(pageHandlers[key])pageHandlers[key](page);else{render();const el=document.getElementById('listTitle')||$('adminBody');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}};
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined});
 const data=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(data.error||'Something went wrong.');e.status=r.status;throw e;}return data;}
 async function doLogin(){try{const d=await api('/api/admin/login',{password:$('adminPassword').value});
@@ -83,9 +93,9 @@ $('loginBtn').onclick=doLogin;$('adminPassword').addEventListener('keydown',e=>{
 function showGate(msg){clearInterval(liveTimer);dropToken();adminData=null;$('adminView').classList.add('hidden');$('loginView').classList.remove('hidden');if(msg)$('loginErr').textContent=msg;}
 $('logoutBtn').onclick=async()=>{try{await api('/api/admin/logout',{});}catch(e){}showGate('');};
 $('refreshBtn').onclick=()=>loadAdmin(currentTab);
-$('searchBox').addEventListener('input',()=>render());
-function enterAdmin(){$('searchBox').value='';viewFilter='';$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');loadAdmin('overview');}
-function setTab(tab,filter){currentTab=tab;viewFilter=filter||'';
+$('searchBox').addEventListener('input',()=>{resetPages();render();});
+function enterAdmin(){$('searchBox').value='';viewFilter='';resetPages();$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');loadAdmin('overview');}
+function setTab(tab,filter){currentTab=tab;viewFilter=filter||'';resetPages();
 /* A stale search term must never hide a list the admin just asked for
    (e.g. clicking "Online male 2" with "rahat" still in the search box
    showed an empty table). Every tab/filter navigation starts clean;
@@ -94,8 +104,8 @@ $('searchBox').value='';
 document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));loadAdmin(tab);}
 document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{scrollToList=true;setTab(b.dataset.tab,'');});
 window.gotoView=(tab,filter)=>{scrollToList=true;setTab(tab,filter);};
-window.clearFilter=()=>{viewFilter='';$('searchBox').value='';render();};
-window.clearSearch=()=>{$('searchBox').value='';render();};
+window.clearFilter=()=>{viewFilter='';$('searchBox').value='';resetPages();render();};
+window.clearSearch=()=>{$('searchBox').value='';resetPages();render();};
 async function ctl(fn){try{await fn();loadAdmin(currentTab);}catch(e){alert(e.message);}}
 window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?'))ctl(()=>api('/api/admin/ban',{userId:id,banned}));};
 window.deleteUser=(id,name,btn)=>{const td=btn.closest('td');const orig=td.innerHTML;td.innerHTML='<span class="sub">Delete "'+esc(name)+'" and all its chats? Type exact username:</span> <input id="delConfirm-'+id+'" placeholder="'+esc(name)+'" autocomplete="off" style="max-width:160px"> <button class="ghost danger" id="delYes-'+id+'">Confirm delete</button> <button class="ghost" id="delNo-'+id+'">Cancel</button> <span id="delMsg-'+id+'" class="sub"></span>';const inp=document.getElementById('delConfirm-'+id);inp.focus();document.getElementById('delNo-'+id).onclick=()=>{td.innerHTML=orig;};document.getElementById('delYes-'+id).onclick=async()=>{const typed=inp.value.trim();const msg=document.getElementById('delMsg-'+id);if(typed!==name){msg.textContent='Username did not match — nothing deleted.';return;}msg.textContent='Deleting…';try{const d=await api('/api/admin/delete-user',{userId:id,confirmUsername:typed});td.innerHTML='<span>Deleted '+esc(d.deleted)+' ✅ Chats removed: '+d.chatsRemoved+'</span>';setTimeout(()=>loadAdmin(currentTab),800);}catch(e){msg.textContent=e.message;}};inp.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('delYes-'+id).click();if(e.key==='Escape')td.innerHTML=orig;});};
@@ -147,21 +157,22 @@ return '<div class="donut" style="background:conic-gradient('+seg+')"><div>'+cen
 '<div class="legend">'+rows.map((r,i)=>'<div><i style="background:'+COLORS[i%COLORS.length]+'"></i>'+esc(r.source||r.label)+' — <b>'+r[valKey]+'</b> ('+Math.round(r[valKey]/total*100)+'%)</div>').join('')+'</div>';}
 function genderOf(){const g=(adminData.stats&&adminData.stats.gender)||(adminData.analytics&&adminData.analytics.gender)||{};
 const us=adminData.users||[];const on=u=>u.online&&!u.banned;
-return {totalMale:g.totalMale!=null?g.totalMale:us.filter(u=>u.gender==='male').length,
-totalFemale:g.totalFemale!=null?g.totalFemale:us.filter(u=>u.gender==='female').length,
-onlineMale:g.onlineMale!=null?g.onlineMale:us.filter(u=>u.gender==='male'&&on(u)).length,
-onlineFemale:g.onlineFemale!=null?g.onlineFemale:us.filter(u=>u.gender==='female'&&on(u)).length};}
+const onlineMale=us.filter(u=>u.gender==='male'&&on(u)).length,onlineFemale=us.filter(u=>u.gender==='female'&&on(u)).length,onlineAnyone=us.filter(u=>u.gender!=='male'&&u.gender!=='female'&&on(u)).length;
+return {totalMale:us.filter(u=>u.gender==='male').length,
+totalFemale:us.filter(u=>u.gender==='female').length,
+totalAnyone:us.filter(u=>u.gender!=='male'&&u.gender!=='female').length,totalUsers:us.length,
+onlineMale,onlineFemale,onlineAnyone,onlineTotal:onlineMale+onlineFemale+onlineAnyone};}
 function genderBadge(g){return g==='female'?'<span class="gbadge f">♀ Female</span>':g==='male'?'<span class="gbadge m">♂ Male</span>':'<span class="gbadge">Anyone</span>';}
-function genderPanel(){const g=genderOf();const tot=g.totalMale+g.totalFemale,on=g.onlineMale+g.onlineFemale;
+function genderPanel(){const g=genderOf();const tot=g.totalUsers,on=g.onlineTotal;
 const us2=adminData.users||[];const act=u=>!u.banned&&(u.activeToday!=null?u.activeToday:(u.online||u.isNewToday));
-const actMale=us2.filter(u=>u.gender==='male'&&act(u)).length,actFemale=us2.filter(u=>u.gender==='female'&&act(u)).length;
+const actMale=us2.filter(u=>u.gender==='male'&&act(u)).length,actFemale=us2.filter(u=>u.gender==='female'&&act(u)).length,actAnyone=us2.filter(u=>u.gender!=='male'&&u.gender!=='female'&&act(u)).length;
 const pc=(a,b)=>b?Math.round(a/b*100):0;const btn=(f,label,n)=>'<button class="gbtn'+(viewFilter===f?' on':'')+'" onclick="gotoView(\'users\',\''+f+'\')">'+label+' <b>'+n+'</b></button>';
 return '<div class="panel" style="border:2px solid #059669"><h3>👫 Male / Female — active today, online now &amp; total</h3>'+
-'<p style="font-size:20px">📅 Active today <b>'+(actMale+actFemale)+'</b> &nbsp;·&nbsp; ♂ Active male <b>'+actMale+'</b> &nbsp;·&nbsp; ♀ Active female <b>'+actFemale+'</b></p>'+
-'<p>👥 Total users <b>'+tot+'</b> &nbsp;·&nbsp; ♂ Male <b>'+g.totalMale+'</b> ('+pc(g.totalMale,tot)+'%) &nbsp;·&nbsp; ♀ Female <b>'+g.totalFemale+'</b> ('+pc(g.totalFemale,tot)+'%)</p>'+
-'<p>🟢 Online now <b>'+on+'</b> &nbsp;·&nbsp; ♂ Online male <b>'+g.onlineMale+'</b> ('+pc(g.onlineMale,on)+'%) &nbsp;·&nbsp; ♀ Online female <b>'+g.onlineFemale+'</b> ('+pc(g.onlineFemale,on)+'%)</p>'+
+ '<p style="font-size:20px">📅 Active today <b>'+(actMale+actFemale+actAnyone)+'</b> &nbsp;·&nbsp; ♂ Active male <b>'+actMale+'</b> &nbsp;·&nbsp; ♀ Active female <b>'+actFemale+'</b> &nbsp;·&nbsp; Active anyone <b>'+actAnyone+'</b></p>'+
+ '<p>👥 Total users <b>'+tot+'</b> &nbsp;·&nbsp; ♂ Male <b>'+g.totalMale+'</b> ('+pc(g.totalMale,tot)+'%) &nbsp;·&nbsp; ♀ Female <b>'+g.totalFemale+'</b> ('+pc(g.totalFemale,tot)+'%) &nbsp;·&nbsp; Anyone <b>'+g.totalAnyone+'</b> ('+pc(g.totalAnyone,tot)+'%)</p>'+
+ '<p>🟢 Online now <b>'+on+'</b> &nbsp;·&nbsp; ♂ Online male <b>'+g.onlineMale+'</b> ('+pc(g.onlineMale,on)+'%) &nbsp;·&nbsp; ♀ Online female <b>'+g.onlineFemale+'</b> ('+pc(g.onlineFemale,on)+'%) &nbsp;·&nbsp; 🟢 Online anyone <b>'+g.onlineAnyone+'</b> ('+pc(g.onlineAnyone,on)+'%)</p>'+
 '<div>'+btn('','👥 All users',tot)+btn('male','♂ Male users',g.totalMale)+btn('female','♀ Female users',g.totalFemale)+
-btn('online-male','🟢♂ Online male',g.onlineMale)+btn('online-female','🟢♀ Online female',g.onlineFemale)+btn('online','🟢 All online',on)+'</div>'+
+btn('online-male','🟢♂ Online male',g.onlineMale)+btn('online-female','🟢♀ Online female',g.onlineFemale)+btn('online-anyone','🟢 Online anyone',g.onlineAnyone)+btn('online','🟢 All online',on)+'</div>'+
 '<p class="sub">Tap any button to see that list. Online = seen in the last 20 seconds.</p></div>';}
 function sourceTable(a){return '<table><tr><th>Source</th><th>Visits</th><th>Users</th><th>Conversion</th><th>Share of users</th><th>Today (visit/user)</th></tr>'+
 a.sources.map(x=>'<tr><td><span class="srcbadge">'+esc(x.source)+'</span></td><td>'+x.visits+'</td><td><b>'+x.users+'</b></td><td>'+x.conversion+'%</td><td>'+x.share+'%</td><td>'+x.visitsToday+' / '+x.usersToday+'</td></tr>').join('')+'</table>'+
@@ -222,19 +233,20 @@ function callsPanel(){
   const dur=s=>Math.floor((s||0)/60)+':'+String((s||0)%60).padStart(2,'0');
   let h='<div class="panel"><h3>Calls — live video vs audio</h3>'+liveCallCards()+
     '<p>Total started <b>'+C.total+'</b> (📹 video <b>'+(C.videoTotal||0)+'</b>) · Accepted <b>'+C.accepted+'</b> · Media connected <b>'+(C.connectedTotal||0)+'</b> · Ended <b>'+C.ended+'</b></p>';
+  const activePg=paged('activeCalls',C.active),recentPg=paged('recentCalls',C.recent);
   if(C.active.length)h+='<div class="tableWrap"><table><tr><th>Type</th><th>Caller</th><th>Callee</th><th>State</th><th>Duration</th><th>Since</th></tr>'+
-    C.active.map(c=>'<tr><td>'+(c.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(c.caller)+'</td><td>'+esc(c.callee)+'</td><td>'+
-      (c.state==='ringing'?'📞 ringing':(c.connected?'🟢 connected':'🟡 connecting'))+'</td><td>'+dur(c.durationSec)+'</td><td>'+fmt(c.acceptedAt||c.createdAt)+'</td></tr>').join('')+'</table></div>';
+    activePg.rows.map(c=>'<tr><td>'+(c.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(c.caller)+'</td><td>'+esc(c.callee)+'</td><td>'+
+      (c.state==='ringing'?'📞 ringing':(c.connected?'🟢 connected':'🟡 connecting'))+'</td><td>'+dur(c.durationSec)+'</td><td>'+fmt(c.acceptedAt||c.createdAt)+'</td></tr>').join('')+'</table></div>'+activePg.controls;
   else h+='<p class="sub">No call live right now.</p>';
-  if(C.recent.length)h+='<h4>Recent call events</h4>'+C.recent.slice(0,15).map(e=>'<div class="msg">'+(e.kind==='video'?'📹':'🎙️')+' <b>'+esc(e.caller)+'</b> → <b>'+esc(e.callee)+'</b> · '+esc(e.event)+(e.connected?' · connected':'')+(e.durationSec?' · '+dur(e.durationSec):'')+(e.reason?' · '+esc(e.reason):'')+' <small>'+fmt(e.at)+'</small></div>').join('');
+  if(C.recent.length)h+='<h4>Recent call events</h4>'+recentPg.rows.map(e=>'<div class="msg">'+(e.kind==='video'?'📹':'🎙️')+' <b>'+esc(e.caller)+'</b> → <b>'+esc(e.callee)+'</b> · '+esc(e.event)+(e.connected?' · connected':'')+(e.durationSec?' · '+dur(e.durationSec):'')+(e.reason?' · '+esc(e.reason):'')+' <small>'+fmt(e.at)+'</small></div>').join('')+recentPg.controls;
   return h+'</div>';
 }
 function render(){if(!adminData)return;const tab=currentTab,q=($('searchBox').value||'').toLowerCase();
 const match=x=>!q||JSON.stringify(x).toLowerCase().includes(q);
 const s=adminData.stats,a=adminData.analytics,L=adminData.live;
-$('livePill').textContent='🟢 '+s.online+' online (♂ '+genderOf().onlineMale+' · ♀ '+genderOf().onlineFemale+') · ⏳ '+s.waiting+' searching · 📹 '+(((adminData.calls||{}).live||{}).videoPeople||0)+' video · 🎙️ '+(((adminData.calls||{}).live||{}).audioPeople||0)+' audio';
+$('livePill').textContent='🟢 '+genderOf().onlineTotal+' online (♂ '+genderOf().onlineMale+' · ♀ '+genderOf().onlineFemale+' · Anyone '+genderOf().onlineAnyone+') · ⏳ '+s.waiting+' searching · 📹 '+(((adminData.calls||{}).live||{}).videoPeople||0)+' video · 🎙️ '+(((adminData.calls||{}).live||{}).audioPeople||0)+' audio';
 const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
-['🟢','Online now',s.online,'users','online','Tap to see who is online'],
+['🟢','Online now',genderOf().onlineTotal,'users','online','Tap to see who is online'],
 ['♂','Total male',genderOf().totalMale,'users','male','Tap to see male users'],
 ['♀','Total female',genderOf().totalFemale,'users','female','Tap to see female users'],
 ['🟢♂','Online male',genderOf().onlineMale,'users','online-male','Male online right now'],
@@ -252,7 +264,7 @@ const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['📹','On video call',((adminData.calls||{}).live||{}).videoPeople||0,'calls','','People in video calls now'],
 ['🎙️','On audio call',((adminData.calls||{}).live||{}).audioPeople||0,'calls','','People in audio calls now']];
 $('adminStats').innerHTML=cards.map(c=>'<button class="stat" onclick="gotoView(\''+c[3]+'\',\''+c[4]+'\')"><span class="ic">'+c[0]+'</span><b>'+c[2]+'</b><span>'+c[1]+'</span><small>'+c[5]+' →</small></button>').join('');
-const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs',open:'🚩 Open reports'};
+const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female','online-anyone':'🟢 Online anyone',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs',open:'🚩 Open reports'};
 $('filterNote').innerHTML=(viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'')+(q?'<p>🔍 Search: <b>'+esc(q)+'</b> <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>':'');
 let html='';
 const tabHeads={overview:['Admin Overview','Live calls, visitors, user demographics, hobbies, moods, and moderation queue.'],
@@ -283,7 +295,7 @@ stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls'
 '<p class="note">From saved call events (latest '+((a.summary||{}).callEventsSaved||0)+' events). Older call history is still collecting.</p></div></div>'+
 '<div class="grid"><div class="panel"><h3>🌐 Where users come from</h3>'+donut(a.sources,'users','Users')+
 '<p><button class="ghost ok" onclick="gotoView(\'sources\',\'\')">Full traffic analysis →</button></p></div>'+
-'<div class="panel"><h3>🔴 Live now</h3><p>🟢 Online: <b>'+s.online+'</b> · ⏳ Searching: <b>'+s.waiting+'</b> · 💬 Active chats: <b>'+L.activeChats.length+'</b></p>'+
+ '<div class="panel"><h3>🔴 Live now</h3><p>🟢 Online: <b>'+genderOf().onlineTotal+'</b> · ⏳ Searching: <b>'+s.waiting+'</b> · 💬 Active chats: <b>'+L.activeChats.length+'</b></p>'+
 (L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Chatting with</th></tr>'+L.onlineUsers.slice(0,8).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online right now.</p>')+
 '<p><button class="ghost ok" onclick="gotoView(\'live\',\'\')">Open live chat monitor →</button></p></div>'+
 '<div class="panel"><h3>📈 New users — last 14 days</h3>'+bars(a.growth.map(r=>({label:r.date.slice(5),v:r.newUsers})),'label','v')+'</div>'+
@@ -292,37 +304,41 @@ stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls'
 [['New users',a.newToday],['Returning users',a.returningToday],['Active users',a.activeToday],['Visits',a.visitsToday],['Chats started',a.chatsToday],['Messages',a.messagesToday],['Open reports',a.reportsOpen]].map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td></tr>').join('')+'</table></div>'+
 callsPanel()+'<div class="panel"><h3>✉️ Latest messages</h3>'+L.recentMessages.slice(0,8).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleTimeString('en-GB')+'</small></div>').join('')+'</div></div>';}
 else if(tab==='live'){
+const onlinePg=paged('liveOnline',L.onlineUsers.filter(match)),activeChatsPg=paged('liveChats',L.activeChats.filter(match)),liveMsgPg=paged('liveMessages',L.recentMessages.filter(match));
 html=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is saying what to whom, live.</p><h3>🟢 Online now ('+L.onlineUsers.length+')</h3>'+
-(L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+L.onlineUsers.filter(match).map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.isGuest?' <span class="srcbadge">guest</span>':' <span class="srcbadge">account</span>')+(u.banned?' ⛔':'')+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>':'<p class="sub">Nobody online.</p>')+
-'<h3>💬 Active chats ('+L.activeChats.length+')</h3>'+(L.activeChats.length?'<table><tr><th>Chatting</th><th>Msgs</th><th>Last message</th><th></th></tr>'+L.activeChats.filter(match).map(c=>'<tr><td>'+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+esc(c.lastMessage)+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>':'<p class="sub">No active chats.</p>')+
-callsPanel()+'<h3>✉️ Recent messages</h3>'+L.recentMessages.filter(match).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('');}
+(L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+onlinePg.rows.map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.isGuest?' <span class="srcbadge">guest</span>':' <span class="srcbadge">account</span>')+(u.banned?' ⛔':'')+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>'+onlinePg.controls:'<p class="sub">Nobody online.</p>')+
+'<h3>💬 Active chats ('+L.activeChats.length+')</h3>'+(L.activeChats.length?'<table><tr><th>Chatting</th><th>Msgs</th><th>Last message</th><th></th></tr>'+activeChatsPg.rows.map(c=>'<tr><td>'+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+esc(c.lastMessage)+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>'+activeChatsPg.controls:'<p class="sub">No active chats.</p>')+
+callsPanel()+'<h3>✉️ Recent messages</h3>'+liveMsgPg.rows.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+liveMsgPg.controls;}
 else if(tab==='calls'){
-const C=adminData.calls||{active:[],recent:[]};
+const C=adminData.calls||{active:[],recent:[]};const callLogPg=paged('callLog',(C.recent||[]).filter(match));
 html='<h3 id="listTitle">Calls</h3><p class="sub">Auto-refresh every 5 seconds. Counts and names only — call audio/video never reaches the server.</p>'+
 callsPanel()+
 '<div class="panel"><h3>Calls per day — audio vs video (14 days)</h3>'+stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls')+
 '<p class="note">From saved call events (latest '+((a.summary||{}).callEventsSaved||0)+' events); call history is still collecting.</p></div>'+
-'<div class="panel"><h3>🗂️ Call event log (latest '+Math.min(50,(C.recent||[]).length)+')</h3>'+
-((C.recent||[]).length?'<div class="tableWrap"><table><tr><th>When</th><th>Type</th><th>Caller</th><th>Callee</th><th>Event</th><th>Connected</th><th>Duration</th><th>Reason</th></tr>'+
-C.recent.map(e=>'<tr><td>'+new Date(e.at).toLocaleString('en-GB')+'</td><td>'+(e.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(e.caller)+'</td><td>'+esc(e.callee)+'</td><td>'+esc(e.event)+'</td><td>'+(e.connected?'✅':'—')+'</td><td>'+(e.durationSec?Math.floor(e.durationSec/60)+':'+String(e.durationSec%60).padStart(2,'0'):'—')+'</td><td>'+esc(e.reason||'')+'</td></tr>').join('')+'</table></div>':'<p class="sub">No call events yet — data is collecting.</p>')+'</div>';}
-else if(tab==='chats'){let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);
+'<div class="panel"><h3>🗂️ Call event log ('+callLogPg.total+')</h3>'+
+(callLogPg.total?'<div class="tableWrap"><table><tr><th>When</th><th>Type</th><th>Caller</th><th>Callee</th><th>Event</th><th>Connected</th><th>Duration</th><th>Reason</th></tr>'+
+callLogPg.rows.map(e=>'<tr><td>'+new Date(e.at).toLocaleString('en-GB')+'</td><td>'+(e.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(e.caller)+'</td><td>'+esc(e.callee)+'</td><td>'+esc(e.event)+'</td><td>'+(e.connected?'✅':'—')+'</td><td>'+(e.durationSec?Math.floor(e.durationSec/60)+':'+String(e.durationSec%60).padStart(2,'0'):'—')+'</td><td>'+esc(e.reason||'')+'</td></tr>').join('')+'</table></div>'+callLogPg.controls:'<p class="sub">No call events yet — data is collecting.</p>')+'</div>';}
+else if(tab==='chats'){let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);const chatsPg=paged('chats',rows);
 html='<h3 id="listTitle">Chats ('+rows.length+')</h3>'+(rows.length?'<table><tr><th>Chatting</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
-rows.map(c=>'<tr><td>'+(c.favorite?'❤️ ':'')+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+(c.active?' 🟢':'')+'</td><td>'+c.messageCount+'</td><td>'+
-esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>':'<p class="sub">No chats in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all chats</button></p>');}
-else if(tab==='messages'){const rows=(adminData.messages||[]).filter(match);html='<h3 id="listTitle">✉️ Latest messages ('+rows.length+')</h3>'+
-(rows.length?rows.map(m=>'<div class="msg">'+(m.isHost?'🤖 ':'')+'<b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small> <button class="ghost" onclick="viewChat(\''+m.chatId+'\')">Open chat</button></div>').join(''):'<p class="sub">No messages match right now. <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>');}
+chatsPg.rows.map(c=>'<tr><td>'+(c.favorite?'❤️ ':'')+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+(c.active?' 🟢':'')+'</td><td>'+c.messageCount+'</td><td>'+
+esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>'+chatsPg.controls:'<p class="sub">No chats in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all chats</button></p>');}
+else if(tab==='messages'){const rows=(adminData.messages||[]).filter(match);const messagesPg=paged('messages',rows);html='<h3 id="listTitle">✉️ Latest messages ('+rows.length+')</h3>'+
+(rows.length?messagesPg.rows.map(m=>'<div class="msg">'+(m.isHost?'🤖 ':'')+'<b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small> <button class="ghost" onclick="viewChat(\''+m.chatId+'\')">Open chat</button></div>').join('')+messagesPg.controls:'<p class="sub">No messages match right now. <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>');}
 else if(tab==='users'){let rows=adminData.users.filter(match);
 if(viewFilter==='online')rows=rows.filter(u=>u.online&&!u.banned);
 if(viewFilter==='male')rows=rows.filter(u=>u.gender==='male');
 if(viewFilter==='female')rows=rows.filter(u=>u.gender==='female');
 if(viewFilter==='online-male')rows=rows.filter(u=>u.gender==='male'&&u.online&&!u.banned);
 if(viewFilter==='online-female')rows=rows.filter(u=>u.gender==='female'&&u.online&&!u.banned);
+if(viewFilter==='online-anyone')rows=rows.filter(u=>u.gender!=='male'&&u.gender!=='female'&&u.online&&!u.banned);
 if(viewFilter==='new')rows=rows.filter(u=>u.isNewToday);
 if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')rows=rows.filter(u=>u.activeToday!=null?u.activeToday:(u.online||u.isNewToday));
-html=genderPanel()+'<h3 id="listTitle">Users ('+rows.length+')</h3><p class="sub">Tap a user name (or Chats) to see every chat of that user.</p>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Phone / Email</th><th>Source</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
-rows.map(u=>'<tr><td>'+u.emoji+'</td><td><button class="userLink" title="See chats of '+esc(u.username)+'" onclick="viewUserChats(\''+u.id+'\')">'+esc(u.username)+'</button> '+(u.isGuest?'<span class="srcbadge">guest</span>':'<span class="srcbadge">account</span>')+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td>'+(u.contact?esc(u.contact):'<span class="sub">—</span>')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
-genderBadge(u.gender)+(u.online&&!u.banned?' 🟢':'')+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
-new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td><button class="ghost ok" onclick="viewUserChats(\''+u.id+'\')">Chats</button> '+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>'+(['asif','tamimiqbal33112'].includes(u.username.toLowerCase())?' <small>protected guest</small>':' <button class="ghost danger" onclick="deleteUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\',this)">🗑 Delete</button>'))+'</td></tr>').join('')+'</table>':'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
+rows=rows.slice().sort((x,y)=>((y.online&&!y.banned)-(x.online&&!x.banned))||((y.lastSeen||0)-(x.lastSeen||0)));
+const usersPg=paged('users',rows);
+html=genderPanel()+'<h3 id="listTitle">Users ('+rows.length+')</h3><p class="sub">Tap a user name (or Chats) to see every chat of that user.</p>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Phone / Email</th><th>Source</th><th>Status</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
+usersPg.rows.map(u=>'<tr><td>'+u.emoji+'</td><td><button class="userLink" title="See chats of '+esc(u.username)+'" onclick="viewUserChats(\''+u.id+'\')">'+esc(u.username)+'</button> '+(u.isGuest?'<span class="srcbadge">guest</span>':'<span class="srcbadge">account</span>')+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td>'+(u.contact?esc(u.contact):'<span class="sub">—</span>')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
+(u.online&&!u.banned?'<b class="ok">🟢 Online</b>':'<span class="sub">⚪ Offline</span>')+'</td><td>'+genderBadge(u.gender)+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
+new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td><button class="ghost ok" onclick="viewUserChats(\''+u.id+'\')">Chats</button> '+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>'+(['asif','tamimiqbal33112'].includes(u.username.toLowerCase())?' <small>protected guest</small>':' <button class="ghost danger" onclick="deleteUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\',this)">🗑 Delete</button>'))+'</td></tr>').join('')+'</table>'+usersPg.controls:'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
 else if(tab==='sources'){
 html='<div class="grid"><div class="panel"><h3>Users by source</h3>'+donut(a.sources,'users','Users')+'</div>'+
 '<div class="panel"><h3>👀 Visits by source</h3>'+donut(a.sources,'visits','Visits')+'</div></div>'+
@@ -371,16 +387,16 @@ html='<div class="panel"><h3>Settings</h3><div class="row"><span>AI Host: <b>'+(
 '<button class="ghost" onclick="modToggle(\''+r[0]+'\','+(!(adminData.settings&&adminData.settings[r[0]]))+')">'+((adminData.settings&&adminData.settings[r[0]])?'On':'Off')+'</button></div>').join('')+
 '<p><button class="ghost" onclick="gotoView(\'reports\',\'open\')">Open Reports Queue ('+s.openReports+')</button></p>'+
 '<p><b>⬇️ Export CSV:</b> '+['users','chats','reports','analytics','traffic'].map(t=>'<button class="ghost" onclick="exportCsv(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</button>').join('')+'</p></div>';}
-else{const rows=adminData.reports.filter(match).filter(r=>viewFilter!=='open'||(r.status||'open')==='open');
-html='<h3 id="listTitle">🚩 Reports ('+rows.length+')</h3>'+(rows.length?rows.map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
+else{const rows=adminData.reports.filter(match).filter(r=>viewFilter!=='open'||(r.status||'open')==='open');const reportsPg=paged('reports',rows);
+html='<h3 id="listTitle">🚩 Reports ('+rows.length+')</h3>'+(rows.length?reportsPg.rows.map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
 esc(r.by)+'</b> → <b>'+esc(r.against)+'</b> · <b>'+esc(r.status||'open')+'</b><br>'+esc(r.reason)+'<br><small>'+new Date(r.at).toLocaleString('en-GB')+'</small><br>'+
 '<button class="ghost" onclick="viewChat(\''+r.chatId+'\')">View chat</button>'+
 '<button class="ghost ok" onclick="reportAction(\''+r.id+'\',\'resolve\')">Resolve</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'dismiss\')">Dismiss</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'reopen\')">Reopen</button>'+
-'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button></div>').join(''):'<p class="sub">No reports in this list. 🎉 <button class="ghost" onclick="clearFilter()">✕ Show all reports</button></p>');
-const cms=(adminData.contactMessages||[]).filter(match);
-html+='<h3>✉️ Contact messages ('+cms.length+')</h3>'+(cms.length?cms.map(m=>'<div class="panel"><b>'+esc(m.name)+'</b> · '+esc(m.email)+'<br>'+esc(m.message)+'<br><small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join(''):'<p class="sub">No contact messages yet.</p>');}
+'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button></div>').join('')+reportsPg.controls:'<p class="sub">No reports in this list. 🎉 <button class="ghost" onclick="clearFilter()">✕ Show all reports</button></p>');
+const cms=(adminData.contactMessages||[]).filter(match);const contactPg=paged('contact',cms);
+html+='<h3>✉️ Contact messages ('+cms.length+')</h3>'+(cms.length?contactPg.rows.map(m=>'<div class="panel"><b>'+esc(m.name)+'</b> · '+esc(m.email)+'<br>'+esc(m.message)+'<br><small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+contactPg.controls:'<p class="sub">No contact messages yet.</p>');}
 /* Preserve half-typed Controls inputs across re-renders (search typing,
    auto-refresh) instead of wiping them. */
 const keep={};['announceInput','adminCurPw','adminNewPw','adminNewPw2'].forEach(i=>{const el=$(i);if(el)keep[i]=el.value;});
@@ -401,23 +417,26 @@ chats=(adminData.chats||[]).filter(c=>(c.users||[]).includes(known.username));to
 chats=chats.slice().sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
 const msgTotal=chats.reduce((n,c)=>n+(c.messageCount||0),0);
 const hostN=chats.filter(c=>c.isHost).length;
+const drawUserChats=()=>{const userChatsPg=paged('userChats',chats,()=>drawUserChats());
 $('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(\'users\')">← Back to users</button>'+
 '<h3>'+(user.emoji||'')+' '+esc(user.username||'')+(user.isAdmin?' 👑':'')+(user.banned?' ⛔ BANNED':'')+(user.online?' 🟢 online':' ⚪ offline')+'</h3>'+
 '<p class="sub">Chats: <b>'+total+'</b> · ✉️ Messages in these chats: <b>'+msgTotal+'</b> · 👤 With people: <b>'+(chats.length-hostN)+'</b> · 🤖 With host: <b>'+hostN+'</b>'+
 (user.contact?'<br>📱 Phone / Email: <b>'+esc(user.contact)+'</b>':'')+
 (user.lastSeen?'<br>Last seen: '+new Date(user.lastSeen).toLocaleString('en-GB'):'')+'</p>'+
 (chats.length?'<table><tr><th>Chatting with</th><th>Type</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
-chats.map(c=>{const partner=c.partner||(c.users||[]).filter(x=>x!==user.username).join(', ')||'—';
+userChatsPg.rows.map(c=>{const partner=c.partner||(c.users||[]).filter(x=>x!==user.username).join(', ')||'—';
 return '<tr><td>'+(c.favorite?'❤️ ':'')+esc(partner)+(c.active?' 🟢':'')+'</td><td>'+(c.isHost?'🤖 Host':'👤 Person')+(c.favorite?' · ❤️ Favorite':'')+'</td><td>'+c.messageCount+'</td><td>'+
-esc(c.lastMessage||'')+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\',\''+userId+'\')">View</button></td></tr>';}).join('')+'</table>'
-:'<p class="sub">This user has no chats yet.</p>');
-$('adminBody').scrollIntoView({behavior:'smooth',block:'start'});};
+esc(c.lastMessage||'')+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\',\''+userId+'\')">View</button></td></tr>';}).join('')+'</table>'+userChatsPg.controls
+:'<p class="sub">This user has no chats yet.</p>');};
+drawUserChats();$('adminBody').scrollIntoView({behavior:'smooth',block:'start'});};
 window.viewChat=async(chatId,backUserId)=>{clearInterval(liveTimer);
 const back=backUserId?'<button class="ghost" onclick="viewUserChats(\''+backUserId+'\')">← Back to user chats</button>'
 :'<button class="ghost" onclick="loadAdmin(currentTab)">← Back</button>';
 try{const d=await api('/api/admin/chat?id='+encodeURIComponent(chatId));
+const drawChat=()=>{const chatMsgPg=paged('chatMessages',d.messages,()=>drawChat());
 $('adminBody').innerHTML=back+'<h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+
-(d.messages.length?d.messages.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join(''):'<p class="sub">No messages in this chat yet.</p>');
+(d.messages.length?chatMsgPg.rows.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+chatMsgPg.controls:'<p class="sub">No messages in this chat yet.</p>');};
+drawChat();
 }catch(e){$('adminBody').innerHTML=back+'<p class="err">'+esc(e.message)+'</p>';}};
 if(token)enterAdmin();
 
