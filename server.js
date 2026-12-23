@@ -519,10 +519,28 @@ function tryMatch(me, allowMismatch = false) {
   // people still auto-connect instead of both sitting with the host.
   // A mismatch candidate must also have waited the full window, so nobody
   // is pulled in before their own preference search had its chance.
-  const waiting = Object.values(db.users).filter(u =>
-    u.id !== me.id && !u.banned && !u.isHost && !isAdminAccount(u) && u.waiting && now() - u.lastSeen < 20000 &&
-    (compatible(me, u) || (allowMismatch && now() - (u.waitingSince || 0) >= HOST_WAIT_MS)) &&
-    !bannedPair(me, u) && !nextAvoided(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
+  // Available = searching, OR sitting in a host chat (host is only a
+  // stand-in until a human arrives — boss rule 23 Dec: two online
+  // guests must chat user-to-user, never both with the host). The
+  // waiting flag alone was fragile: anything that cleared it while a
+  // guest was in a host chat (queue/cancel, a stale merged copy during
+  // a deploy overlap) made that guest invisible to matching forever,
+  // so a second guest also landed with the host. A host-chat guest is
+  // therefore always a candidate, flag or not. lastSeen window is
+  // 45s, not 20s: host-chat clients poll slower (15s visible / 30s
+  // hidden with realtime on), so a live guest could look "offline"
+  // to a newcomer and both ended up with the host.
+  const waiting = Object.values(db.users).filter(u => {
+    if (u.id === me.id || u.banned || u.isHost || isAdminAccount(u)) return false;
+    if (now() - u.lastSeen >= 45000) return false;
+    const uc = chatOf(u.id);
+    if (uc && !uc.isHost) return false; // already with a human
+    if (!u.waiting && !uc) return false; // not searching, not with host
+    const waited = uc && uc.isHost ? now() - (uc.createdAt || 0)
+      : now() - (u.waitingSince || 0);
+    return (compatible(me, u) || (allowMismatch && waited >= HOST_WAIT_MS)) &&
+      !bannedPair(me, u) && !nextAvoided(me, u);
+  });
   if (!waiting.length) return null;
   waiting.sort((x, y) => {
     const score = u => u.interests.filter(i => me.interests.includes(i)).length;
@@ -2411,6 +2429,15 @@ const server = http.createServer(async (req, res) => { try {
 
   if (p === '/api/poll') {
     let chat = chatOf(me.id);
+    // In a host chat = still searching for a human, whatever the
+    // waiting flag says (see tryMatch). Re-assert it so this guest
+    // is matchable and every poll retries the human match; the host
+    // chat's age counts as the preference wait, so a mismatch human
+    // also connects instead of two guests sitting with the host.
+    if (chat && chat.isHost && !isAdminAccount(me) && !me.waiting) {
+      me.waiting = true;
+      me.waitingSince = Math.min(me.waitingSince || now(), chat.createdAt || now());
+    }
     if (me.waiting && (!chat || chat.isHost)) {
       chat = tryMatch(me) || chat;
       // After the wait, a preference-mismatch human still auto-connects
@@ -2798,7 +2825,7 @@ const server = http.createServer(async (req, res) => { try {
           // host account, created today, was counted here only.
           newToday: Object.values(db.users).filter(u => !u.isHost && dayKey(u.createdAt) === dayKey(now())).length,
           favoritePairs: chats.filter(c => c.favorite && !c.isHost).length, guests: Object.values(db.users).filter(u=>!u.isHost&&u.isGuest).length, accounts: Object.values(db.users).filter(u=>!u.isHost&&!u.isGuest).length,
-          waiting: Object.values(db.users).filter(u => u.waiting && !u.banned && !u.isHost).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,isGuest:!!u.isGuest,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&!u.isHost).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
+          waiting: Object.values(db.users).filter(u => u.waiting && isOnlineUser(u)).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,isGuest:!!u.isGuest,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&isOnlineUser(u)).map(u=>u.username),activeChats:chats.filter(c=>c.active).map(c=>({chatId:c.id,isHost:!!c.isHost,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
         messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, isGuest: !!u.isGuest, contact: u.contact||'', phone:u.phone||'', email:u.email||'', callReady:callReady(u), upgradedAt: u.upgradedAt||null, online: isOnlineUser(u), createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), activeToday: (u.loginDays||[]).includes(dayKey(now())), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a, b) => b.createdAt - a.createdAt).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
