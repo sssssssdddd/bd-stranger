@@ -142,6 +142,10 @@ function mergeStates(remote) {
     merged.leftBy = [...new Set([...(mine.leftBy || []), ...(c.leftBy || [])])];
     merged.rev = Math.max(mine.rev || 0, c.rev || 0);
     merged.game = ((mine.game&&mine.game.rev)||0) >= ((c.game&&c.game.rev)||0) ? (mine.game||c.game||null) : c.game;
+    merged.hadGame = !!(mine.hadGame || c.hadGame || merged.game);
+    merged.gameKinds = [...new Set([...(mine.gameKinds||[]), ...(c.gameKinds||[]), ...(merged.game?[merged.game.kind]:[])])];
+    merged.hadAudioCall = !!(mine.hadAudioCall || c.hadAudioCall);
+    merged.hadVideoCall = !!(mine.hadVideoCall || c.hadVideoCall);
     db.chats[cid] = merged;
   }
   db.callEvents = db.callEvents || [];
@@ -458,6 +462,17 @@ function callView(chat, me){
     kind:call.kind||'voice', video:!!call.everVideo, connectedAt:call.connectedAt||null,
     createdAt:call.createdAt, acceptedAt:call.acceptedAt||null,
     endReason:call.state==='ended'?(call.endReason||''):'' };
+}
+function adminChatMeta(c){
+  const lastAt = c.messages && c.messages.length ? c.messages[c.messages.length-1].at : c.createdAt;
+  const endAt = c.active ? now() : (c.endedAt || lastAt || c.createdAt);
+  const evs = (db.callEvents||[]).filter(e=>e.chatId===c.id);
+  const kinds = [...new Set([...(c.gameKinds||[]), ...(c.game?[c.game.kind]:[])])];
+  return { durationSec: Math.max(0, Math.round(((endAt||c.createdAt)-c.createdAt)/1000)),
+    hasGame: !!(c.hadGame || c.game), gameKinds: kinds,
+    gameNames: kinds.map(k=>(typeof GAME_NAMES!=='undefined'&&GAME_NAMES[k])||k),
+    hasAudioCall: !!(c.hadAudioCall || evs.some(e=>e.kind!=='video')),
+    hasVideoCall: !!(c.hadVideoCall || evs.some(e=>e.kind==='video'||e.video)) };
 }
 function adminCalls(){
   const live=[...liveCalls.values()].map(sweepCall).filter(c=>c.state!=='ended');
@@ -2573,7 +2588,7 @@ const server = http.createServer(async (req, res) => { try {
             ' — guests can play Ludo free.', code: 'need_account' });
         if (g && (g.status === 'active' || g.status === 'invite'))
           return send(req, res, 409, { error: 'A game is already open — finish or close it first.' });
-        chat.game = newGame(chat, kind, pIdx);
+        chat.game = newGame(chat, kind, pIdx); chat.hadGame=true; chat.gameKinds=[...new Set([...(chat.gameKinds||[]),kind])];
         db.stats.gameCount = (db.stats.gameCount || 0) + 1;
         const partner = db.users[chat.users[1 - pIdx]];
         gameTouch(chat, GAME_NAMES[kind] + ' invitation sent — ' +
@@ -2607,7 +2622,7 @@ const server = http.createServer(async (req, res) => { try {
         if (g.kind !== 'ludo' && me.isGuest)
           return send(req, res, 403, { error: 'Register to play ' + g.name +
             ' — guests can play Ludo free.', code: 'need_account' });
-        chat.game = newGame(chat, g.kind, pIdx);
+        chat.game = newGame(chat, g.kind, pIdx); chat.hadGame=true; chat.gameKinds=[...new Set([...(chat.gameKinds||[]),g.kind])];
         gameTouch(chat, 'Rematch invitation sent — partner taps Accept.');
       } else return send(req, res, 404, { error: 'Unknown game action.' });
     } catch (e) {
@@ -2735,6 +2750,7 @@ const server = http.createServer(async (req, res) => { try {
         createdAt: now(), acceptedAt: null, endedAt: null, endReason: '', endedBy: null,
         signals: [], seq: 0, seen: { [me.id]: now() } };
       liveCalls.set(chat.id, call);
+      if(kind==='video') chat.hadVideoCall=true; else chat.hadAudioCall=true;
       db.stats.callCount = (db.stats.callCount || 0) + 1;
       if (kind === 'video') db.stats.videoCallCount = (db.stats.videoCallCount || 0) + 1;
       logCallEvent(call, 'ringing', me.id, '');
@@ -2789,7 +2805,7 @@ const server = http.createServer(async (req, res) => { try {
           (!me.videoCall || !(db.users[otherId] && db.users[otherId].videoCall)))
         return send(req, res, 403, { error: 'Video is available only when both of you choose Video: Yes.' });
       if (type === 'video-request') { call.videoState = 'requested'; logCallEvent(call, 'video-requested', me.id, ''); save(); }
-      if (type === 'video-accept') { call.kind = 'video'; call.everVideo = true; call.videoState = 'on';
+      if (type === 'video-accept') { call.kind = 'video'; call.everVideo = true; call.videoState = 'on'; chat.hadVideoCall=true;
         db.stats.videoCallCount = (db.stats.videoCallCount || 0) + 1;
         logCallEvent(call, 'video-accepted', me.id, ''); save(); }
       if (type === 'video-decline') { if (call.videoState === 'requested') call.videoState = 'off';
@@ -2841,12 +2857,12 @@ const server = http.createServer(async (req, res) => { try {
           // host account, created today, was counted here only.
           newToday: Object.values(db.users).filter(u => !u.isHost && dayKey(u.createdAt) === dayKey(now())).length,
           favoritePairs: chats.filter(c => c.favorite && !c.isHost).length, guests: Object.values(db.users).filter(u=>!u.isHost&&u.isGuest).length, accounts: Object.values(db.users).filter(u=>!u.isHost&&!u.isGuest).length,
-          waiting: Object.values(db.users).filter(u => u.waiting && isOnlineUser(u)).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,isGuest:!!u.isGuest,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&isOnlineUser(u)).map(u=>u.username),activeChats:chats.filter(c=>c.active).sort((a,b)=>((b.messages.length?b.messages[b.messages.length-1].at:b.createdAt)-(a.messages.length?a.messages[a.messages.length-1].at:a.createdAt))).map(c=>({chatId:c.id,isHost:!!c.isHost,active:true,createdAt:c.createdAt,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),participants:c.users.map(adminParticipant),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
+          waiting: Object.values(db.users).filter(u => u.waiting && isOnlineUser(u)).length, totalVisits:(db.visits||[]).length, visitsToday:(db.visits||[]).filter(v=>dayKey(v.at)===dayKey(now())).length, banned:Object.values(db.users).filter(u=>u.banned).length, openReports:db.reports.filter(r=>(r.status||'open')==='open').length }, settings:db.settings, live:{onlineUsers:Object.values(db.users).filter(isOnlineUser).map(u=>({username:u.username,emoji:u.emoji,gender:u.gender,isGuest:!!u.isGuest,source:u.source||'Direct / Unknown',banned:!!u.banned,waiting:!!u.waiting,chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x]?.username)||[])})),waitingUsers:Object.values(db.users).filter(u=>u.waiting&&isOnlineUser(u)).map(u=>u.username),activeChats:chats.filter(c=>c.active).sort((a,b)=>((b.messages.length?b.messages[b.messages.length-1].at:b.createdAt)-(a.messages.length?a.messages[a.messages.length-1].at:a.createdAt))).map(c=>({chatId:c.id,isHost:!!c.isHost,active:true,createdAt:c.createdAt,users:c.users.map(x=>db.users[x]?.username||'BD Stranger'),participants:c.users.map(adminParticipant),messageCount:c.messages.length,lastMessage:c.messages.length?c.messages[c.messages.length-1].text:'',lastAt:c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,...adminChatMeta(c)})),recentMessages:chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,30)},
         messages: chats.flatMap(c=>c.messages.map(m=>({chatId:c.id,from:db.users[m.from]?.username||'BD Stranger',text:m.text,at:m.at,isHost:!!c.isHost}))).sort((a,b)=>b.at-a.at).slice(0,200), users: Object.values(db.users).filter(u=>!u.isHost).map(u => ({ ...publicUser(u), source:u.source||'Direct / Unknown', lastSource:u.lastSource||u.source||'Direct / Unknown', utm_campaign:u.utm_campaign||'', id:u.id, banned:!!u.banned, isAdmin: !!u.isAdmin, isGuest: !!u.isGuest, contact: u.contact||'', phone:u.phone||'', email:u.email||'', callReady:callReady(u), upgradedAt: u.upgradedAt||null, online: isOnlineUser(u), createdAt: u.createdAt, lastSeen: u.lastSeen, lastLoginAt: u.lastLoginAt, loginCount: u.loginCount||0, activeDays:(u.loginDays||[]).length, isNewToday: dayKey(u.createdAt)===dayKey(now()), activeToday: (u.loginDays||[]).includes(dayKey(now())), chattingWith:(chatOf(u.id)?.users.filter(x=>x!==u.id).map(x=>db.users[x].username)||[]) })),
         chats: chats.sort((a,b)=>((b.active?1:0)-(a.active?1:0))||(((b.messages.length?b.messages[b.messages.length-1].at:b.createdAt))-((a.messages.length?a.messages[a.messages.length-1].at:a.createdAt)))).slice(0, 100).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost:!!c.isHost, archived:!!c.archived, createdAt: c.createdAt, endedAt:c.endedAt||null,
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), participants:c.users.map(adminParticipant), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
-          messageCount: c.messages.length,
+          messageCount: c.messages.length, ...adminChatMeta(c),
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })),
         reports: db.reports.slice().reverse(), contactMessages: (db.contactMessages||[]).slice().reverse(), calls: adminCalls(),
         analytics: analytics() });
