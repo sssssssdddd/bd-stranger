@@ -89,15 +89,15 @@ details summary{cursor:pointer}details summary::-webkit-details-marker{display:n
       <div class="grid grid-cols-1 md:grid-cols-5 gap-gutter-xl items-start">
         <!-- Contact Form -->
         <section class="md:col-span-3 p-gutter-xl rounded-lg bg-dark-surface-container-low border border-dark-outline-variant">
-          <form class="flex flex-col gap-gutter-lg" onsubmit="event.preventDefault(); document.getElementById(&#39;contact-sent&#39;).classList.remove(&#39;hidden&#39;);">
+          <form class="flex flex-col gap-gutter-lg" id="contactForm">
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-dark-on-surface-variant">Your name</span>
-              <input type="text" required placeholder="Enter your name" class="w-full px-gutter-lg py-gutter-md rounded bg-dark-surface-container text-dark-on-surface placeholder-dark-on-surface-variant border border-dark-outline-variant font-body text-body-md focus:border-emerald-accent focus:ring-1 focus:ring-emerald-accent focus:outline-none">
+              <input id="contactName" type="text" required placeholder="Enter your name" class="w-full px-gutter-lg py-gutter-md rounded bg-dark-surface-container text-dark-on-surface placeholder-dark-on-surface-variant border border-dark-outline-variant font-body text-body-md focus:border-emerald-accent focus:ring-1 focus:ring-emerald-accent focus:outline-none">
             </label>
 
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-dark-on-surface-variant">Email address</span>
-              <input type="email" required placeholder="you@example.com" class="w-full px-gutter-lg py-gutter-md rounded bg-dark-surface-container text-dark-on-surface placeholder-dark-on-surface-variant border border-dark-outline-variant font-body text-body-md focus:border-emerald-accent focus:ring-1 focus:ring-emerald-accent focus:outline-none">
+              <input id="contactEmail" type="email" required placeholder="you@example.com" class="w-full px-gutter-lg py-gutter-md rounded bg-dark-surface-container text-dark-on-surface placeholder-dark-on-surface-variant border border-dark-outline-variant font-body text-body-md focus:border-emerald-accent focus:ring-1 focus:ring-emerald-accent focus:outline-none">
             </label>
 
             <label class="flex flex-col gap-gutter-xs">
@@ -112,7 +112,7 @@ details summary{cursor:pointer}details summary::-webkit-details-marker{display:n
 
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-dark-on-surface-variant">Message</span>
-              <textarea rows="4" required placeholder="How can we help?" class="w-full px-gutter-lg py-gutter-md rounded bg-dark-surface-container text-dark-on-surface placeholder-dark-on-surface-variant border border-dark-outline-variant font-body text-body-md focus:border-emerald-accent focus:ring-1 focus:ring-emerald-accent focus:outline-none"></textarea>
+              <textarea id="contactMessage" rows="4" required placeholder="How can we help?" class="w-full px-gutter-lg py-gutter-md rounded bg-dark-surface-container text-dark-on-surface placeholder-dark-on-surface-variant border border-dark-outline-variant font-body text-body-md focus:border-emerald-accent focus:ring-1 focus:ring-emerald-accent focus:outline-none"></textarea>
             </label>
 
             <button type="submit" class="w-full inline-flex items-center justify-center px-gutter-xl py-gutter-md rounded bg-emerald-accent text-on-emerald-accent font-label text-label-lg hover:bg-dark-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-accent transition-colors duration-state-change ease-state-change">
@@ -173,4 +173,20 @@ details summary{cursor:pointer}details summary::-webkit-details-marker{display:n
   </div>
 
 
+<script>
+document.getElementById('contactForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var sent=document.getElementById('contact-sent');
+  try{
+    var r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:document.getElementById('contactName').value,
+        email:document.getElementById('contactEmail').value,
+        message:document.getElementById('contactMessage').value})});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok) throw new Error(d.error||'Could not send. Try again.');
+    sent.textContent='Message sent. We will get back to you by email.';
+    sent.classList.remove('hidden'); e.target.reset();
+  }catch(err){ sent.textContent=err.message; sent.classList.remove('hidden'); }
+});
+</script>
 </body></html>
