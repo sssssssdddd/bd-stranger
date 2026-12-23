@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BD Stranger — Admin Dashboard</title>
-<meta name="theme-color" content="#18191a">
+<meta name="theme-color" content="#070B12">
 <script>/* Default: dark. A saved light choice stays light (persistent). One-time migration: earlier builds saved 'light' automatically on first load, so force dark once, then respect the user's own choice. */try{var _t=localStorage.getItem('bds_theme');if(localStorage.getItem('bds_theme_dark_default')!=='1'){_t='dark';localStorage.setItem('bds_theme','dark');localStorage.setItem('bds_theme_dark_default','1');}document.documentElement.dataset.theme=(_t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
-<style id="stitch-zip-v3-admin">
+<style id="stitch-zip-v4-admin">
 /* stitch-zip-v3 admin: zip admin_dashboard tokens, flat, radius 12, Alata/Instrument */
 :root{--ground:#070B12;--low:#0F141B;--cont:#181C23;--high:#222730;--line:#2C3139;--txt:#DFE2ED;--mut:#A8ABB5;--grn:#2BD98F;--on-grn:#003921;--danger:#DE3730}
 *{box-sizing:border-box;font-family:"Instrument Sans",system-ui,sans-serif} body{margin:0;background:#070b12;color:var(--txt)}
 .hidden{display:none!important} h1,h2,h3{font-family:"Alata",sans-serif;font-weight:400} a{color:var(--grn)}
-.wrap{max-width:1200px;margin:0 auto;padding:24px} .card,.panel,.stat,.liveCard{background:var(--low);border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--txt)}
+.wrap{max-width:1400px;margin:0 auto;padding:24px 32px;width:100%} .card,.panel,.stat,.liveCard{background:var(--low);border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--txt)}
 #loginView{max-width:520px;margin:48px auto} .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.sp{flex:1}
 .stats,.grid,.liveGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
 .big{font-family:"Alata",sans-serif;font-size:28px} .sub,.note{color:var(--mut);font-size:13px;line-height:1.5}
@@ -38,26 +38,29 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 
 <div id="adminView" class="hidden">
 <div class="topbar"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M4 6C4 3.79086 5.79086 2 8 2H22C24.2091 2 26 3.79086 26 6V16C26 18.2091 24.2091 20 22 20H12L6 24.5V20H8C5.79086 20 4 18.2091 4 16V6Z" fill="#2BD98F"/><path d="M14 13C14 10.7909 15.7909 9 18 9H28C30.2091 9 32 10.7909 32 13V21C32 23.2091 30.2091 25 28 25H26V29L21 25H18C15.7909 25 14 23.2091 14 21V13Z" fill="#070B12" stroke="#2BD98F" stroke-width="2"/></svg>
-<div><h2>BD Stranger</h2><p class="sub">Admin Overview · Live calls, visitors, user demographics, hobbies, moods, and moderation queue.</p></div>
+<div><h2>BD Stranger <span class="chip">Admin</span></h2><p class="sub" id="adminPageSub">Admin Overview · Live calls, visitors, user demographics, hobbies, moods, and moderation queue.</p><a href="/" class="sub">Back to app</a></div>
 <div class="sp"></div><span class="livepill" id="livePill">🟢 — online</span>
 <button class="ghost themeBtn">☀️ Light mode</button><button class="ghost" id="refreshBtn">↻ Refresh</button><button class="ghost" id="logoutBtn">Log out</button></div>
 
+<div class="tabs" id="tabs">
+<button class="tab on" data-tab="overview">Overview</button>
+<button class="tab" data-tab="users">Users</button>
+<button class="tab" data-tab="chats">Chats</button>
+<button class="tab" data-tab="calls">Calls</button>
+<button class="tab" data-tab="controls">Settings</button>
+<details id="moreTabs"><summary class="tab" style="list-style:none">More ▾</summary>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+<button class="tab" data-tab="live">🔴 Live chat</button>
+<button class="tab" data-tab="messages">✉️ Messages</button>
+<button class="tab" data-tab="sources">🌐 Traffic sources</button>
+<button class="tab" data-tab="reports">🚩 Reports</button>
+<button class="tab" data-tab="analytics">📊 Analytics</button>
+</div></details>
+</div>
 <div class="stats" id="adminStats"></div>
 
 <div class="card">
 <input id="searchBox" name="bds-admin-search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="🔍 Search users / chats / messages / reports / source…">
-<div class="tabs" id="tabs">
-<button class="tab on" data-tab="overview">Overview</button>
-<button class="tab" data-tab="live">🔴 Live chat</button>
-<button class="tab" data-tab="users">Users</button>
-<button class="tab" data-tab="chats">Chats</button>
-<button class="tab" data-tab="messages">✉️ Messages</button>
-<button class="tab" data-tab="sources">🌐 Traffic sources</button>
-<button class="tab" data-tab="calls">Calls</button>
-<button class="tab" data-tab="reports">🚩 Reports</button>
-<button class="tab" data-tab="analytics">📊 Analytics</button>
-<button class="tab" data-tab="controls">Settings</button>
-</div>
 <div id="filterNote"></div>
 <div id="adminBody" style="overflow-x:auto"></div>
 </div></div></div>
@@ -113,6 +116,7 @@ if(next!==again){alert('Passwords do not match.');return;}
 try{await api('/api/admin/reset-user-password',{userId:id,newPassword:next});
 alert('Password reset for '+name+' ✅ Their old password and sessions no longer work.');}
 catch(e){alert(e.message);}};
+window.modToggle=(k,v)=>ctl(()=>api('/api/admin/settings',{[k]:v}));
 window.announceSave=()=>ctl(()=>api('/api/admin/settings',{announcement:$('announceInput').value.trim()}));
 window.announceClear=()=>{$('announceInput').value='';ctl(()=>api('/api/admin/settings',{announcement:''}));};
 window.exportCsv=async t=>{const r=await fetch('/api/admin/export?type='+t,{headers:{'Authorization':'Bearer '+token}});
@@ -147,7 +151,7 @@ return {totalMale:g.totalMale!=null?g.totalMale:us.filter(u=>u.gender==='male').
 totalFemale:g.totalFemale!=null?g.totalFemale:us.filter(u=>u.gender==='female').length,
 onlineMale:g.onlineMale!=null?g.onlineMale:us.filter(u=>u.gender==='male'&&on(u)).length,
 onlineFemale:g.onlineFemale!=null?g.onlineFemale:us.filter(u=>u.gender==='female'&&on(u)).length};}
-function genderBadge(g){return g==='female'?'<span class="gbadge f">♀ Female</span>':'<span class="gbadge m">♂ Male</span>';}
+function genderBadge(g){return g==='female'?'<span class="gbadge f">♀ Female</span>':g==='male'?'<span class="gbadge m">♂ Male</span>':'<span class="gbadge">Anyone</span>';}
 function genderPanel(){const g=genderOf();const tot=g.totalMale+g.totalFemale,on=g.onlineMale+g.onlineFemale;
 const us2=adminData.users||[];const act=u=>!u.banned&&(u.activeToday!=null?u.activeToday:(u.online||u.isNewToday));
 const actMale=us2.filter(u=>u.gender==='male'&&act(u)).length,actFemale=us2.filter(u=>u.gender==='female'&&act(u)).length;
@@ -251,6 +255,14 @@ $('adminStats').innerHTML=cards.map(c=>'<button class="stat" onclick="gotoView(\
 const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs',open:'🚩 Open reports'};
 $('filterNote').innerHTML=(viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'')+(q?'<p>🔍 Search: <b>'+esc(q)+'</b> <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>':'');
 let html='';
+const tabHeads={overview:['Admin Overview','Live calls, visitors, user demographics, hobbies, moods, and moderation queue.'],
+users:['Live Online Users','Search users, inspect profiles, view chats, ban/unban, reset password, or delete accounts.'],
+chats:['Chat History & Moderation','Click a conversation to inspect full chat history and review flagged reports.'],
+calls:['Call History & Connect Rate','Inspect audio and video call logs, durations, and connection success. Metadata only — never audio or video.'],
+controls:['Admin Settings & Password Reset','Update your admin password and configure moderation & report rules.'],
+reports:['Reports & Contact Messages','Moderation queue plus messages sent from the Contact page.']};
+if(tabHeads[tab]){html='<h2 id="listTitle">'+tabHeads[tab][0]+'</h2><p class="sub">'+tabHeads[tab][1]+'</p>';
+  const sub=$('adminPageSub'); if(sub)sub.textContent=tabHeads[tab][0]+' · '+tabHeads[tab][1];}
 if(tab==='overview'){
 html=(()=>{const b=a.breakdown||{};const list=x=>(x||[]).slice(0,5).map(i=>esc(i.word)+' ('+i.count+')').join(', ')||'—';
 return '<div class="panel"><h3>🧩 Breakdown</h3><table>'+
@@ -351,6 +363,13 @@ html='<div class="panel"><h3>Settings</h3><div class="row"><span>AI Host: <b>'+(
 '<label>New password</label><input id="adminNewPw" type="password" autocomplete="new-password">'+
 '<label>Confirm new password</label><input id="adminNewPw2" type="password" autocomplete="new-password">'+
 '<p class="err" id="adminPwErr"></p><button class="ghost ok" onclick="changeAdminPw()">Change admin password</button>'+
+'<h3>Moderation &amp; Reports</h3><p class="sub">Automated safety rules for stranger chats and calls. To reset a user password, select them in Admin Users.</p>'+
+[['autoFlagSpam','Auto-flag spam & links','Send external links to moderation queue (link sharing is already blocked in chat)'],
+ ['autoBanReports','Auto-ban after 5 reports','Suspend accounts with repeated flags'],
+ ['requireReportReason','Require report reason','Prompt users to pick a category']]
+.map(r=>'<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0"><span><b>'+r[1]+'</b><br><small class="sub">'+r[2]+'</small></span>'+
+'<button class="ghost" onclick="modToggle(\''+r[0]+'\','+(!(adminData.settings&&adminData.settings[r[0]]))+')">'+((adminData.settings&&adminData.settings[r[0]])?'On':'Off')+'</button></div>').join('')+
+'<p><button class="ghost" onclick="gotoView(\'reports\',\'open\')">Open Reports Queue ('+s.openReports+')</button></p>'+
 '<p><b>⬇️ Export CSV:</b> '+['users','chats','reports','analytics','traffic'].map(t=>'<button class="ghost" onclick="exportCsv(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</button>').join('')+'</p></div>';}
 else{const rows=adminData.reports.filter(match).filter(r=>viewFilter!=='open'||(r.status||'open')==='open');
 html='<h3 id="listTitle">🚩 Reports ('+rows.length+')</h3>'+(rows.length?rows.map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
@@ -359,7 +378,9 @@ esc(r.by)+'</b> → <b>'+esc(r.against)+'</b> · <b>'+esc(r.status||'open')+'</b
 '<button class="ghost ok" onclick="reportAction(\''+r.id+'\',\'resolve\')">Resolve</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'dismiss\')">Dismiss</button>'+
 '<button class="ghost" onclick="reportAction(\''+r.id+'\',\'reopen\')">Reopen</button>'+
-'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button></div>').join(''):'<p class="sub">No reports in this list. 🎉 <button class="ghost" onclick="clearFilter()">✕ Show all reports</button></p>');}
+'<button class="ghost danger" onclick="reportAction(\''+r.id+'\',\'ban\')">Ban user</button></div>').join(''):'<p class="sub">No reports in this list. 🎉 <button class="ghost" onclick="clearFilter()">✕ Show all reports</button></p>');
+const cms=(adminData.contactMessages||[]).filter(match);
+html+='<h3>✉️ Contact messages ('+cms.length+')</h3>'+(cms.length?cms.map(m=>'<div class="panel"><b>'+esc(m.name)+'</b> · '+esc(m.email)+'<br>'+esc(m.message)+'<br><small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join(''):'<p class="sub">No contact messages yet.</p>');}
 /* Preserve half-typed Controls inputs across re-renders (search typing,
    auto-refresh) instead of wiping them. */
 const keep={};['announceInput','adminCurPw','adminNewPw','adminNewPw2'].forEach(i=>{const el=$(i);if(el)keep[i]=el.value;});
@@ -407,11 +428,5 @@ document.querySelectorAll('.themeBtn').forEach(b=>b.textContent=t==='dark'?'☀�
 var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',t==='dark'?'#18191a':'#065f46');}
 applyAdminTheme(document.documentElement.dataset.theme==='light'?'light':'dark');
 document.querySelectorAll('.themeBtn').forEach(b=>b.onclick=()=>applyAdminTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
-</script><!-- bd-fb-fixed:start -->
-
-<nav class="bdsFbFixed" aria-label="BD Stranger on Facebook">
-<a class="bdsFbPage" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Page" aria-label="BD Stranger Facebook Page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.71c0-.81.23-1.36 1.39-1.36h1.48V5.85c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.31-3.61 3.71v2.05H8.18v2.8h2.42v7.2h2.9z"/></svg></a>
-<a class="bdsFbGroup" href="https://www.facebook.com/groups/bdstranger/" target="_blank" rel="noopener noreferrer" title="BD Stranger Facebook Group" aria-label="BD Stranger Facebook Group"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M3.2 19.4c.6-3 2.8-4.7 5.8-4.7s5.2 1.7 5.8 4.7"/><circle cx="17.2" cy="9" r="2.5" fill="currentColor" stroke="none"/><path d="M15.9 14.8c2.5.2 4.3 1.8 4.9 4.6"/></svg></a>
-</nav>
-<!-- bd-fb-fixed:end -->
+</script>
 </body></html>

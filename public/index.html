@@ -61,7 +61,7 @@ try{if(localStorage.getItem('bds_token'))document.documentElement.classList.add(
 
 
 
-<style id="stitch-zip-v3">
+<style id="stitch-zip-v4">
 /* BD Stranger stitch-zip-v3 — ONLY zip design system: flat #070B12, #2BD98F,
    Alata headings / Instrument Sans UI / Source Code Pro mono, radius 12/10, 1px #2C3139, no gradient/shadow/glass */
 :root{--ground:#070B12;--low:#0F141B;--cont:#181C23;--high:#222730;--highest:#2C3139;--line:#2C3139;--txt:#DFE2ED;--mut:#A8ABB5;--grn:#2BD98F;--on-grn:#003921;--danger:#DE3730;--err:#FFB4AB}
@@ -102,8 +102,8 @@ details.dropField summary::-webkit-details-marker{display:none}
 .moodRow{display:flex;flex-wrap:wrap;gap:6px}
 .hobby,.moodRow button,.choice{background:var(--high);color:var(--txt);border:1px solid var(--line);border-radius:9999px;padding:7px 11px;font-size:13px}
 .hobby.on,.moodRow button.on,.choice.on{background:var(--grn);color:var(--on-grn);border-color:var(--grn);font-weight:600}
-#callRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
-#callRow .callLabel{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+#callRow,.callRowLike{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+#callRow .callLabel,.callRowLike .callLabel{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
 #callRow .callSeg{display:flex;gap:4px;background:var(--highest);border:1px solid var(--line);border-radius:9999px;padding:3px}
 #callRow .choice{border:0;background:transparent;padding:5px 14px} #callRow .choice.on{background:var(--grn);color:var(--on-grn)}
 button.main{width:100%;background:#2BD98F;color:#003921;border:0;border-radius:10px;padding:16px 24px;font-size:14px;font-weight:600}
@@ -177,6 +177,141 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
 .bdsSocial a:hover{color:var(--grn);border-color:var(--grn)} .bdsSocialIcon svg{width:18px;height:18px;display:block}
 @media(max-width:640px){.topbar,.wrap,.foot{padding-left:16px;padding-right:16px}#authView h1{font-size:32px;line-height:38px}.landingForm{padding:20px 16px}.zipGrid{gap:12px}
  #chatView{border-radius:12px;padding:12px}.msgWrap{max-width:88%}#localVideo{width:96px;height:128px}.foot{justify-content:center;text-align:center}.footLinks{justify-content:center}}
+
+/* stitch-zip-v4: full-view states matching zip screens */
+.bdsSocial a{width:36px;height:36px}
+body:not(.in-chat) #menuBtn{display:none}
+#callRow .switchWrap{display:flex;align-items:center;gap:10px}
+#callSwitch{width:46px;height:26px;border-radius:9999px;background:var(--highest);border:1px solid var(--line);position:relative;padding:0;flex:none}
+#callSwitch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#A8ABB5;transition:left .15s,background .15s}
+#callSwitch[aria-checked="true"]{background:var(--grn);border-color:var(--grn)}
+#callSwitch[aria-checked="true"]::after{left:22px;background:#003921}
+#callStateLabel{color:var(--mut);font-size:14px;min-width:24px;text-align:right}
+details.dropField:not([open]){padding-bottom:0}
+details.dropField summary{padding:12px 4px}
+/* standalone auth (zip login/register) */
+body.auth-open .intro,body.auth-open .landingForm>.zipGrid,body.auth-open #callRow,body.auth-open #guestBtn,body.auth-open #authErr{display:none}
+body.auth-open #loginForm{border-top:0;padding-top:0}
+.authHead h2{font-size:32px;margin:0 0 8px}.authTabs{display:flex;gap:8px;margin:16px 0}
+.authTabs button{flex:1;background:var(--cont);border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:11px;font-weight:600}
+.authTabs button.on{background:var(--grn);color:var(--on-grn);border-color:var(--grn)}
+#authBack{align-self:flex-start}
+/* app nav (zip favorites/people/notifications/settings header) */
+#appNav{display:none;gap:4px;flex-wrap:nowrap;overflow-x:auto;align-items:center;scrollbar-width:none}
+body.in-chat #appNav{display:flex}
+#appNav button{background:transparent;border:1px solid transparent;color:var(--mut);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+#appNav button.on{background:var(--cont);border-color:var(--line);color:var(--grn)}
+/* full views */
+.fullView{display:none}
+body.view-favorites #favPanel,body.view-people #peoplePanel,body.view-notifications #notifPanel,
+body.view-settings #settingsPanel,body.view-profile #profilePanel{display:block}
+body[class*="view-"] #msgs,body[class*="view-"] .composer,body[class*="view-"] .iceRow,
+body[class*="view-"] #typingInfo,body[class*="view-"] .chatFootActions,body[class*="view-"] #commonInfo,
+body[class*="view-"] #favNotice{display:none!important}
+.fullView h2{font-size:30px;margin:0 0 4px}
+.viewHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.personRow,.notifRow{display:flex;align-items:center;gap:12px;background:var(--low);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;width:100%;text-align:left;color:var(--txt)}
+.personRow .grow,.notifRow .grow{flex:1;min-width:0}
+.onlineDot{color:var(--grn);font-size:13px}.offlineDot{color:var(--mut);font-size:13px}
+.roundBtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--cont);color:var(--mut);flex:none;font-size:16px}
+.roundBtn.go{background:var(--grn);color:var(--on-grn);border-color:var(--grn)}
+.roundBtn:disabled{opacity:.45;cursor:not-allowed}
+/* chat header = zip: call / favorite / more only */
+#favBtn,#profileBtn,#logoutBtn,#voiceTopBtn,#partnerVoiceStatus,#videoCallBtn{display:none!important}
+#callBtn{width:40px;height:40px}
+#favListBtn{width:40px;height:40px}
+body.in-chat #menuBtn{display:inline-block;width:40px;height:40px;border-radius:50%;background:var(--cont)}
+.head{flex-wrap:nowrap}
+#partnerInfo{color:var(--grn)}
+/* searching / no-stranger full state */
+#matchBanner.show{flex-direction:column;padding:64px 24px;text-align:center;min-height:320px;justify-content:center}
+#matchBannerText{font-family:"Alata",sans-serif;font-size:28px;color:var(--txt)}
+#matchBanner .matchSub{color:var(--mut);font-size:14px}
+#hostOffer{text-align:center;padding:48px 24px}
+#hostOffer h3{font-size:26px}
+/* call full-screen (zip incoming/voice/video/ended) */
+#callScreen{position:fixed;inset:0;z-index:105;background:#070B12;display:none;place-items:center;padding:20px}
+#callScreen.open{display:grid}
+.callCard{width:min(460px,100%);background:var(--low);border:1px solid var(--line);border-radius:16px;padding:32px 24px;text-align:center}
+.callCard .bigAvatar{width:112px;height:112px;border-radius:50%;border:2px solid var(--grn);background:var(--cont);display:grid;place-items:center;font-size:48px;margin:18px auto}
+.callCard h3{font-size:28px;margin:0 0 6px}
+.callPill{display:inline-block;background:var(--cont);border:1px solid var(--line);color:var(--grn);border-radius:9999px;padding:5px 14px;font-size:13px}
+.callBtns{display:flex;gap:16px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+.callBtns button{border:0;border-radius:9999px;padding:14px 28px;font-weight:700;font-size:15px}
+#csAccept{background:var(--grn);color:var(--on-grn)} #csDecline{background:var(--danger);color:#fff}
+#csEnd{background:var(--danger);color:#fff;width:56px;height:56px;padding:0;font-size:20px}
+.callBtns .ctl{background:var(--cont);color:var(--txt);border:1px solid var(--line);width:56px;height:56px;padding:0;font-size:19px}
+#callTimer{font-family:"Source Code Pro",monospace;font-size:20px;color:var(--mut)}
+body.call-full #videoStage{position:fixed;inset:0;z-index:104;margin:0;border:0;border-radius:0;min-height:100vh}
+body.call-full #remoteVideo{min-height:100vh;height:100vh}
+body.call-full #callScreen{background:transparent;place-items:end center;pointer-events:none}
+body.call-full .callCard{pointer-events:auto;background:rgba(15,20,27,.92);margin-bottom:24px}
+/* report/block modal */
+#reportModal{position:fixed;inset:0;z-index:115;background:rgba(7,11,18,.88);display:none;place-items:center;padding:16px}
+#reportModal.open{display:grid}
+.reportCard{width:min(460px,100%);background:var(--low);border:1px solid var(--line);border-radius:16px;padding:24px}
+.reportCard h3{font-size:24px;margin:0 0 6px}
+.reason{display:flex;gap:10px;align-items:center;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-top:10px;cursor:pointer;font-size:14px;color:var(--txt)}
+.reason input{width:auto}
+/* gate/forgot full page feel */
+#callGate{background:#070B12}.gateCard,.forgotCard{border-radius:16px}
+#forgotModal{background:#070B12!important}
+@media(max-width:640px){#appNav button{padding:7px 8px;font-size:13px}.fullView h2{font-size:26px}}
+
+body:has(#callScreen.open) #callWarn{display:none!important}body.call-full #localVideo{position:fixed;right:16px;bottom:200px;z-index:95;width:96px;height:128px}
+
+/* Boss layout fix 23 Dec: Stitch proportions — footer bottom-attached,
+   chat full-screen/full-height, unified 1400 container, styled scrollbars */
+html{scrollbar-color:#2C3139 #070B12}
+*{scrollbar-width:thin;scrollbar-color:#2C3139 transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2C3139;border-radius:9999px}
+::-webkit-scrollbar-thumb:hover{background:#3A414D}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.topbar,.wrap,.foot{width:100%;max-width:1400px;margin-left:auto;margin-right:auto}
+.topbar{padding:24px 32px 8px;flex:none}
+.wrap{flex:1 0 auto;display:flex;flex-direction:column;padding:8px 32px 24px;min-height:0}
+#authView{width:min(512px,100%);margin:auto;padding:24px 0}
+.foot{margin-top:auto;flex:none;padding:20px 32px calc(24px + env(safe-area-inset-bottom))}
+.footNote{display:none}
+#hobbyChips,#hobbyChips2{max-height:none;overflow:visible;padding-bottom:2px}
+/* Chat/app: full-height frame, composer at bottom */
+body.in-chat{height:100vh;height:100dvh;overflow:hidden}
+body.in-chat .topbar{max-width:1400px;padding:14px 24px 10px}
+body.in-chat .wrap{max-width:1400px;flex:1 1 auto;min-height:0;padding:0 24px 20px}
+#chatView{display:flex;flex-direction:column;height:100%;min-height:0;margin-top:0;padding:16px 20px calc(16px + env(safe-area-inset-bottom))}
+#chatView .head{flex:none}
+#appNav{flex:none;padding-top:8px}
+#msgs{flex:1 1 auto;min-height:0;max-height:none}
+#matchBanner.show{flex:1 1 auto;min-height:0}
+body:has(#matchBanner.show) #msgs,body:has(#hostOffer:not(.hidden)) #msgs{display:none}
+#hostOffer{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+#hostOffer.hidden{display:none}
+.fullView{flex:1 1 auto;min-height:0;overflow-y:auto}
+#emojiPanel{flex:none}
+.iceRow,.composer,.chatFootActions{flex:none}
+.composer{margin-top:10px}
+#msgWarn{flex:none;margin:4px 0 0;min-height:0}
+.chatFootActions{margin-top:8px!important}
+.chatFootActions button{padding:7px 14px}
+@media(max-width:640px){
+ .topbar{padding:18px 16px 4px}
+ .wrap{padding:4px 16px 16px}
+ #authView{padding:16px 0}
+ .foot{padding:16px 16px calc(18px + env(safe-area-inset-bottom));row-gap:12px}
+ body.in-chat .topbar{display:none}
+ body.in-chat .wrap{padding:0}
+ #chatView{border:0;border-radius:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+}
+
+/* Remaining-pages pass 23 Dec: searching/no-stranger full state, compact auth */
+body:has(#matchBanner.show) .iceRow,body:has(#matchBanner.show) .composer,body:has(#matchBanner.show) .chatFootActions,body:has(#matchBanner.show) #msgWarn,
+body:has(#hostOffer:not(.hidden)) .iceRow,body:has(#hostOffer:not(.hidden)) .composer,body:has(#hostOffer:not(.hidden)) .chatFootActions,body:has(#hostOffer:not(.hidden)) #msgWarn{display:none}
+#hostOffer{min-height:0;overflow-y:auto}
+body.auth-open #authView{padding:8px 0}
+body.auth-open .landingForm{padding:16px 20px}
+.fullView{scrollbar-width:thin}
 </style></head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -210,25 +345,29 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
    <section class="landingForm" aria-label="Chat preferences">
     <div class="zipGrid">
      <div class="zipField"><label for="genderSelect">I am</label>
-      <select id="genderSelect" class="dropSelect" aria-label="I am"><option value="male" selected>Male</option><option value="female">Female</option></select>
-      <div class="row srOnlyRow" id="genderRow" aria-hidden="true"><button class="choice on" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div></div>
+      <select id="genderSelect" class="dropSelect" aria-label="I am"><option value="any" selected>Anyone</option><option value="male">Male</option><option value="female">Female</option></select>
+      <div class="row srOnlyRow" id="genderRow" aria-hidden="true"><button class="choice on" data-v="any">Anyone</button><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div></div>
      <div class="zipField"><label for="lookSelect">Looking for</label>
       <select id="lookSelect" class="dropSelect" aria-label="Looking for"><option value="any" selected>Anyone</option><option value="male">Male</option><option value="female">Female</option></select>
       <div class="row srOnlyRow" id="lookRow" aria-hidden="true"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button><button class="choice on" data-v="any">Anyone</button></div></div>
      <div class="zipField"><label>Hobbies</label>
-      <details class="dropField" open><summary><span>Any hobby</span><span class="dropChev" aria-hidden="true">▾</span></summary><div class="dropBody"><div id="hobbyChips"></div>
+      <details class="dropField" id="hobbyDrop"><summary><span id="hobbySummary">Any hobby</span><span class="dropChev" aria-hidden="true">▾</span></summary><div class="dropBody"><div id="hobbyChips"></div>
       <button type="button" class="ghost" id="hobbyToggle" style="margin-top:6px">Show more hobbies ▾</button>
       <div class="row hidden" id="customRow" style="margin-top:8px"><input id="customHobby" placeholder="Add your own hobby (max 2)" maxlength="30"><button class="ghost" id="addHobby" style="flex:none">Add</button></div>
       </div></details></div>
      <div class="zipField"><label>Your mood</label>
-      <details class="dropField" open><summary><span>Chill</span><span class="dropChev" aria-hidden="true">▾</span></summary><div class="dropBody"><div class="moodRow" id="moodRow"></div></div></details></div>
+      <details class="dropField" id="moodDrop"><summary><span id="moodSummary">Chill</span><span class="dropChev" aria-hidden="true">▾</span></summary><div class="dropBody"><div class="moodRow" id="moodRow"></div></div></details></div>
     </div>
     <input id="bioInput" type="hidden" value=""><span id="optionalGroup" class="hidden"><button type="button" id="optionalToggle" aria-expanded="true"></button><span id="optionalSummary"></span><span id="optionalBody"></span></span>
     <div id="callRow"><span class="callLabel"><span aria-hidden="true">📞</span>Call</span>
-     <span class="callSeg"><button type="button" class="choice on" data-v="off">Off</button><button type="button" class="choice" data-v="on">On</button></span></div>
+     <span class="switchWrap"><span id="callStateLabel">Off</span><button type="button" id="callSwitch" role="switch" aria-checked="false" aria-label="Call on or off"></button></span></div>
     <button class="main" id="guestBtn">Start chatting as guest</button>
     <p class="err" id="authErr"></p>
     <div id="loginForm" class="hidden">
+      <button type="button" class="ghost" id="authBack">← Back</button>
+      <div class="authHead"><h2 id="authTitle">Sign in</h2>
+      <p class="sub" id="authSub">Sign in to access your favorites and voice or video calls.</p></div>
+      <div class="authTabs"><button type="button" id="authTabLogin" class="on">Sign in</button><button type="button" id="authTabRegister">Create account</button></div>
       <label>Username</label><input id="username" autocomplete="username">
       <label>Password</label><input id="password" type="password" autocomplete="current-password">
       <label>Phone number (for calling)</label><input id="regPhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="32"><label>Email (for calling)</label><input id="regEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="120"><label>Phone or email (optional)</label><input id="contact" autocomplete="email" inputmode="email" placeholder="01XXXXXXXXX or you@example.com" maxlength="120">
@@ -247,7 +386,7 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
       <div id="partnerBio"></div>
     </div>
     <button class="ghost" id="favBtn" title="Add favorite" aria-label="Add favorite">Add favorite</button>
-    <button type="button" id="favListBtn" title="Favorite list" aria-label="Favorite list"><span class="doubleHeart" aria-hidden="true"><svg class="heartBack" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg><svg class="heartFront" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg></span></button>
+    <button type="button" id="favListBtn" title="Favorite list" aria-label="Favorite list"><span class="doubleHeart" aria-hidden="true"><svg class="heartFront" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg></span></button>
     <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
     <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
     <button type="button" id="callBtn" class="call-off" title="Voice call" aria-label="Voice call">📞</button>
@@ -255,6 +394,13 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
     <button type="button" id="videoCallBtn" class="call-off" title="Video call" aria-label="Video call">📹</button>
     <button type="button" id="partnerVoiceStatus" title="Stranger call: Off" aria-label="Stranger call: Off">Stranger call: Off</button>
   </div>
+  <nav id="appNav" aria-label="App">
+    <button type="button" data-view="">Chat</button>
+    <button type="button" data-view="people">People</button>
+    <button type="button" data-view="favorites">Favorites</button>
+    <button type="button" data-view="notifications">Notifications</button>
+    <button type="button" data-view="settings">Settings</button>
+  </nav>
   <div id="callBar" role="status" aria-live="polite">
       <span class="callPulse"></span><span class="callStatus" id="callStatus">Voice call</span>
       <button id="callAccept" class="hidden">✅ Accept</button>
@@ -277,24 +423,30 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
     <p class="sub" id="commonInfo"></p>
     <p class="sub hidden" id="favNotice" style="text-align:center;font-weight:700;color:#e11d48"></p>
     <p class="sub hidden" id="waitingInfo" aria-hidden="true"></p>
-    <div id="matchBanner" role="status" aria-live="polite"><span class="matchSpin" aria-hidden="true"></span><span class="matchCheck" aria-hidden="true">✓</span><span id="matchBannerText">Looking for a stranger…</span></div>
+    <div id="matchBanner" role="status" aria-live="polite"><span class="matchSpin" aria-hidden="true"></span><span class="matchCheck" aria-hidden="true">✓</span><span id="matchBannerText">Finding a stranger...</span><span class="matchSub" id="matchSub">Looking for someone matching your hobbies and mood</span><button type="button" class="ghost" id="cancelSearchBtn">Cancel search</button></div>
     <div class="hidden" id="hostOffer">
-      <p style="margin:4px 0">No stranger available right now. Chat with <b>BD Stranger</b> meanwhile?</p>
-      <button class="main" id="hostBtn" style="margin-top:8px">Start chatting</button>
+      <h3>No stranger available right now</h3>
+      <p class="sub">Nobody matched your current filters. Try again or broaden your hobbies and mood filters to connect faster. You can also chat with <b>BD Stranger</b> meanwhile.</p>
+      <div class="row" style="margin-top:16px"><button class="main" id="retrySearchBtn">Retry search</button>
+      <button class="ghost" id="broadenBtn">Broaden filters</button></div>
+      <button class="ghost" id="hostBtn" style="margin-top:10px;width:100%">Chat with BD Stranger meanwhile</button>
     </div>
-    <div id="favPanel" class="hidden">
-      <h3>Favorites<span id="favBadge"></span></h3>
+    <div id="favPanel" class="hidden fullView">
+      <div class="viewHead"><div><h2>Favorites<span id="favBadge"></span></h2>
+      <p class="sub">Strangers you saved for quick calls.</p></div><span class="sub" id="favCount"></span></div>
       <button class="ghost" id="notifyBtn" style="margin-bottom:8px">🔔 Notify me when a favorite comes online</button>
       <p class="sub" style="text-align:left" id="favPanelSub">Your saved favorites are here. Tap one to chat again. 🟢 online · ⚪ offline.</p>
       <div id="favList"></div>
     </div>
-    <div id="profilePanel" class="hidden">
+    <div id="profilePanel" class="hidden fullView">
+      <div class="viewHead"><div><h2>Profile</h2><p class="sub">Edit Profile — manage your chat preferences and account details.</p></div>
+      <button type="button" class="ghost" id="profileLogout">Logout</button></div>
       <div class="head"><span class="avatar" id="myEmoji">🦊</span><div><b id="myName"></b></div></div>
-      <label>Are you male or female?</label>
-      <div class="row" id="genderRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div>
-      <label>Who are you comfortable talking to?</label>
+      <label>I am (Gender)</label>
+      <div class="row" id="genderRow2"><button class="choice" data-v="any">Anyone</button><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button></div>
+      <label>Looking for</label>
       <div class="row" id="lookRow2"><button class="choice" data-v="male">Male</button><button class="choice" data-v="female">Female</button><button class="choice" data-v="any">Everyone</button></div>
-      <label>Choose hobbies / interests</label>
+      <label>Hobbies</label>
       <div id="hobbyChips2"></div>
       <div class="row" style="margin-top:8px">
         <input id="customHobby2" placeholder="Add your own hobby (max 2)" maxlength="30">
@@ -304,13 +456,12 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
       <div class="moodRow" id="moodRow2"></div>
       <label>Short bio</label>
       <input id="bioInput2" maxlength="80" placeholder="e.g. Night owl, love adda and cha ☕">
-      <label>📞 Call with strangers?</label>
-      <div class="row" id="callRow2">
-        <button type="button" class="choice" data-v="on">On</button>
-        <button type="button" class="choice" data-v="off">Off</button>
-      </div>
+      <label>Call</label>
+      <div id="callRow2wrap"><div id="callRowProfile" class="callRowLike"><span class="callLabel"><span aria-hidden="true">📞</span>Call</span>
+      <span class="switchWrap"><span id="callStateLabel2">Off</span><button type="button" id="callSwitch2" role="switch" aria-checked="false" aria-label="Call on or off"></button></span></div>
+      <div class="row srOnlyRow" id="callRow2"><button type="button" class="choice" data-v="on">On</button><button type="button" class="choice on" data-v="off">Off</button></div></div>
       <p class="sub" style="text-align:left;font-size:13px">One Call On/Off for voice and video. If Off, nobody can call you. Voice/video is chosen in chat; video is 18+ only and the other person can record.</p>
-      <button class="main" id="saveProfile">Save</button>
+      <button class="main" id="saveProfile">Save changes</button>
     </div>
     <div id="passwordPanel" class="hidden">
       <h3>🔑 Change password</h3>
@@ -331,8 +482,33 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
       <button class="main" id="upgradeBtn">Create account &amp; save favorite</button>
       <button class="ghost" id="upgradeCancel" style="margin-top:8px;width:100%">Not now</button>
     </div>
-    <div id="peoplePanel" class="zipPanel hidden"><h3>Active strangers</h3><p class="sub">People currently online and open to chat or calls.</p><p class="sub" id="peopleCount"></p><button class="ghost" id="peopleClose">Close</button></div>
-<div id="notifPanel" class="zipPanel hidden"><h3>Notifications</h3><p class="sub">Recent call alerts, favorites online, and account updates.</p><button class="ghost" id="notifEnable">Notify me when a favorite comes online</button> <button class="ghost" id="notifClose">Close</button></div>
+    <div id="peoplePanel" class="zipPanel hidden fullView">
+      <div class="viewHead"><div><h2>Active strangers</h2><p class="sub">People currently online and open to chat or calls.</p></div>
+      <span class="sub" id="peopleCount"></span></div>
+      <div id="peopleList"></div>
+      <button class="ghost" id="peopleClose" style="margin-top:14px">Back to chat</button></div>
+<div id="notifPanel" class="zipPanel hidden fullView">
+      <div class="viewHead"><div><h2>Notifications</h2><p class="sub">Recent call alerts, favorites online, and account updates.</p></div>
+      <button class="ghost" id="notifReadAll">Mark all read</button></div>
+      <div id="notifList"></div>
+      <button class="ghost" id="notifEnable" style="margin-top:14px">Notify me when a favorite comes online</button>
+      <button class="ghost" id="notifClose" style="margin-top:14px">Back to chat</button></div>
+    <div id="settingsPanel" class="zipPanel hidden fullView">
+      <div class="viewHead"><div><h2>Menu &amp; Settings</h2><p class="sub">Manage your call preferences, account status, and privacy.</p></div></div>
+      <div class="personRow"><span class="avatar" id="settingsEmoji">👤</span><span class="grow"><b id="settingsName">Guest Session</b><br>
+      <span class="sub" id="settingsSub">Sign in or register to enable calls</span></span>
+      <button class="ghost" id="settingsAuth">Sign in</button></div>
+      <h3 style="margin:20px 0 8px">Chat &amp; Call Defaults</h3>
+      <div id="settingsCallRow"></div>
+      <div class="personRow"><span class="grow"><b>Sound notifications</b><br><span class="sub">Play a subtle chime for new messages</span></span>
+      <button class="ghost" id="settingsSound">Sound: On</button></div>
+      <div class="personRow"><span class="grow"><b>Theme</b><br><span class="sub">Dark is the BD Stranger look</span></span>
+      <button class="ghost" id="settingsTheme">Light mode</button></div>
+      <div class="row" style="margin-top:16px"><button class="ghost" id="settingsProfile">Profile</button>
+      <button class="ghost" id="settingsPassword">Change password</button>
+      <button class="ghost" id="settingsLogout">Clear session</button></div>
+      <button class="ghost" id="settingsClose" style="margin-top:14px">Back to chat</button>
+    </div>
 <div id="msgs"></div>
     <p class="sub" id="typingInfo"></p>
     <div id="emojiPanel"></div>
@@ -371,8 +547,48 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
   </div>
 
 </div>
+<div id="callScreen" role="dialog" aria-modal="true" aria-label="Call">
+  <div class="callCard">
+    <span class="callPill" id="csPill">Incoming Video / Audio Call</span>
+    <div class="bigAvatar" id="csAvatar">🐼</div>
+    <h3 id="csName">Stranger</h3>
+    <p class="sub" id="csSub">Wants to start a call with you</p>
+    <p id="callTimer" class="hidden">00:00</p>
+    <div class="callBtns" id="csBtns">
+      <button type="button" id="csDecline">Decline</button>
+      <button type="button" id="csAccept">Accept</button>
+      <button type="button" class="ctl hidden" id="csMute" title="Mute" aria-label="Mute">🎙️</button>
+      <button type="button" class="ctl hidden" id="csCam" title="Camera" aria-label="Camera">📷</button>
+      <button type="button" class="ctl hidden" id="csUpgrade" title="Video" aria-label="Video">📹</button>
+      <button type="button" id="csEnd" class="hidden" title="End call" aria-label="End call">📴</button>
+    </div>
+    <div id="csEnded" class="hidden">
+      <p class="sub">How was the call quality?</p>
+      <div class="callBtns"><button type="button" class="ghost" id="csRateGood">👍 Good</button>
+      <button type="button" class="ghost" id="csRatePoor">👎 Poor</button></div>
+      <div class="row" style="margin-top:14px"><button type="button" class="main" id="csBackChat">Back to chat</button>
+      <button type="button" class="ghost" id="csNext">Next stranger</button></div>
+    </div>
+    <p class="sub" style="margin-top:18px">You can switch between voice and video anytime during the call. 18+ · the other person can record.</p>
+  </div>
+</div>
+<div id="reportModal" role="dialog" aria-modal="true" aria-label="Report or block stranger">
+  <div class="reportCard">
+    <h3>Report or block stranger</h3>
+    <p class="sub">Select a reason to report this stranger.</p>
+    <label class="sub" style="display:block;margin-top:12px">Report reason</label>
+    <label class="reason"><input type="radio" name="reportReason" value="Spam or unwanted links"> Spam or unwanted links</label>
+    <label class="reason"><input type="radio" name="reportReason" value="Harassment or abusive language"> Harassment or abusive language</label>
+    <label class="reason"><input type="radio" name="reportReason" value="Inappropriate behavior"> Inappropriate behavior</label>
+    <label class="reason"><input type="radio" name="reportReason" value="Other"> Other</label>
+    <p class="err" id="reportErr"></p>
+    <div class="row" style="margin-top:16px"><button type="button" class="ghost" id="reportOnlyBtn">Report</button>
+    <button type="button" class="main" id="reportBlockBtn">Report &amp; Block</button></div>
+    <button type="button" class="ghost" id="reportCancel" style="width:100%;margin-top:10px">Cancel</button>
+  </div>
+</div>
 <div id="callGate" class="hidden" role="dialog" aria-modal="true" aria-label="Register for calling"><div class="gateCard">
-<h3>Register or sign in to start calling</h3>
+<p class="sub"><a href="#" id="gateBack">← Back to chat</a></p><h3>Register or sign in to start calling</h3>
 <p class="sub" style="text-align:left">Create an account or sign in to place calls immediately. Text chat remains free for guests. Register with your phone number and email — no verification code.</p>
 <label>Username</label><input id="gateUsername" autocomplete="username">
 <label>Password</label><input id="gatePassword" type="password" autocomplete="new-password">
@@ -387,12 +603,12 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
 <footer class="foot"><span class="footBrand">BD Stranger</span><nav class="bdsSocial" aria-label="BD Stranger social links">
       <a class="bdsSocialPage" href="https://www.facebook.com/bdstrangerbd/" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger Facebook Page" aria-label="BD Stranger Facebook Page"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21.5v-7.2h2.42l.36-2.8H13.5V9.71c0-.81.23-1.36 1.39-1.36h1.48V5.85c-.26-.03-1.14-.11-2.16-.11-2.14 0-3.61 1.31-3.61 3.71v2.05H8.18v2.8h2.42v7.2h2.9z"/></svg></span></a>
       <a class="bdsSocialGroup" href="https://www.facebook.com/groups/bdstranger/" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger Facebook Group" aria-label="BD Stranger Facebook Group"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="currentColor" stroke="none"/><path d="M3.2 19.4c.6-3 2.8-4.7 5.8-4.7s5.2 1.7 5.8 4.7"/><circle cx="17.2" cy="9" r="2.5" fill="currentColor" stroke="none"/><path d="M15.9 14.8c2.5.2 4.3 1.8 4.9 4.6"/></svg></span></a>
-    <a class="bdsSocialYT" href="https://www.youtube.com/@bdstrangerbd" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger YouTube" aria-label="BD Stranger YouTube"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8ZM10 15.2V8.8L15.5 12Z"/></svg></span></a><a class="bdsSocialTT" href="https://www.tiktok.com/@bdstranger1234" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger TikTok" aria-label="BD Stranger TikTok"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2 1.8 3.6 3.9 3.9v3c-1.5 0-2.9-.5-3.9-1.3v6.6c0 3.5-2.5 5.8-5.7 5.8A5.6 5.6 0 0 1 5.2 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.6 2.5 1.6 0 2.7-1.2 2.7-3.1V3h3.1Z"/></svg></span></a></nav><nav class="footLinks" aria-label="BD Stranger pages"><a href="/about">About</a><a href="/faq">FAQ</a><a href="/what-is-stranger-chat">Guide</a><a href="/safety">Safety Tips</a><a href="/terms">Terms</a><a href="/privacy">Privacy Policy</a><a href="/contact">Contact</a></nav><p class="footNote">Guest chat needs no signup. You must be 18 or older. Never share personal info.</p></footer>
+    <a class="bdsSocialYT" href="https://www.youtube.com/@bdstrangerbd" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger YouTube" aria-label="BD Stranger YouTube"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 4.8 2.8 2.8 0 0 0 2 2c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-4.8ZM10 15.2V8.8L15.5 12Z"/></svg></span></a><a class="bdsSocialTT" href="https://www.tiktok.com/@bdstranger1234" target="_blank" rel="noopener noreferrer" data-tooltip="BD Stranger TikTok" aria-label="BD Stranger TikTok"><span class="bdsSocialIcon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2 1.8 3.6 3.9 3.9v3c-1.5 0-2.9-.5-3.9-1.3v6.6c0 3.5-2.5 5.8-5.7 5.8A5.6 5.6 0 0 1 5.2 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.6 2.5 1.6 0 2.7-1.2 2.7-3.1V3h3.1Z"/></svg></span></a></nav><nav class="footLinks" aria-label="BD Stranger pages"><a href="/about">About</a><a href="/faq">FAQ</a><a href="/what-is-stranger-chat">Guide</a><a href="/safety">Safety Tips</a><a href="/terms">Terms</a><a href="/privacy">Privacy Policy</a><a href="/contact">Contact</a></nav><p class="footNote">Guest chat needs no signup. Never share personal info.</p></footer>
 <script>
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('bds_token') || '';
 let me = null, currentChat = null, pollTimer = null, rtConnected = false, rtClient = null;
-let gender = 'male', lookingFor = 'any', gender2 = 'male', lookingFor2 = 'any';
+let gender = 'any', lookingFor = 'any', gender2 = 'any', lookingFor2 = 'any';
 let callChoice = 'off', callChoice2 = 'off', callTouched = false; // single Call On/Off, defaults Off on every load
 let voiceChoice = 'off', voiceChoice2 = 'off', videoChoice = 'off', videoChoice2 = 'off'; // internal mirrors of callChoice for server fields
 function setCallChoice(v){ callChoice=v; voiceChoice=v; videoChoice=v; }
@@ -404,10 +620,17 @@ function renderMoods(){
     const box=$(id); if(!box) return; box.innerHTML='';
     MOODS.forEach(m=>{ const b=document.createElement('button'); b.type='button';
       b.textContent=m; b.className=cur===m?'on':'';
-      b.onclick=()=>{ set(cur===m?'':m); renderMoods(); }; box.appendChild(b); });
+      b.onclick=()=>{ set(cur===m?'':m); renderMoods(); if (typeof syncDropSummaries==='function') syncDropSummaries(); }; box.appendChild(b); });
   });
 }
 renderMoods();
+function syncDropSummaries(){
+  let h = []; try { h = [...selectedHobbies]; } catch(e) { return; }
+  if ($('hobbySummary')) $('hobbySummary').textContent =
+    h.length ? h.slice(0,2).join(', ') + (h.length > 2 ? ' +' + (h.length-2) : '') : 'Any hobby';
+  if ($('moodSummary')) $('moodSummary').textContent = mood ? mood.replace(/^\S+\s/,'') : 'Chill';
+}
+syncDropSummaries();
 
 function pickRow(rowId, cb) {
   $(rowId).querySelectorAll('.choice').forEach(b => b.onclick = () => {
@@ -416,10 +639,26 @@ function pickRow(rowId, cb) {
   });
 }
 pickRow('genderRow', v => gender = v); pickRow('lookRow', v => lookingFor = v);
+$('genderSelect').onchange = e => { gender = e.target.value;
+  document.querySelectorAll('#genderRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === gender)); };
+$('lookSelect').onchange = e => { lookingFor = e.target.value;
+  document.querySelectorAll('#lookRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === lookingFor)); };
 pickRow('genderRow2', v => gender2 = v); pickRow('lookRow2', v => lookingFor2 = v);
-pickRow('callRow', v => { setCallChoice(v); callTouched = true; syncVoiceTopBtn(); });
-pickRow('callRow2', v => setCallChoice2(v));
-document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
+function syncCallSwitch(){
+  const on = callChoice === 'on';
+  $('callSwitch').setAttribute('aria-checked', on ? 'true' : 'false');
+  $('callStateLabel').textContent = on ? 'On' : 'Off';
+  const on2 = callChoice2 === 'on';
+  if ($('callSwitch2')) { $('callSwitch2').setAttribute('aria-checked', on2 ? 'true' : 'false');
+    $('callStateLabel2').textContent = on2 ? 'On' : 'Off'; }
+}
+$('callSwitch').onclick = () => { setCallChoice(callChoice === 'on' ? 'off' : 'on');
+  callTouched = true; syncCallSwitch(); syncVoiceTopBtn(); };
+$('callSwitch2').onclick = () => { setCallChoice2(callChoice2 === 'on' ? 'off' : 'on');
+  document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
+  syncCallSwitch(); };
+pickRow('callRow2', v => { setCallChoice2(v); syncCallSwitch(); });
+syncCallSwitch();
 function syncVoiceTopBtn(){
   const on = me ? !!(me.voiceCall && me.videoCall) : callChoice === 'on';
   $('voiceTopBtn').textContent = on ? '📞 Call: On' : '🔇 Call: Off';
@@ -431,7 +670,7 @@ syncVoiceTopBtn();
 $('voiceTopBtn').onclick = async () => {
   if (!token || !me) {
     setCallChoice(callChoice === 'on' ? 'off' : 'on'); callTouched = true;
-    document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
+    syncCallSwitch();
     syncVoiceTopBtn(); return;
   }
   try {
@@ -439,7 +678,7 @@ $('voiceTopBtn').onclick = async () => {
     const d = await api('/api/profile', { voiceCall: next, videoCall: next });
     me = d.me; setCallChoice2(me.voiceCall ? 'on' : 'off'); setCallChoice(callChoice2);
     document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
-    document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
+    syncCallSwitch();
     if (!me.voiceCall && typeof endVoiceCall === 'function') endVoiceCall('ended');
     syncVoiceTopBtn(); poll();
   } catch(e) { alert('⚠️ ' + e.message); }
@@ -467,6 +706,7 @@ function renderHobbies(boxId, selected, customs, onChange, limit) {
 function drawHobbies() {
   renderHobbies('hobbyChips', selectedHobbies, customHobbies, drawHobbies, 12);
   renderHobbies('hobbyChips2', selectedHobbies2, customHobbies2, drawHobbies);
+  if (typeof syncDropSummaries === 'function') syncDropSummaries();
 }
 function addCustom(inputId, selected, customs) {
   const v = $(inputId).value.trim().toLowerCase();
@@ -494,6 +734,8 @@ function show(view) {
   document.documentElement.classList.remove('has-session');
   ['authView','chatView'].forEach(v => $(v).classList.toggle('hidden', v !== view));
   document.body.classList.toggle('in-chat', view === 'chatView');
+  if (view === 'chatView') document.body.classList.remove('auth-open');
+  if (view !== 'chatView') setAppView('');
   const head = document.querySelector('#chatView .head');
   if (view === 'chatView') {
     $('partnerName').parentElement.appendChild($('activeCount'));
@@ -537,6 +779,15 @@ if(!sessionStorage.getItem('bds_visit_sent')){sessionStorage.setItem('bds_visit_
 
 function validContact(v){ if(v.includes('@')) return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); const d=v.replace(/\D/g,''); return /^[+()\-\s\d]+$/.test(v) && d.length>=7 && d.length<=15; }
 $('authBtn').onclick = async () => {
+  if (authMode === 'login') {
+    try {
+      const d = await api('/api/login', { username: $('username').value.trim(),
+        password: $('password').value, voiceCall: callChoice === 'on', videoCall: callChoice === 'on', sourceInfo });
+      token = d.token; me = d.me; localStorage.setItem('bds_token', token);
+      closeAuth(); enterChat();
+    } catch (e) { $('authErr').textContent = e.message; }
+    return;
+  }
   try {
     const contact = $('contact').value.trim();
     if (contact && !validContact(contact)) { $('authErr').textContent = 'Enter a valid phone number or email, or leave it blank.'; return; }
@@ -544,12 +795,52 @@ $('authBtn').onclick = async () => {
     Object.assign(payload, { gender, lookingFor,
       interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
     payload.voiceCall = callChoice === 'on'; payload.videoCall = callChoice === 'on'; // single Call, defaults Off
+    if ($('regPhone').value.trim() && $('regEmail').value.trim()) {
+      const r = await api('/api/call-register', { username: $('username').value.trim(),
+        password: $('password').value, phone: $('regPhone').value.trim(),
+        email: $('regEmail').value.trim(), gender, lookingFor,
+        interests: [...selectedHobbies], mood, sourceInfo });
+      $('regMsg').textContent = r.message || 'Registered. Now sign in.';
+      setAuthMode('login'); return;
+    }
     const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
 };
-$('loginToggle').onclick = () => { const f=$('loginForm'); f.classList.toggle('hidden'); if(!f.classList.contains('hidden')) setTimeout(()=>$('username').focus(),50); };
+let authMode = 'login';
+function setAuthMode(mode){
+  authMode = mode;
+  const login = mode === 'login';
+  $('authTitle').textContent = login ? 'Sign in' : 'Create account';
+  $('authSub').textContent = login
+    ? 'Sign in to access your favorites and voice or video calls.'
+    : 'Register with your phone number and email to save favorites and start calling.';
+  $('authTabLogin').classList.toggle('on', login);
+  $('authTabRegister').classList.toggle('on', !login);
+  ['regPhone','regEmail','contact','callRegisterBtn'].forEach(id => {
+    const el = $(id); if (!el) return;
+    el.classList.toggle('hidden', login);
+    const lab = el.previousElementSibling;
+    if (lab && lab.tagName === 'LABEL') lab.classList.toggle('hidden', login);
+  });
+  $('authBtn').textContent = login ? 'Sign in' : 'Create account';
+  $('forgotLink').parentElement.classList.toggle('hidden', !login);
+}
+function openAuth(mode){
+  document.body.classList.add('auth-open');
+  $('loginForm').classList.remove('hidden');
+  setAuthMode(mode || 'login');
+  setTimeout(()=>$('username').focus(),50);
+}
+function closeAuth(){
+  document.body.classList.remove('auth-open');
+  $('loginForm').classList.add('hidden');
+}
+$('loginToggle').onclick = () => openAuth('login');
+$('authBack').onclick = closeAuth;
+$('authTabLogin').onclick = () => setAuthMode('login');
+$('authTabRegister').onclick = () => setAuthMode('register');
 $('guestBtn').onclick = async () => {
   try {
     const d = await api('/api/guest', { gender, lookingFor, voiceCall: callChoice === 'on', videoCall: callChoice === 'on', interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim(), sourceInfo });
@@ -646,7 +937,7 @@ $('menuCall').onclick = async () => {
     me = d.me;
     setCallChoice2(me.voiceCall ? 'on' : 'off'); setCallChoice(callChoice2);
     document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
-    document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
+    syncCallSwitch();
     if (!me.voiceCall) endVoiceCall('ended'); // OFF = nobody can call, live call ends, camera off
     syncVoiceTopBtn();
     alert(me.voiceCall ? '📞 Call ON — tap 📞 voice or 📹 video in chat when your stranger also has Call On. Video 18+; the other person can record.' : '🔇 Call OFF — nobody can call you now.');
@@ -700,7 +991,11 @@ function clearMatchTimers(){ matchTimers.forEach(clearTimeout); matchTimers = []
 function setMatchBanner(state){ // 'looking' | 'connected' | null
   const b = $('matchBanner');
   if (!state) { b.classList.remove('show','connected'); return; }
-  $('matchBannerText').textContent = state === 'connected' ? 'Connected' : 'Looking for a stranger…';
+  $('matchBannerText').textContent = state === 'connected' ? 'Connected' : 'Finding a stranger...';
+  $('matchSub').textContent = state === 'connected' ? 'Say hello!' :
+    'Looking for someone matching ' + ([...selectedHobbies].slice(0,2).join(', ') || 'Any hobby') +
+    ' · ' + (mood ? mood.replace(/^\S+\s/,'') : 'Chill') + ' · Call ' + (callChoice === 'on' ? 'On' : 'Off');
+  $('cancelSearchBtn').style.display = state === 'connected' ? 'none' : '';
   b.classList.toggle('connected', state === 'connected');
   b.classList.add('show');
 }
@@ -777,7 +1072,7 @@ function enterChat() {
   else { setCallChoice('off'); setCallChoice2('off'); if (me.voiceCall || me.videoCall) callResetNeeded = true; }
   me.voiceCall = callChoice2 === 'on'; me.videoCall = callChoice2 === 'on';
   document.querySelectorAll('#callRow2 .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice2));
-  document.querySelectorAll('#callRow .choice').forEach(b => b.classList.toggle('on', b.dataset.v === callChoice));
+  syncCallSwitch();
   mood2 = me.mood || ''; $('bioInput2').value = me.bio || ''; renderMoods();
   selectedHobbies2 = new Set(me.interests || []);
   customHobbies2 = (me.interests || []).filter(i => !HOBBIES.map(hobbyName).includes(i)).slice(0,2);
@@ -850,21 +1145,30 @@ async function poll() {
   } catch (e) { if (/log in/i.test(e.message)) $('logoutBtn').click(); }
 }
 function renderFavs(favs) {
+  $('favCount').textContent = favs.length ? favs.length + ' saved' : '';
   $('favList').innerHTML = favs.length ? '' :
-    '<p class="sub">' + (me && me.isGuest ? 'No favorites yet. Tap Add favorite in a chat and create a free account to save them here.' : 'No one yet. Tap Add favorite in a chat and they will be saved here.') + '</p>';
+    '<p class="sub">' + (me && me.isGuest ? 'No favorites yet. Tap the heart in a chat and create a free account to save them here.' : 'No one yet. Tap the heart in a chat and they will be saved here.') + '</p>';
   favs.forEach(f => {
-    const b = document.createElement('button'); b.className = 'fav';
-    b.innerHTML = '<span class="avatar">' + f.emoji + '</span><span style="flex:1"><b>' +
-      esc(f.username) + '</b> ' + (f.online ? '🟢 Online' : '⚪ Offline') +
-      (f.mutual ? ' ❤️' : ' <small>(waiting for them)</small>') +
-      (f.mood ? ' <small>' + esc(f.mood) + '</small>' : '') + '<br><small>' +
-      esc(f.lastMessage || 'Tap to chat again') + '</small></span>' +
+    const row = document.createElement('div'); row.className = 'personRow';
+    row.innerHTML = '<span class="avatar">' + f.emoji + '</span><span class="grow"><b>' +
+      esc(f.username) + '</b>' + (f.mutual ? ' ❤️' : ' <small>(waiting for them)</small>') + '<br>' +
+      (f.online ? '<span class="onlineDot">● Online</span>' : '<span class="offlineDot">Offline</span>') +
+      (f.mood ? ' <small>' + esc(f.mood) + '</small>' : '') +
+      '<br><small>' + esc(f.lastMessage || 'Tap to chat again') + '</small></span>' +
       (f.unread ? '<span class="badge">' + f.unread + '</span>' : '');
-    b.onclick = async () => {
-      const d = await api('/api/open', { chatId: f.chatId });
-      openChat(d.chat);
-    };
-    $('favList').appendChild(b);
+    const callB = document.createElement('button'); callB.type='button';
+    callB.className = 'roundBtn' + (f.online ? ' go' : ''); callB.textContent = '📞';
+    callB.title = 'Open chat to call'; callB.disabled = !f.online;
+    callB.onclick = async () => { const d = await api('/api/open', { chatId: f.chatId });
+      setAppView(''); openChat(d.chat); };
+    const xB = document.createElement('button'); xB.type='button';
+    xB.className = 'roundBtn'; xB.textContent = '✕'; xB.title = 'Remove favorite';
+    xB.onclick = async () => { const d = await api('/api/unfavorite', { chatId: f.chatId });
+      renderFavs(d.favorites || []); };
+    row.appendChild(callB); row.appendChild(xB);
+    row.onclick = async (e) => { if (e.target.closest('button')) return;
+      const d = await api('/api/open', { chatId: f.chatId }); setAppView(''); openChat(d.chat); };
+    $('favList').appendChild(row);
   });
 }
 
@@ -1108,17 +1412,28 @@ $('unpairBtn').onclick = async () => {
   await api('/api/unpair', { chatId: currentChat.chatId });
   currentChat = null; startChat();
 };
-$('blockBtn').onclick = async () => {
-  if (!confirm('Block this person?')) return;
-  endVoiceCall('ended');
-  await api('/api/block', { chatId: currentChat.chatId });
-  currentChat = null; startChat();
-};
-$('reportBtn').onclick = async () => {
-  const reason = prompt('Briefly describe the problem:');
-  if (reason === null) return;
+function openReportModal(){ $('reportErr').textContent='';
+  document.querySelectorAll('input[name=reportReason]').forEach(r => r.checked = false);
+  $('reportModal').classList.add('open'); }
+function closeReportModal(){ $('reportModal').classList.remove('open'); }
+function pickedReason(){ const r = document.querySelector('input[name=reportReason]:checked');
+  return r ? r.value : ''; }
+$('blockBtn').onclick = openReportModal;
+$('reportBtn').onclick = openReportModal;
+$('reportCancel').onclick = closeReportModal;
+$('reportOnlyBtn').onclick = async () => {
+  const reason = pickedReason();
+  if (!reason) { $('reportErr').textContent = 'Select a reason first.'; return; }
   await api('/api/report', { chatId: currentChat.chatId, reason });
-  alert('Report sent. Thank you.');
+  closeReportModal(); alert('Report sent. Thank you.');
+};
+$('reportBlockBtn').onclick = async () => {
+  const reason = pickedReason();
+  if (!reason) { $('reportErr').textContent = 'Select a reason first.'; return; }
+  endVoiceCall('ended');
+  await api('/api/report', { chatId: currentChat.chatId, reason });
+  await api('/api/block', { chatId: currentChat.chatId });
+  closeReportModal(); currentChat = null; startChat();
 };
 
 // Emoji picker: categories with many emojis + recent
@@ -1635,7 +1950,7 @@ $('callEnd').onclick = () => endVoiceCall('ended');
 $('callUpgrade').onclick = requestVideoUpgrade;
 $('callCam').onclick = () => vcSetCam(!vc.camOn);
 $('callVoiceFallback').onclick = () => { vcHideBar(); startVoiceCall(); };
-$('callBlock').onclick = async () => {
+$('callBlock').onclick = () => { openReportModal(); return; }; $('callBlock')._old = async () => {
   if (!currentChat) return;
   if (!confirm('Block this person? The call will end and you will not match again.')) return;
   const chatId = currentChat.chatId;
@@ -1643,7 +1958,7 @@ $('callBlock').onclick = async () => {
   try { await api('/api/block', { chatId }); } catch(e) {}
   currentChat = null; startChat();
 };
-$('callReport').onclick = async () => {
+$('callReport').onclick = () => { openReportModal(); return; }; $('callReport')._old = async () => {
   if (!currentChat) return;
   const reason = prompt('Briefly describe the problem (admin sees who/when/how long, never the video):');
   if (reason === null) return;
@@ -1737,12 +2052,209 @@ if (token) {
 })();
 </script>
 <script>
+
+/* stitch-zip-v4: full views, people/notifications, call screen */
+function setAppView(view){
+  ['favorites','people','notifications','settings','profile'].forEach(v =>
+    document.body.classList.toggle('view-' + v, view === v));
+  document.querySelectorAll('#appNav button').forEach(b =>
+    b.classList.toggle('on', (b.dataset.view || '') === view));
+  if (view === 'favorites') openFavs(false);
+  if (view === 'people') loadPeople();
+  if (view === 'notifications') loadNotifications();
+  if (view === 'settings') syncSettings();
+  const panelId={favorites:'favPanel',people:'peoplePanel',notifications:'notifPanel',settings:'settingsPanel',profile:'profilePanel'}[view];
+  if (panelId) $(panelId).classList.remove('hidden');
+}
+window.setAppView = setAppView;
+document.querySelectorAll('#appNav button').forEach(b =>
+  b.onclick = () => setAppView(b.dataset.view || ''));
+$('favListBtn').onclick = () => setAppView(
+  document.body.classList.contains('view-favorites') ? '' : 'favorites');
+$('profileBtn').onclick = () => setAppView('profile');
+$('profileLogout').onclick = () => $('logoutBtn').click();
+$('menuFav').onclick = () => { closeMenu(); setAppView('favorites'); };
+$('menuProfile').onclick = () => { closeMenu(); setAppView('profile'); };
+$('peopleClose').onclick = () => setAppView('');
+$('notifClose').onclick = () => setAppView('');
+$('settingsClose').onclick = () => setAppView('');
+$('settingsProfile').onclick = () => setAppView('profile');
+$('settingsPassword').onclick = () => { setAppView('');
+  $('passwordPanel').classList.remove('hidden'); };
+$('settingsLogout').onclick = () => $('logoutBtn').click();
+$('settingsAuth').onclick = () => { show('authView'); openAuth('login'); };
+$('settingsSound').onclick = () => { $('menuSound').click(); syncSettings(); };
+$('settingsTheme').onclick = () => { $('menuTheme').click(); syncSettings(); };
+function syncSettings(){
+  $('settingsEmoji').textContent = me ? me.emoji : '👤';
+  $('settingsName').textContent = !me || me.isGuest ? 'Guest Session' : me.username;
+  $('settingsSub').textContent = !me || me.isGuest
+    ? 'Sign in or register to enable calls'
+    : (me.callReady ? 'Calling enabled with phone + email' : 'Add phone + email to enable calls');
+  $('settingsAuth').style.display = (!me || me.isGuest) ? '' : 'none';
+  $('settingsSound').textContent = 'Sound: ' + (soundOn ? 'On' : 'Off');
+  $('settingsTheme').textContent =
+    document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
+  const row = $('settingsCallRow');
+  row.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'personRow';
+  wrap.innerHTML = '<span class="grow"><b>Call</b><br><span class="sub">' +
+    ((me && me.voiceCall) ? 'On. Choose voice or video during a call.'
+      : 'Off by default. Choose voice or video during a call.') + '</span></span>';
+  const sw = document.createElement('button'); sw.type = 'button'; sw.id = 'settingsCallSwitch';
+  sw.setAttribute('role','switch');
+  sw.setAttribute('aria-checked', me && me.voiceCall ? 'true' : 'false');
+  sw.setAttribute('aria-label','Call on or off');
+  sw.style.cssText = 'width:46px;height:26px;border-radius:9999px;position:relative;flex:none;border:1px solid var(--line);background:' +
+    (me && me.voiceCall ? 'var(--grn)' : 'var(--highest)');
+  sw.onclick = async () => { await $('menuCall').onclick(); syncSettings(); };
+  wrap.appendChild(sw); row.appendChild(wrap);
+}
+async function loadPeople(){
+  const box = $('peopleList'); box.innerHTML = '<p class="sub">Loading…</p>';
+  try {
+    const d = await api('/api/people');
+    $('peopleCount').textContent = d.online + ' online';
+    box.innerHTML = d.people.length ? '' :
+      '<p class="sub">No other strangers online right now. Tap Chat and Next to match.</p>';
+    d.people.forEach(person => {
+      const row = document.createElement('div'); row.className = 'personRow';
+      row.innerHTML = '<span class="avatar">' + esc(person.emoji) + '</span><span class="grow"><b>Stranger</b><br>' +
+        '<span class="onlineDot">● Online</span> <small>' +
+        esc([person.gender === 'any' ? 'Anyone' : person.gender,
+             person.mood ? person.mood.replace(/^\S+\s/,'') : '',
+             (person.interests || []).join(', ')].filter(Boolean).join(' · ')) +
+        '</small><br><small>' + (person.waiting ? 'Open to chat now'
+          : person.chatting ? 'In a chat right now' : 'Online') +
+        (person.callOn ? ' · Call On' : '') + '</small></span>';
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'roundBtn' + (person.waiting ? ' go' : ''); b.textContent = '💬';
+      b.title = person.waiting ? 'Chat now' : 'Busy right now'; b.disabled = !person.waiting;
+      b.onclick = async () => {
+        try { const r = await api('/api/people/connect', { userId: person.id });
+          setAppView(''); openChat(r.chat, { match: true }); }
+        catch(e) { alert(e.message); loadPeople(); }
+      };
+      row.appendChild(b); box.appendChild(row);
+    });
+  } catch(e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+}
+function relTime(at){
+  const m = Math.max(0, Math.round((Date.now() - at) / 60000));
+  if (m < 1) return 'now'; if (m < 60) return m + 'm ago';
+  const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
+  return Math.round(h / 24) + 'd ago';
+}
+async function loadNotifications(){
+  const box = $('notifList'); box.innerHTML = '<p class="sub">Loading…</p>';
+  try {
+    const d = await api('/api/notifications');
+    box.innerHTML = d.notifications.length ? '' :
+      '<p class="sub">No notifications yet. Favorite-online alerts, missed calls and account updates will show here.</p>';
+    d.notifications.forEach(n => {
+      const row = document.createElement('div'); row.className = 'notifRow';
+      const icon = n.type === 'missed_call' ? '📞' : n.type === 'favorite' ? '❤️' : '🔔';
+      row.innerHTML = '<span class="avatar">' + icon + '</span><span class="grow"><b>' +
+        esc(n.text) + '</b>' + (n.read ? '' : ' <span class="badge">new</span>') +
+        '<br><small>' + esc(n.sub || '') + '</small></span><small class="sub">' +
+        relTime(n.at) + '</small>';
+      if (n.chatId) { row.style.cursor = 'pointer';
+        row.onclick = async () => {
+          await api('/api/notifications/read', { id: n.id }).catch(()=>{});
+          try { const r = await api('/api/open', { chatId: n.chatId });
+            setAppView(''); openChat(r.chat); } catch(e) { loadNotifications(); }
+        }; }
+      box.appendChild(row);
+    });
+  } catch(e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+}
+$('notifReadAll').onclick = async () => {
+  await api('/api/notifications/read', {}).catch(()=>{}); loadNotifications(); };
+$('cancelSearchBtn').onclick = async () => {
+  cancelMatchSequence(); setMatchBanner(null);
+  await api('/api/queue/cancel', {}).catch(()=>{});
+  $('hostOffer').classList.remove('hidden');
+};
+$('retrySearchBtn').onclick = () => { $('hostOffer').classList.add('hidden'); startChat(); };
+$('broadenBtn').onclick = () => {
+  selectedHobbies.clear(); mood = ''; drawHobbies(); renderMoods(); syncDropSummaries();
+  $('hostOffer').classList.add('hidden'); startChat();
+};
+/* Full-screen call UI mirrors vc state; buttons delegate to callBar ones */
+let csEndedAt = 0;
+function syncCallScreen(){
+  const scr = $('callScreen');
+  const incoming = currentChat && currentChat.call && currentChat.call.state === 'ringing' &&
+    currentChat.call.incoming && vc.state === 'idle';
+  const ringing = !!incoming || vc.upgrade === 'in';
+  const ringKind = incoming ? currentChat.call.kind : vc.kind;
+  const active = ['ringing-out','connecting','connected'].includes(vc.state);
+  const ended = vc.state === 'idle' && csEndedAt && Date.now() - csEndedAt < 60000 &&
+    scr.dataset.showEnded === '1';
+  if (!ringing && !active && !ended) {
+    scr.classList.remove('open'); document.body.classList.remove('call-full'); return;
+  }
+  scr.classList.add('open');
+  document.body.classList.toggle('call-full',
+    active && (vc.kind === 'video' || !!vcLocalVideoTrack() || vc.remoteCamOn));
+  $('csAvatar').textContent = currentChat ? currentChat.partner.emoji : '🐼';
+  $('csName').textContent = currentChat ? currentChat.partner.username : 'Stranger';
+  $('csEnded').classList.toggle('hidden', !ended);
+  $('csBtns').classList.toggle('hidden', !!ended);
+  $('csAccept').classList.toggle('hidden', !ringing);
+  $('csDecline').classList.toggle('hidden', !ringing);
+  $('csEnd').classList.toggle('hidden', ringing || ended);
+  $('csMute').classList.toggle('hidden', !active);
+  $('csCam').classList.toggle('hidden', !active || !vcLocalVideoTrack());
+  $('csUpgrade').classList.toggle('hidden',
+    !active || !!vcLocalVideoTrack() || vc.upgrade !== 'none');
+  $('callTimer').classList.toggle('hidden', vc.state !== 'connected');
+  if (vc.state === 'connected' && vc.connectedAt) {
+    const sec = Math.floor((Date.now() - vc.connectedAt) / 1000);
+    $('callTimer').textContent =
+      String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0');
+  }
+  $('csPill').textContent = ended ? 'Call ended'
+    : ringing ? (vc.upgrade === 'in' ? 'Incoming video request'
+      : 'Incoming ' + (ringKind === 'video' ? 'Video' : 'Audio') + ' Call')
+    : vc.state === 'connected' ? (vc.kind === 'video' ? 'Video call active' : 'Voice call active')
+    : vc.state === 'ringing-out' ? 'Ringing…' : 'Connecting…';
+  $('csSub').textContent = ended ? 'Video & Audio call finished'
+    : ringing ? 'Wants to start a call with you'
+    : vc.state === 'connected' ? 'Encrypted peer-to-peer call'
+    : 'Waiting for the stranger to answer';
+}
+setInterval(syncCallScreen, 500);
+$('csAccept').onclick = () => $('callAccept').click();
+$('csDecline').onclick = () => $('callDecline').click();
+$('csEnd').onclick = () => $('callEnd').click();
+$('csMute').onclick = () => $('callMute').click();
+$('csCam').onclick = () => $('callCam').click();
+$('csUpgrade').onclick = () => $('callUpgrade').click();
+$('csBackChat').onclick = () => { $('callScreen').dataset.showEnded = ''; syncCallScreen(); };
+$('csNext').onclick = () => { $('callScreen').dataset.showEnded = ''; syncCallScreen();
+  $('nextBtn').click(); };
+$('csRateGood').onclick = () => rateCall('good');
+$('csRatePoor').onclick = () => rateCall('poor');
+async function rateCall(rating){
+  await api('/api/call/rate', { rating }).catch(()=>{});
+  $('csSub').textContent = 'Thanks for the feedback.';
+}
+const _vcTeardown = vcTeardown;
+vcTeardown = function(statusText, opts){
+  const wasConnected = !!vc.connectedAt;
+  _vcTeardown(statusText, opts);
+  if (wasConnected) { csEndedAt = Date.now();
+    $('callScreen').dataset.showEnded = '1'; syncCallScreen(); }
+};
+
 /* Calling registration gate + separate green/grey call buttons */
 (function(){
   var $id=function(id){return document.getElementById(id)};
   function callReady(){ return !!(me && me.callReady); }
   function toast(t){ var d=document.createElement('div');d.className='toast';d.textContent=t;d.onclick=function(){d.remove()};$id('toasts').appendChild(d);setTimeout(function(){d.remove()},6000); }
   window.openCallGate=function(){ $id('callGate').classList.remove('hidden'); };
+  var gb=$id('gateBack'); if(gb) gb.onclick=function(e){e.preventDefault();closeGate();};
   function closeGate(){ $id('callGate').classList.add('hidden'); }
   $id('gateClose').onclick=closeGate;
   async function register(u,p,ph,em,msgEl,errEl){
@@ -1811,10 +2323,10 @@ document.getElementById('fpBtn').onclick=async function(){
  function toggle(id){['peoplePanel','notifPanel','favPanel'].forEach(function(p){if(p!==id&&$(p))$(p).classList.add('hidden')});var e=$(id);if(e)e.classList.toggle('hidden');
   if(id==='peoplePanel'&&$('peopleCount'))$('peopleCount').textContent=($('activeCount')&&$('activeCount').textContent)||'Strangers online now — tap Next to match.';}
  var mp=$('menuPeople'),mn=$('menuNotifications');
- if(mp)mp.onclick=function(){$('dotMenu').classList.add('hidden');toggle('peoplePanel')};
- if(mn)mn.onclick=function(){$('dotMenu').classList.add('hidden');toggle('notifPanel')};
- if($('peopleClose'))$('peopleClose').onclick=function(){$('peoplePanel').classList.add('hidden')};
- if($('notifClose'))$('notifClose').onclick=function(){$('notifPanel').classList.add('hidden')};
+ if(mp)mp.onclick=function(){$('dotMenu').classList.add('hidden');setAppView('people')};
+ if(mn)mn.onclick=function(){$('dotMenu').classList.add('hidden');setAppView('notifications')};
+ if($('peopleClose'))$('peopleClose').onclick=function(){setAppView('')};
+ if($('notifClose'))$('notifClose').onclick=function(){setAppView('')};
  if($('notifEnable'))$('notifEnable').onclick=function(){var b=$('notifyBtn');if(b)b.click();};
 })();
 </script>
