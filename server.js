@@ -2057,8 +2057,17 @@ const server = http.createServer(async (req, res) => { try {
 
   const seoPages = ['about','faq','terms','privacy','what-is-stranger-chat','contact','safety','stranger-chat-bangladesh','anonymous-chat-bangladesh','chat-with-strangers'];
   const seoSlug = p.replace(/^\//,'').replace(/\.html$/,'');
-  if (p === '/' || p === '/index.html' || p === '/admin-boss' || p === '/admin-boss/' || p === '/admin.html' || seoPages.includes(seoSlug)) {
-    const file = (p.startsWith('/admin-boss') || p === '/admin.html') ? 'admin.html' : (seoPages.includes(seoSlug) ? seoSlug + '.html' : 'index.html');
+  /* Admin = real separate pages (23 Dec 2026), not a one-page tab
+     template: /admin.html Overview, then one file/URL per menu item.
+     Clean aliases (/admin-users) serve the same page. */
+  const adminPages = { '/admin.html': 'admin.html', '/admin-boss': 'admin.html', '/admin-boss/': 'admin.html',
+    '/admin-users.html': 'admin-users.html', '/admin-users': 'admin-users.html',
+    '/admin-chats.html': 'admin-chats.html', '/admin-chats': 'admin-chats.html',
+    '/admin-calls.html': 'admin-calls.html', '/admin-calls': 'admin-calls.html',
+    '/admin-traffic.html': 'admin-traffic.html', '/admin-traffic': 'admin-traffic.html',
+    '/admin-settings.html': 'admin-settings.html', '/admin-settings': 'admin-settings.html' };
+  if (p === '/' || p === '/index.html' || adminPages[p] || seoPages.includes(seoSlug)) {
+    const file = adminPages[p] || (seoPages.includes(seoSlug) ? seoSlug + '.html' : 'index.html');
     return serveStatic(req, res, file, 'text/html; charset=utf-8', 'no-cache');
   }
   if (p === '/logo.png' || p === '/favicon.png' || p === '/bg.jpg') {
