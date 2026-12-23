@@ -347,13 +347,24 @@ body.in-chat #menuBtn{border-radius:8px;border:1px solid var(--line)}
 #favBtn .favPlus{display:block}
 #favBtn.is-fav .favPlus{display:none}
 #favListBtn svg{width:20px;height:20px}
+/* Favorite list lives in top nav; header keeps only heart+plus add-favorite (no duplicate) */
+#favListBtn{display:none!important}
 #gameBtn.on{background:var(--grn);color:var(--on-grn);border-color:var(--grn);font-weight:700}
-#gamePanel{flex:none;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;max-height:52vh;overflow-y:auto}
+#gamePanel{flex:1 1 auto;min-height:0;max-height:none;display:flex;flex-direction:column;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px}
+body.game-open #msgs,body.game-open .iceRow,body.game-open #typingInfo{display:none!important}
+#gameBody{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:4px}
 #gamePanel .gamePanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #gamePanel h3{margin:0;font-size:18px}
-.gamePicker{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:10px}
-.gamePick{background:var(--low);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px 10px;text-align:left;font-size:14px}
-.gamePick:hover{border-color:var(--grn);color:var(--grn)}
+.gamePicker{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-top:12px}
+.gamePick{display:flex;flex-direction:column;gap:6px;background:var(--low);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px;text-align:left;font-size:14px}
+.gamePick:disabled{opacity:.55;cursor:default}
+.gamePreview{display:block;height:92px;flex:none;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0F141B}
+.gamePreview svg{width:100%;height:100%;display:block}
+.gamePickName{font-size:15px}
+.gamePickDesc{color:var(--mut);font-size:12.5px;line-height:1.35;flex:1}
+.gamePickTap{color:var(--grn);font-size:12.5px;font-weight:700}
+.gamePick:hover:not(:disabled){border-color:var(--grn)}
+.gamePick:hover:not(:disabled) .gamePickName{color:var(--grn)}
 .gameHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gameActs{display:flex;gap:6px}.gameActs button{padding:6px 10px}
 .gameLog{margin:4px 0 8px}
@@ -419,13 +430,18 @@ body.in-chat #menuBtn{border-radius:8px;border:1px solid var(--line)}
 .quorGap{min-height:4px}.quorGap.wall,.quorJoint.wall{background:#F2C94C;border-radius:2px}
 body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:none!important}
 @media(max-width:640px){
- #gamePanel{max-height:56vh;padding:10px}
+ #gamePanel{padding:10px}
+ .gamePicker{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+ .gamePreview{height:82px}
  .shipBoards{grid-template-columns:1fr 1fr;gap:8px}
- #favBtn,#favListBtn,#callBtn{width:30px;height:30px}
- #appNav button{width:30px;height:30px}
+ #favBtn,#callBtn{width:27px;height:27px}
+ #appNav button{width:27px;height:27px}
+ #appNav button svg{width:16px;height:16px}
+ body.in-chat #menuBtn{width:27px;height:27px}
+ #partnerName{max-width:76px}
  #chatView .head{gap:2px}#appNav{gap:2px}
  .partnerLine .avatar{width:28px;height:28px}
- #partnerName{max-width:52px}
+ #partnerName{max-width:76px}
 }
 </style></head>
 <body>
@@ -510,6 +526,7 @@ body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:n
     <button type="button" data-view="people" aria-label="People" title="People"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.6 2.2 3 4.7"/></svg><span class="srOnly">People</span></button>
     <button type="button" data-view="favorites" aria-label="Favorites" title="Favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 20S3 16.7 3 12.6A3.4 3.4 0 0 1 8.5 10a3.4 3.4 0 0 1 5.5 2.6c0 4.1-5.5 7.4-5.5 7.4Z"/><path d="M16 6h5M16 10h5M16 14h5"/></svg><span class="srOnly">Favorites</span></button>
     <button type="button" data-view="notifications" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16H6c1.2-1.6 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.4 2 6Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg><span class="srOnly">Notifications</span></button>
+    <button type="button" id="gameBtn" aria-label="Games" title="Games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 5A3 3 0 0 0 7.6 18l2-2h4.8l2 2a3 3 0 0 0 4.6-2.4l.9-5A4.7 4.7 0 0 0 17.3 5Z"/></svg><span class="srOnly">Games</span></button>
     <button type="button" data-view="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="srOnly">Settings</span></button>
   </nav>
     <button class="ghost" id="voiceTopBtn" title="Call on/off">🔇 Call: Off</button>
@@ -634,7 +651,6 @@ body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:n
     <div id="emojiPanel"></div>
     <div id="replyBar"><span id="replyText"></span><button id="replyCancel" title="Cancel reply">✕</button></div>
     <div class="iceRow" id="iceRow">
-      <button id="gameBtn" title="Play a game together">🎮 Games</button>
       <button id="iceFun" title="Send a fun question">🎲 Fun question</button>
       <button id="iceTruth" title="Truth">🤔 Truth</button>
       <button id="iceDare" title="Dare">🔥 Dare</button>
@@ -2204,7 +2220,7 @@ if (token) {
 function setAppView(view){
   ['favorites','people','notifications','settings','profile'].forEach(v =>
     document.body.classList.toggle('view-' + v, view === v));
-  document.querySelectorAll('#appNav button').forEach(b =>
+  document.querySelectorAll('#appNav button[data-view]').forEach(b =>
     b.classList.toggle('on', (b.dataset.view || '') === view));
   if (view === 'favorites') openFavs(false);
   if (view === 'people') loadPeople();
@@ -2214,7 +2230,7 @@ function setAppView(view){
   if (panelId) $(panelId).classList.remove('hidden');
 }
 window.setAppView = setAppView;
-document.querySelectorAll('#appNav button').forEach(b =>
+document.querySelectorAll('#appNav button[data-view]').forEach(b =>
   b.onclick = () => setAppView(b.dataset.view || ''));
 $('favListBtn').onclick = () => setAppView(
   document.body.classList.contains('view-favorites') ? '' : 'favorites');
@@ -2484,6 +2500,44 @@ const GAME_LIST=[['ludo','🎲','Ludo'],['draw','✏️','Draw & Guess'],['conne
  ['chess','♟️','Chess'],['monopoly','🏠','Monopoly'],['backgammon','🎯','Backgammon'],
  ['onitama','🥋','Onitama'],['quoridor','🧱','Quoridor']];
 let gameOpen=false, gameSel={}, gameSeenKey='', drawBusy=false;
+const GAME_DESC={ludo:'Roll the dice and race your tokens home first.',
+ draw:'You draw, your partner guesses the word.',
+ connect4:'Drop discs and connect four in a row.',
+ battleship:'Hide your ships, then hunt and hit theirs.',
+ dots:'Draw lines and claim the most boxes.',
+ othello:'Flip discs to your colour to win.',
+ chess:'Full chess — checkmate your partner.',
+ monopoly:'Buy, charge rent, build and bankrupt them.',
+ backgammon:'Dice race around the board, bear off first.',
+ onitama:'Move pawns with cards, capture the master.',
+ quoridor:'Race your pawn across, block with walls.'};
+const GP=(inner)=>'<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="90" fill="#0F141B"/>'+inner+'</svg>';
+const GAME_PREVIEW={
+ ludo:GP('<rect x="8" y="6" width="44" height="34" rx="4" fill="#123528" stroke="#2BD98F"/><rect x="68" y="6" width="44" height="34" rx="4" fill="#3A2F10" stroke="#F2C94C"/><rect x="8" y="50" width="44" height="34" rx="4" fill="#3A2F10" stroke="#F2C94C"/><rect x="68" y="50" width="44" height="34" rx="4" fill="#123528" stroke="#2BD98F"/><polygon points="60,30 80,45 60,60 40,45" fill="#2BD98F"/><circle cx="30" cy="23" r="7" fill="#2BD98F"/><circle cx="90" cy="23" r="7" fill="#F2C94C"/><circle cx="30" cy="67" r="7" fill="#F2C94C"/><circle cx="90" cy="67" r="7" fill="#2BD98F"/>'),
+ draw:GP('<rect x="14" y="10" width="92" height="70" rx="6" fill="#181C23" stroke="#2C3139"/><circle cx="88" cy="26" r="7" fill="#F2C94C"/><path d="M32 68V46L56 28l24 18v22H64V54H48v14Z" fill="none" stroke="#2BD98F" stroke-width="3" stroke-linejoin="round"/><path d="M24 76c10-5 18 3 28-2" fill="none" stroke="#9AD3AF" stroke-width="3" stroke-linecap="round"/>'),
+ connect4:GP(''+[22,45,68,91].map(x=>[20,45,70].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="9" fill="#262A32" stroke="#2C3139"/>').join('')).join('')+'<circle cx="22" cy="70" r="9" fill="#2BD98F"/><circle cx="45" cy="70" r="9" fill="#F2C94C"/><circle cx="45" cy="45" r="9" fill="#2BD98F"/><circle cx="68" cy="70" r="9" fill="#F2C94C"/><circle cx="68" cy="45" r="9" fill="#2BD98F"/><circle cx="91" cy="70" r="9" fill="#F2C94C"/>'),
+ battleship:GP('<rect x="14" y="10" width="92" height="70" rx="6" fill="#0E2233" stroke="#2C3139"/>'+[37,60,83].map(x=>'<path d="M'+x+' 10v70" stroke="#2C3139"/>').join('')+[33,56].map(y=>'<path d="M14 '+y+'h92" stroke="#2C3139"/>').join('')+'<rect x="20" y="40" width="58" height="12" rx="6" fill="#2BD98F"/><path d="M88 18l12 12M100 18L88 30" stroke="#DE3730" stroke-width="4" stroke-linecap="round"/><circle cx="94" cy="66" r="5" fill="#9AD3AF"/>'),
+ dots:GP('<rect x="35" y="20" width="50" height="50" fill="rgba(43,217,143,.22)"/><path d="M35 20h50M35 70h50M35 20v50" stroke="#2BD98F" stroke-width="4" stroke-linecap="round"/><path d="M85 20v50" stroke="#F2C94C" stroke-width="4" stroke-linecap="round"/>'+[35,60,85].map(x=>[20,45,70].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#F5F7FA"/>').join('')).join('')),
+ othello:GP('<rect x="25" y="8" width="70" height="74" rx="6" fill="#123528" stroke="#2BD98F"/>'+[42,60,77].map(x=>'<path d="M'+x+' 8v74" stroke="#1B5337"/>').join('')+[26,45,63].map(y=>'<path d="M25 '+y+'h70" stroke="#1B5337"/>').join('')+'<circle cx="51" cy="36" r="8" fill="#F5F7FA"/><circle cx="69" cy="36" r="8" fill="#0A0A0A"/><circle cx="51" cy="54" r="8" fill="#0A0A0A"/><circle cx="69" cy="54" r="8" fill="#F5F7FA"/>'),
+ chess:GP(''+[0,1,2,3].map(r=>[0,1,2,3].map(c=>'<rect x="'+(28+c*16)+'" y="'+(13+r*16)+'" width="16" height="16" fill="'+((r+c)%2?'#171D27':'#2A313D')+'"/>').join('')).join('')+'<text x="60" y="62" font-size="42" text-anchor="middle" fill="#F5F7FA">♞</text>'),
+ monopoly:GP('<rect x="18" y="10" width="84" height="70" rx="6" fill="#181C23" stroke="#2C3139"/>'+['#DE3730','#F2C94C','#2BD98F','#4EA8DE'].map((c,i)=>'<rect x="'+(22+i*20)+'" y="14" width="17" height="12" fill="'+c+'"/>').join('')+['#4EA8DE','#2BD98F','#F2C94C','#DE3730'].map((c,i)=>'<rect x="'+(22+i*20)+'" y="64" width="17" height="12" fill="'+c+'"/>').join('')+'<text x="60" y="58" font-size="26" text-anchor="middle">🏠</text>'),
+ backgammon:GP('<rect x="12" y="10" width="96" height="70" rx="6" fill="#181C23" stroke="#2C3139"/>'+[0,1,2,3,4,5].map(i=>'<polygon points="'+(18+i*15)+',14 '+(30+i*15)+',14 '+(24+i*15)+',42" fill="'+(i%2?'#F2C94C':'#2BD98F')+'" opacity=".75"/><polygon points="'+(18+i*15)+',76 '+(30+i*15)+',76 '+(24+i*15)+',48" fill="'+(i%2?'#2BD98F':'#F2C94C')+'" opacity=".75"/>').join('')+'<circle cx="24" cy="24" r="6" fill="#F5F7FA"/><circle cx="54" cy="24" r="6" fill="#0A0A0A" stroke="#8A93A3"/><circle cx="84" cy="66" r="6" fill="#F5F7FA"/>'),
+ onitama:GP(''+[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>'<rect x="'+(30+c*12)+'" y="'+(15+r*12)+'" width="11" height="11" rx="2" fill="'+(r===2&&c===2?'#123528':'#262A32')+'" stroke="#2C3139"/>').join('')).join('')+'<circle cx="60" cy="21" r="5" fill="#F2C94C"/><circle cx="36" cy="69" r="5" fill="#2BD98F"/><circle cx="84" cy="69" r="5" fill="#2BD98F"/><text x="60" y="50" font-size="13" text-anchor="middle" fill="#2BD98F">⛩</text>'),
+ quoridor:GP(''+[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>'<rect x="'+(28+c*13)+'" y="'+(12+r*13)+'" width="12" height="12" rx="2" fill="#262A32" stroke="#2C3139"/>').join('')).join('')+'<rect x="40" y="49" width="38" height="5" rx="2" fill="#F2C94C"/><circle cx="60" cy="70" r="6" fill="#2BD98F"/><circle cx="60" cy="18" r="6" fill="#F2C94C"/>')};
+function buildGamePicker(disabled){
+  const grid=gameEl('div','gamePicker');
+  GAME_LIST.forEach(([kind,icon,name])=>{ const b=gameEl('button','gamePick');
+    b.type='button'; b.disabled=!!disabled; b.setAttribute('aria-label','Play '+name);
+    const pv=gameEl('span','gamePreview'); pv.innerHTML=GAME_PREVIEW[kind]||icon;
+    b.appendChild(pv);
+    b.appendChild(gameEl('b','gamePickName',name));
+    b.appendChild(gameEl('span','gamePickDesc',GAME_DESC[kind]||''));
+    b.appendChild(gameEl('span','gamePickTap',disabled?'Connect a stranger first':'Tap to play ›'));
+    b.onclick=()=>{ gameSel={}; gameApi('/api/game/start',{kind}); };
+    grid.appendChild(b); });
+  return grid;
+}
+
 function gameEl(tag,cls,text){ const e=document.createElement(tag); if(cls)e.className=cls;
   if(text!=null)e.textContent=text; return e; }
 async function gameApi(path,body){ if(!currentChat)return;
@@ -2491,7 +2545,11 @@ async function gameApi(path,body){ if(!currentChat)return;
     if(d.chat) renderChat(d.chat); }
   catch(e){ const w=$('gameWarn'); if(w)w.textContent=e.message; } }
 const gameMove=mv=>gameApi('/api/game/move',{move:mv});
-function toggleGames(force){ gameOpen=force!==undefined?force:!gameOpen;
+function toggleGames(force){
+  if(force===undefined&&gameOpen&&/view-/.test(document.body.className)){ setAppView(''); return; }
+  gameOpen=force!==undefined?force:!gameOpen;
+  if(gameOpen) setAppView('');
+  document.body.classList.toggle('game-open',gameOpen);
   $('gamePanel').classList.toggle('hidden',!gameOpen);
   $('gameBtn').classList.toggle('on',gameOpen);
   if(gameOpen&&currentChat) renderGame(currentChat,true); }
@@ -2507,24 +2565,23 @@ function renderGame(chat,force){
   // Auto-open once when partner invites / game starts, so nobody misses it.
   const key=chat.chatId+':'+(g?g.id+':'+g.status+':'+g.rev:'none');
   if(g&&g.status==='invite'&&g.invitedBy!==g.me&&gameSeenKey!==key){
-    gameOpen=true; panel.classList.remove('hidden'); $('gameBtn').classList.add('on'); }
+    gameOpen=true; setAppView(''); document.body.classList.add('game-open'); panel.classList.remove('hidden'); $('gameBtn').classList.add('on'); }
   if(!force&&key===gameSeenKey&&!drawBusy) return;
   if(drawBusy&&g&&g.kind==='draw') return; // don't wipe local drawing mid-stroke
   gameSeenKey=key;
   if(!gameOpen) return;
   body.innerHTML='';
   const warn=gameEl('p','err'); warn.id='gameWarn'; body.appendChild(warn);
-  if(chat.isHost){ body.appendChild(gameEl('p','sub',
-    '🎮 Games open when a stranger connects — invite your partner and play inside this chat.'));
+  if(chat.isHost){ body.appendChild(gameEl('b',null,'Play a game together'));
+    body.appendChild(gameEl('p','sub',
+    '🎮 Games open when a stranger connects — preview them here, then tap one to invite your partner.'));
+    body.appendChild(buildGamePicker(true));
     return; }
   if(!g||['closed','declined'].includes(g.status)){
     if(g) body.appendChild(gameEl('p','sub',g.log));
     body.appendChild(gameEl('b',null,'Play a game together'));
-    const grid=gameEl('div','gamePicker');
-    GAME_LIST.forEach(([kind,icon,name])=>{ const b=gameEl('button','gamePick',icon+' '+name);
-      b.type='button'; b.onclick=()=>{ gameSel={}; gameApi('/api/game/start',{kind}); };
-      grid.appendChild(b); });
-    body.appendChild(grid); return;
+    body.appendChild(gameEl('p','sub','Tap a game to invite your partner — they accept, then you play right here.'));
+    body.appendChild(buildGamePicker(false)); return;
   }
   const head=gameEl('div','gameHead');
   const turnTxt=g.status==='invite'?(g.invitedBy===g.me?'Waiting for partner…':'Partner invited you!')
