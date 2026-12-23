@@ -3,7 +3,11 @@
 <title>BD Stranger — Admin Overview</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#070B12"><link rel="icon" href="/favicon.png">
-<script>/* Default: dark. A saved light choice stays light (persistent). One-time migration: earlier builds saved 'light' automatically on first load, so force dark once, then respect the user's own choice. */try{var _t=localStorage.getItem('bds_theme');if(localStorage.getItem('bds_theme_dark_default')!=='1'){_t='dark';localStorage.setItem('bds_theme','dark');localStorage.setItem('bds_theme_dark_default','1');}document.documentElement.dataset.theme=(_t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}</script>
+<script>/* Default: dark. A saved light choice stays light (persistent). One-time migration: earlier builds saved 'light' automatically on first load, so force dark once, then respect the user's own choice. */try{var _t=localStorage.getItem('bds_theme');if(localStorage.getItem('bds_theme_dark_default')!=='1'){_t='dark';localStorage.setItem('bds_theme','dark');localStorage.setItem('bds_theme_dark_default','1');}document.documentElement.dataset.theme=(_t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}
+/* Signed-in reload: show the admin shell (nav+heading+skeleton) on the
+   very first paint instead of login gate / lone search bar flash. */
+window.ADMIN_PAGE='overview';
+try{if(localStorage.getItem('bds_admin_token')||sessionStorage.getItem('bds_admin_token'))document.documentElement.classList.add('bds-authed');}catch(e){}</script>
 
 <style id="stitch-zip-v4-admin">
 /* stitch-zip-v3 admin: zip admin_dashboard tokens, flat, radius 12, Alata/Instrument */
@@ -51,6 +55,22 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 #adminBody table{min-width:560px}td,th{overflow-wrap:anywhere}td button{margin:2px 2px 2px 0}
 .livepill{overflow-wrap:anywhere;line-height:1.5}
 .chatCard{display:block;width:100%;text-align:left;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 10px;color:var(--txt);cursor:pointer}.chatCard:hover{border-color:var(--grn)}.chatWho{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px}.chatWho .vs{color:var(--grn);font-weight:700}.person{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.dot{width:10px;height:10px;border-radius:50%;background:#6b7280;display:inline-block}.dot.on{background:var(--grn)}.chatMeta{color:var(--mut);font-size:13px;margin-top:6px;line-height:1.6;overflow-wrap:anywhere}.liveBadge{color:var(--on-grn);background:var(--grn);border-radius:9999px;padding:2px 9px;font-size:12px;font-weight:700}.endedBadge{color:var(--mut);border:1px solid var(--line);border-radius:9999px;padding:2px 9px;font-size:12px}.filterRow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.history{display:flex;flex-direction:column;gap:8px;margin-top:14px}.bubble{max-width:78%;background:var(--cont);border:1px solid var(--line);border-radius:14px;padding:10px 14px;overflow-wrap:anywhere;line-height:1.55}.bubble.right{align-self:flex-end;border-color:var(--grn)}.bubble small{display:block;color:var(--mut);margin-top:4px}@media(max-width:640px){.bubble{max-width:92%}.chatWho{font-size:15px}}
+/* Loading skeleton: full shell immediately, no lone search-bar flash,
+   reserved heights so content swap does not jump. */
+html.bds-authed #loginView{display:none!important}html.bds-authed #adminView{display:block!important}
+.skel{border-radius:10px;background:linear-gradient(100deg,var(--cont) 40%,var(--high) 50%,var(--cont) 60%);background-size:200% 100%;animation:skelPulse 1.2s ease-in-out infinite}
+@keyframes skelPulse{0%{background-position:120% 0}100%{background-position:-80% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}.spinner{animation:none}}
+#searchSkeleton{height:45px;margin:0 0 4px}
+#adminSkeleton{min-height:52vh;padding:8px 0 4px}
+.skelHead{height:30px;width:min(340px,70%);margin:14px 0 10px}.skelSub{height:16px;width:min(560px,90%);margin:0 0 22px}
+.skelRow{height:54px;margin:0 0 10px}.skelRow.short{width:72%}
+.skelStats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.skelStats .skel{height:118px;border-radius:12px}
+@media(max-width:1024px){.skelStats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.skelStats{grid-template-columns:repeat(2,1fr);gap:8px}.skelStats .skel{height:104px}}
+.loadNote{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin:4px 0 14px}
+.spinner{width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--line);border-top-color:var(--grn);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:640px){.srcRow{grid-template-columns:1fr auto}.srcTrack{grid-column:1/-1;order:3}.dateCol{flex-basis:48px}.wrap{padding:14px}.panel,.card{padding:16px}h3{font-size:19px;line-height:1.35}}
 </style></head><body><div class="wrap">
 <div id="loginView" class="card"><div class="gateBrand"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M4 6C4 3.79086 5.79086 2 8 2H22C24.2091 2 26 3.79086 26 6V16C26 18.2091 24.2091 20 22 20H12L6 24.5V20H8C5.79086 20 4 18.2091 4 16V6Z" fill="#2BD98F"/><path d="M14 13C14 10.7909 15.7909 9 18 9H28C30.2091 9 32 10.7909 32 13V21C32 23.2091 30.2091 25 28 25H26V29L21 25H18C15.7909 25 14 23.2091 14 21V13Z" fill="#070B12" stroke="#2BD98F" stroke-width="2"/></svg><b>BD Stranger</b><span>Stranger chat Bangladesh</span></div><h1>Admin</h1>
@@ -61,9 +81,10 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 <div id="adminView" class="hidden">
 <div class="topbar"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true"><path d="M4 6C4 3.79086 5.79086 2 8 2H22C24.2091 2 26 3.79086 26 6V16C26 18.2091 24.2091 20 22 20H12L6 24.5V20H8C5.79086 20 4 18.2091 4 16V6Z" fill="#2BD98F"/><path d="M14 13C14 10.7909 15.7909 9 18 9H28C30.2091 9 32 10.7909 32 13V21C32 23.2091 30.2091 25 28 25H26V29L21 25H18C15.7909 25 14 23.2091 14 21V13Z" fill="#070B12" stroke="#2BD98F" stroke-width="2"/></svg>
 <div><h2>BD Stranger <span class="chip">Admin</span></h2><p class="sub" id="adminPageSub">Admin Overview · Live calls, visitors, user demographics, hobbies, moods, and moderation queue.</p><a href="/" class="sub">Back to app</a></div>
-<div class="sp"></div><span class="livepill" id="livePill">🟢 — online</span>
+<div class="sp"></div><span class="livepill" id="livePill">🟢 — online (♂ — · ♀ — · Anyone —) · ⏳ — searching · 📹 — video · 🎙️ — audio</span>
 <button class="ghost themeBtn">☀️ Light mode</button><button class="ghost" id="refreshBtn">↻ Refresh</button><button class="ghost" id="logoutBtn">Log out</button></div>
 
+<script>try{var _subs={overview:'Admin Overview · Live calls, visitors, user demographics, hobbies, moods, and moderation queue.',users:'Live Online Users · Search users, inspect profiles, view chats, ban/unban, reset password, or delete accounts.',chats:'Chat History & Moderation · Click a conversation to inspect full chat history and review flagged reports.',calls:'Call History & Connect Rate · Inspect audio and video call logs, durations, and connection success. Metadata only — never audio or video.',sources:'Traffic Sources · Where visitors and users come from — Google, Facebook and others.',controls:'Admin Settings & Password Reset · Update your admin password and configure moderation & report rules.'};var _sp=document.getElementById('adminPageSub');if(_sp&&_subs[window.ADMIN_PAGE])_sp.textContent=_subs[window.ADMIN_PAGE];}catch(e){}</script>
 <nav class="tabs" id="tabs" aria-label="Admin pages">
 <a class="tab" data-tab="overview" href="/admin.html">🏠 Overview</a>
 <a class="tab" data-tab="users" href="/admin-users.html">👥 Users</a>
@@ -72,16 +93,17 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 <a class="tab" data-tab="sources" href="/admin-traffic.html">🌐 Traffic</a>
 <a class="tab" data-tab="controls" href="/admin-settings.html">⚙️ Settings</a>
 </nav>
-<div class="stats" id="adminStats"></div>
+<script>try{document.querySelectorAll('#tabs .tab').forEach(function(x){x.classList.toggle('on',x.dataset.tab===window.ADMIN_PAGE);});}catch(e){}</script>
+<div class="stats" id="adminStats"><div class="skelStats" id="statsSkeleton" aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div><script>try{var _v=new URLSearchParams(location.search).get('view');if(window.ADMIN_PAGE!=='overview'||_v)document.getElementById('adminStats').style.display='none';}catch(e){}</script>
 
 <div class="card">
 <!-- readonly until focus + non-username name: stops browser credential
      autofill (saved site username, e.g. "rahat") landing in search on reload -->
-<input id="searchBox" type="search" name="admin-search-q" value="" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="🔍 Search users / chats / messages / reports / source…">
+<div class="skel" id="searchSkeleton" aria-hidden="true"></div><script>try{var _t=new URLSearchParams(location.search).get('view')||window.ADMIN_PAGE;if(!['users','chats','messages','reports','live','calls','sources'].includes(_t))document.getElementById('searchSkeleton').style.display='none';}catch(e){}</script>
+<input id="searchBox" type="search" style="display:none" name="admin-search-q" value="" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="🔍 Search users / chats / messages / reports / source…">
 <div id="filterNote"></div>
-<div id="adminBody" style="overflow-x:auto"></div>
+<div id="adminBody" style="overflow-x:auto" aria-busy="true"><div id="adminSkeleton" role="status" aria-label="Loading dashboard"><div class="loadNote"><span class="spinner"></span>Loading dashboard…</div><div class="skel skelHead"></div><div class="skel skelSub"></div><div class="skel skelRow"></div><div class="skel skelRow"></div><div class="skel skelRow"></div><div class="skel skelRow short"></div><div class="skel skelRow"></div><div class="skel skelRow short"></div></div></div>
 </div></div></div>
-<script>window.ADMIN_PAGE='overview';</script>
 <script>
 const $=id=>document.getElementById(id);
 /* localStorage (not sessionStorage) so a reload or a new tab on the
@@ -125,7 +147,7 @@ async function doLogin(){try{const d=await api('/api/admin/login',{password:$('a
 saveToken(d.token);$('adminPassword').value='';$('loginErr').textContent='';enterAdmin();}
 catch(e){$('loginErr').textContent=e.message;}}
 $('loginBtn').onclick=doLogin;$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
-function showGate(msg){clearInterval(liveTimer);dropToken();adminData=null;$('adminView').classList.add('hidden');$('loginView').classList.remove('hidden');if(msg)$('loginErr').textContent=msg;}
+function showGate(msg){clearInterval(liveTimer);dropToken();document.documentElement.classList.remove('bds-authed');adminData=null;$('adminView').classList.add('hidden');$('loginView').classList.remove('hidden');if(msg)$('loginErr').textContent=msg;}
 $('logoutBtn').onclick=async()=>{try{await api('/api/admin/logout',{});}catch(e){}showGate('');};
 $('refreshBtn').onclick=()=>loadAdmin(currentTab);
 /* Search autofill guard: browser may restore/fill a saved username into
@@ -142,7 +164,7 @@ $('searchBox').addEventListener('input',()=>{if(!searchTyped&&document.activeEle
 clearSearchBox();
 window.addEventListener('pageshow',()=>{if(!searchTyped)clearSearchBox();});
 [50,300,1000].forEach(ms=>setTimeout(()=>{if(!searchTyped&&document.activeElement!==$('searchBox')&&$('searchBox').value){clearSearchBox();resetPages();if(adminData)render();}},ms));
-async function enterAdmin(){clearSearchBox();resetPages();$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');
+async function enterAdmin(){document.documentElement.classList.add('bds-authed');clearSearchBox();resetPages();$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');
 const primary={live:'overview',messages:'chats',reports:'chats',analytics:'sources'}[currentTab]||currentTab;
 document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===primary));
 await loadAdmin(currentTab);
@@ -188,7 +210,7 @@ catch(e){
 /* Only a real auth failure returns to the gate. A network hiccup or a
    sleeping free server must not log the admin out mid-work. */
 if(e.status===401||e.status===403){showGate('Session expired — please log in again.');return;}
-if(!adminData){$('loginErr').textContent='Could not reach the server — wait a few seconds and try again.';return;}
+if(!adminData){$('adminBody').removeAttribute('aria-busy');$('adminBody').innerHTML='<p class="err">⚠️ Could not reach the server — wait a few seconds and try again. <button class="ghost" onclick="loadAdmin(currentTab)">↻ Retry</button></p>';return;}
 $('filterNote').innerHTML='<p class="err">⚠️ Refresh failed ('+esc(e.message)+') — showing the last loaded data. <button class="ghost" onclick="loadAdmin(currentTab)">↻ Retry</button></p>';
 if(tab==='live'||tab==='overview'||tab==='calls')liveTimer=setInterval(()=>{if(currentTab===tab)loadAdmin(tab);},tab==='overview'?15000:5000);
 return;}
@@ -313,6 +335,7 @@ function render(){if(!adminData)return;const tab=currentTab,q=($('searchBox').va
 const match=x=>!q||JSON.stringify(x).toLowerCase().includes(q);
 const s=adminData.stats,a=adminData.analytics,L=adminData.live;
 $('searchBox').style.display=['users','chats','messages','reports','live','calls','sources'].includes(tab)?'':'none';
+const _ss=$('searchSkeleton');if(_ss)_ss.style.display='none';$('adminBody').removeAttribute('aria-busy');
 $('livePill').textContent='🟢 '+genderOf().onlineTotal+' online (♂ '+genderOf().onlineMale+' · ♀ '+genderOf().onlineFemale+' · Anyone '+genderOf().onlineAnyone+') · ⏳ '+s.waiting+' searching · 📹 '+(((adminData.calls||{}).live||{}).videoPeople||0)+' video · 🎙️ '+(((adminData.calls||{}).live||{}).audioPeople||0)+' audio';
 const cards=[['👥','Total users',s.users,'users','','Tap to see user list'],
 ['🟢','Online now',genderOf().onlineTotal,'users','online','Tap to see who is online'],
