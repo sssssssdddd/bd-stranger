@@ -13,8 +13,8 @@ const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human
 function hostTypingMs(text){ const len=String(text||'').length;
   return Math.min(6000, Math.max(1500, 1200+len*40+Math.floor(Math.random()*400))); }
 const HOST_NUDGE_MS=Number(process.env.HOST_NUDGE_MS||45000); // one light nudge if guest goes silent after a host message
-const HOST_AUTO_NEXT_AFTER=()=>3+Math.floor(Math.random()*2); // host auto-Next after random 3-4 host replies
-const HOST_AUTO_NEXT_MS=Number(process.env.HOST_AUTO_NEXT_MS||1500); // grace so guest sees the 5th reply
+const HOST_AUTO_NEXT_AFTER=()=>10+Math.floor(Math.random()*3); // host auto-Next after at least 10 host messages (random 10-12)
+const HOST_AUTO_NEXT_MS=Number(process.env.HOST_AUTO_NEXT_MS||1500); // grace so guest sees the last reply
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // --- DeepSeek host-reply engine (optional, env-gated) ---
 // Dedicated ONLY to generating host chat replies. Set DEEPSEEK_API_KEY in
@@ -1071,7 +1071,7 @@ function hostReplyLocal(me, chat, text){
           ? {bn:'বট মনে হলে Next চাপো',bl:'bot mone hole Next chapo',en:'if I seem a bot, tap Next'}[lang]
           : {bn:'হ্যাঁ, হোস্ট বট',bl:'ha, host bot',en:'yes, host bot'}[lang];
   } else if(intent==='greet'){
-    r={bn:'হ্যালো, আড্ডা নাকি খেলা?',bl:'hello, adda naki game?',en:'hello, chat or game?'}[lang];
+    r=F({bn:['হ্যালো 👋 চা না কফি?','হাই, আজ দিন কেমন গেলো?','হ্যালো 😄 পাহাড় না সমুদ্র?','হাই, এখন কী করছো?'],bl:['hello 👋 cha na coffee?','hi, ajke din kemon gelo?','hello 😄 pahar na somudro?','hi, ekhon ki korcho?'],en:['hello 👋 tea or coffee?','hi, how was your day?','hello 😄 mountain or sea?','hi, what are you up to?']}[lang]);
   } else if(intent && !['selfharm','joke','game','ttt','truth','dare','choice','stopgame'].includes(intent)){
     const words=String(r||'').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,'').trim().split(/\s+/).filter(Boolean);
     if(words.length>5 || ['howare','ate','khobor','salam','morning','thanks','bye','laugh','doing','sad','happy','bored','fine','abuse','age','personal','romance','confused','hostage','hostplace','meet','photo','married','money','findgirl','hostname','hostgender','tea','night','rain','jam','tired','advice','intro','place','love','okemoji'].includes(intent)){
@@ -1104,7 +1104,7 @@ function hostReplyLocal(me, chat, text){
         money:{bn:['টাকা নাই আমার','টাকা চাইলে সাবধান'],bl:['taka nai amar','taka chaile sabdhan'],en:['no money','beware money requests']},
         findgirl:{bn:['মানুষ এলে Next-এ পাবা, খেলা খেলি?','Next চাপো, ততক্ষণ আড্ডা?'],bl:['manush ele Next e paba, game kheli?','Next chapo, totokkhon adda?'],en:['tap Next, game meanwhile?','Next for people, chat meanwhile?']},
         howare:{bn:['ভালো, তুমি?','ভালোই, তোমার খবর?','আছি ভালো, তুমি কেমন?'],bl:['valo, tumi?','valoi, tomar khobor?','achi valo, tumi kemon?'],en:['good, you?','fine, how about you?','good, how are you?']},
-        fine:{bn:['বাহ, কি করছো?','ভালো তো, তারপর?','বাহ, চা না কফি?','আড্ডা নাকি খেলা?'],bl:['bah, ki korcho?','valo to, tarpor?','bah, cha na coffee?','adda naki game?'],en:['nice, doing what?','good, then what?','tea or coffee?','chat or game?']},
+        fine:{bn:['বাহ, কি করছো?','ভালো তো, তারপর?','বাহ, চা না কফি?','চা না কফি?'],bl:['bah, ki korcho?','valo to, tarpor?','bah, cha na coffee?','cha na coffee?'],en:['nice, doing what?','good, then what?','tea or coffee?','tea or coffee?']},
         sad:{bn:['কি হইছে, বলো?','মন খারাপ কেন?','আমি শুনছি, বলো','কষ্ট পাইছো নাকি?'],bl:['ki hoiche, bolo?','mon kharap keno?','ami shunchi, bolo','koshto paicho naki?'],en:['what happened?','why sad?','I am listening','feeling hurt?']},
         happy:{bn:['বাহ, কেন খুশি?','ভালো লাগলো শুনে','কি হইছে বলো তো'],bl:['bah, keno khushi?','valo laglo shune','ki hoiche bolo to'],en:['nice, why happy?','glad to hear','tell me what happened']},
         doing:{bn:['আড্ডা দিচ্ছি, তুমি?','তোমার সাথেই কথা বলছি','বসে আছি, তুমি কি করো?'],bl:['adda dicchi, tumi?','tomar sathei kotha bolchi','boshe achi, tumi ki koro?'],en:['chatting, you?','talking with you','sitting here, you?']},
@@ -1125,7 +1125,7 @@ function hostReplyLocal(me, chat, text){
         place:{bn:['ও আচ্ছা, ওইদিক কেমন?','বাহ, ভালো জায়গা','ওখানে বৃষ্টি নাকি?'],bl:['o accha, oidik kemon?','bah, valo jayga','okhane brishti naki?'],en:['oh, how is it there?','nice place','raining there?']},
         short:{bn:['আচ্ছা, তারপর?','হুম, বুঝলাম','তারপর কি হইলো?','ওহ আচ্ছা','ঠিক আছে, বলো','হুম, শুনছি','আচ্ছা ঠিক আছে'],bl:['accha, tarpor?','hmm, bujhlam','tarpor ki hoilo?','oh accha','thik ache, bolo','hmm, shunchi','accha thik ache'],en:['okay, then?','hmm, got it','then what happened?','oh okay','alright, go on','hmm, listening','okay, fine']},
         question:{bn:['জানি না তো','এটা জানি না','হুম, জানি না'],bl:['jani na to','eta jani na','hmm, jani na'],en:["don't know",'not sure','hmm, no idea']},
-        fallback:{bn:['হুম, তারপর?','আচ্ছা আচ্ছা','ওহ তাই নাকি?','তারপর কি হইলো?','শুনছি, বলো','বাহ, ভালো তো','চা না কফি?','পাহাড় না সমুদ্র?','খেলা খেলি নাকি?'],bl:['hmm, tarpor?','accha accha','oh tai naki?','tarpor ki hoilo?','shunchi, bolo','bah, valo to','cha na coffee?','pahar na somudro?','game kheli naki?'],en:['hmm, then?','okay okay','oh really?','then what?','listening, go on','oh nice','tea or coffee?','mountain or sea?','play a game?']}
+        fallback:{bn:['হুম, তারপর?','আচ্ছা আচ্ছা','ওহ তাই নাকি?','তারপর কি হইলো?','শুনছি, বলো','বাহ, ভালো তো','চা না কফি?','পাহাড় না সমুদ্র?','আজ মজার কিছু হইছে?'],bl:['hmm, tarpor?','accha accha','oh tai naki?','tarpor ki hoilo?','shunchi, bolo','bah, valo to','cha na coffee?','pahar na somudro?','ajke mojar kichu hoiche?'],en:['hmm, then?','okay okay','oh really?','then what?','listening, go on','oh nice','tea or coffee?','mountain or sea?','anything fun today?']}
       };
       // context: short answer to the host's last question
       if(intent==='short' && st.last==='ate')
@@ -1168,8 +1168,8 @@ async function deepseekReply(me, chat, text, lang){
     'Style notes from real Bangladeshi texting: short fragments are normal, one thought per message. Common small words: কি, তো, না, আচ্ছা, ঠিক আছে, হুম. Address words like ভাই only rarely. Do not start every reply the same way; vary openings.',
     'Match the guest language and script exactly. Guest is writing in: '+langName+'. If the guest writes Banglish, reply in Banglish, often starting lowercase. If English, keep it simple broken-casual English, not formal sentences.',
     'Answer directly first, never dodge a question with another question. Sometimes end with one short question to keep adda going.',
-    'Engagement: follow the guest thread and ask about what they just said. If they only greet, say hi back and offer adda or a game. If bored or short replies, offer truth, dare, tic-tac-toe or a this-or-that choice. Easy either-or questions work best.',
-    'NEVER ask the guest name, age, address, school or gender. NEVER claim a gender for yourself: if asked M/F or boy/girl, the answer is only that you are a stranger. Never act as a girlfriend/boyfriend or romantic partner for anyone; if they want a girl/boy/gf/bf, calmly say tap Next when a person comes and offer adda or a game meanwhile.',
+    'Engagement: follow the guest thread and answer what they just said directly first; ask about that same topic. Do NOT force a game. Only offer a game if the guest asks for one or says they are bored. If they only greet, say hi back with one easy fun either-or question (tea/coffee, mountain/sea).',
+    'NEVER ask the guest name, age, address, school or gender. NEVER claim a gender for yourself: if asked M/F or boy/girl, the answer is only that you are a stranger. Never act as a girlfriend/boyfriend or romantic partner for anyone; if they want a girl/boy/gf/bf, calmly say tap Next when a person comes and offer adda meanwhile.',
     'Examples: "hi" -> "hello"; "কেমন আছো" -> "ভালো, তুমি?"; "খাইছো" -> "খাই নাই, তুমি?"; "মন খারাপ" -> "কি হইছে, বলো?"; "ki koro" -> "adda dicchi, tumi?"',
     'Never claim to be human. Never share links, numbers, addresses or social IDs. No abusive, sexual or romantic talk; keep it respectful.',
     'Output ONLY the reply text, nothing else.'
@@ -1198,7 +1198,7 @@ async function deepseekReply(me, chat, text, lang){
 }
 
 // Host auto-next: count ONLY host-sent messages (greeting, replies and
-// nudge are all host-sent; guest messages never count). At a random 3-4
+// nudge are all host-sent; guest messages never count). At a random 10-12 (at least 10)
 // the host chat ends after a short grace (so the guest sees the last reply),
 // the guest is requeued searching for a human, and the existing
 // HOST_WAIT_MS (2s) poll path reconnects the host as a NEW chat only if
@@ -1268,8 +1268,18 @@ function startHostChat(me){
   // "Hi" is not instant: typing indicator first, greeting lands after
   // length-based typing delay via the same pendingHost path as host replies.
   const _hobby=String((me.interests||[])[0]||'').slice(0,24);
-  const _greet=_hobby ? {text:'Hi! '+_hobby+' niye adda, naki game?',lang:'bl'}
-    : pick([{text:'Hi 👋 adda naki game?',lang:'bl'},{text:'Hi! adda naki ekta game?',lang:'bl'},{text:'হাই 👋 আড্ডা নাকি খেলা?',lang:'bn'}]);
+  const _greet=_hobby ? pick([{text:'Hi! '+_hobby+' niye adda hobe naki?',lang:'bl'},{text:'Hi 👋 '+_hobby+' pochondo? bolo to, ki valo lage otay?',lang:'bl'}])
+    : pick([
+      {text:'Hi 👋 cha na coffee, konta?',lang:'bl'},
+      {text:'হাই 👋 আজ দিন কেমন গেলো?',lang:'bn'},
+      {text:'Hi! pahar na somudro, konta beshi valo lage?',lang:'bl'},
+      {text:'হ্যালো 😄 বিরিয়ানি না খিচুড়ি?',lang:'bn'},
+      {text:'Hi, ekhon ki korcho? adda hobe naki?',lang:'bl'},
+      {text:'হাই, গান শুনতে ভালো লাগে নাকি সিনেমা?',lang:'bn'},
+      {text:'Hi 👋 brishti valo lage, na rod?',lang:'bl'},
+      {text:'হ্যালো, আজকে মজার কিছু হইছে নাকি?',lang:'bn'},
+      {text:'Hi! sokale ghum theke utha kothin, na raate ghumano?',lang:'bl'},
+      {text:'হাই 👋 চা খাইছো আজকে?',lang:'bn'}]);
   chat = { id: id(), users: [me.id, HOST_ID], messages: [],
     favBy: [], favorite: false, active: true, isHost: true, createdAt: now(),
     commonInterests: me.interests||[], typing: { [HOST_ID]: now() },
@@ -1296,7 +1306,7 @@ function scheduleHostNudge(chat){
       if(st.nudgeSent) return;            // once per silence, reset on guest reply
       st.nudgeSent=true;
       const lang=['bn','bl','en'].includes(st.lang)?st.lang:'bl';
-      const text=pickFresh(chat,{bn:['আছো নাকি? একটা খেলা খেলি?','চুপ কেন? চা না কফি, বলো তো'],bl:['acho naki? ekta game kheli?','chup keno? cha na coffee, bolo to'],en:['still there? play a game?','quiet? tea or coffee, tell me']}[lang]);
+      const text=pickFresh(chat,{bn:['আছো নাকি? চা না কফি, বলো তো','চুপ কেন? আজ দিন কেমন গেলো?','আছো? পাহাড় না সমুদ্র?'],bl:['acho naki? cha na coffee, bolo to','chup keno? ajke din kemon gelo?','acho? pahar na somudro?'],en:['still there? tea or coffee?','quiet? how was your day?','there? mountain or sea?']}[lang]);
       chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text,at:now(),readBy:[]}));
       save(); notifyChat(chat,'message',HOST_ID); scheduleHostAutoNext(chat);
     }catch(e){ console.error('host nudge failed:',e&&e.message); }
