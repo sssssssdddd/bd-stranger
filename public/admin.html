@@ -244,6 +244,20 @@ function liveCallCards(){
     '<div class="names" id="liveAudioNames">'+names(L.audioNames)+'</div></div></div>'+
     '<p class="note">Live counts update automatically. Admin sees who is on a call and for how long — never the audio or video itself (calls are peer-to-peer).</p>';
 }
+
+function callsSummaryPanel(){
+  const C=adminData.calls||{active:[],recent:[],total:0,accepted:0,ended:0};
+  const fmt=t=>t?new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+  const dur=s=>Math.floor((s||0)/60)+':'+String((s||0)%60).padStart(2,'0');
+  const dhakaDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+  const today=dhakaDay(Date.now());
+  const todayEvents=(C.recent||[]).filter(e=>e.at&&dhakaDay(e.at)===today).length;
+  const latest=(C.recent||[]).slice(0,5);
+  return '<div class="panel"><h3><button class="ghost ok" onclick="gotoView(\'calls\',\'\')">📞 Recent call events →</button></h3>'+
+    '<p>Today <b>'+todayEvents+'</b> call events · Total started <b>'+(C.total||0)+'</b> · Accepted <b>'+(C.accepted||0)+'</b> · Ended <b>'+(C.ended||0)+'</b> · Live now <b>'+((C.active||[]).length)+'</b></p>'+
+    (latest.length?latest.map(e=>'<div class="msg">'+(e.kind==='video'?'📹':'🎙️')+' <b>'+esc(e.caller)+'</b> → <b>'+esc(e.callee)+'</b> · '+esc(e.event)+(e.durationSec?' · '+dur(e.durationSec):'')+' <small>'+fmt(e.at)+'</small></div>').join(''):'<p class="sub">No call events yet.</p>')+
+    '<p><button class="ghost ok" onclick="gotoView(\'calls\',\'\')">View all in Calls page →</button></p></div>';
+}
 function callsPanel(){
   const C=adminData.calls||{active:[],recent:[],total:0,accepted:0,ended:0};
   const fmt=t=>t?new Date(t).toLocaleString('en-GB'):'—';
@@ -325,13 +339,13 @@ stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls'
 '<div class="panel"><h3>👀 Visits — last 14 days</h3>'+bars((a.visitGrowth||[]).map(r=>({label:r.date.slice(5),v:r.visits})),'label','v')+'</div>'+
 '<div class="panel"><h3>⚡ Today at a glance</h3><table>'+
 [['New users',a.newToday],['Returning users',a.returningToday],['Active users',a.activeToday],['Visits',a.visitsToday],['Chats started',a.chatsToday],['Messages',a.messagesToday],['Open reports',a.reportsOpen]].map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td></tr>').join('')+'</table></div>'+
-callsPanel()+'<div class="panel"><h3>✉️ Latest messages</h3>'+L.recentMessages.slice(0,8).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleTimeString('en-GB')+'</small></div>').join('')+'</div></div>';}
+callsSummaryPanel()+'<div class="panel"><h3><button class="ghost ok" onclick="gotoView(\'messages\',\'\')">✉️ Latest messages →</button></h3>'+L.recentMessages.slice(0,5).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleTimeString('en-GB')+'</small></div>').join('')+'<p><button class="ghost ok" onclick="gotoView(\'messages\',\'\')">View all in Messages page →</button></p></div></div>';}
 else if(tab==='live'){html='<div class="subTabs"><button class="tab" data-tab="overview">Overview</button><button class="tab on" data-tab="live">🔴 Live monitor</button></div>';
 const onlinePg=paged('liveOnline',L.onlineUsers.filter(match)),activeChatsPg=paged('liveChats',L.activeChats.filter(match)),liveMsgPg=paged('liveMessages',L.recentMessages.filter(match));
 html+=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is saying what to whom, live.</p><h3>🟢 Online now ('+L.onlineUsers.length+')</h3>'+
 (L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+onlinePg.rows.map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.isGuest?' <span class="srcbadge">guest</span>':' <span class="srcbadge">account</span>')+(u.banned?' ⛔':'')+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>'+onlinePg.controls:'<p class="sub">Nobody online.</p>')+
 '<h3>💬 Active chats ('+L.activeChats.length+')</h3>'+(L.activeChats.length?'<table><tr><th>Chatting</th><th>Msgs</th><th>Last message</th><th></th></tr>'+activeChatsPg.rows.map(c=>'<tr><td>'+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+'</td><td>'+c.messageCount+'</td><td>'+esc(c.lastMessage)+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>'+activeChatsPg.controls:'<p class="sub">No active chats.</p>')+
-callsPanel()+'<h3>✉️ Recent messages</h3>'+liveMsgPg.rows.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+liveMsgPg.controls;}
+callsSummaryPanel()+'<h3>✉️ Recent messages</h3>'+liveMsgPg.rows.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+liveMsgPg.controls;}
 else if(tab==='calls'){
 const C=adminData.calls||{active:[],recent:[]};const callLogPg=paged('callLog',(C.recent||[]).filter(match));
 html='<h3 id="listTitle">Calls</h3><p class="sub">Auto-refresh every 5 seconds. Counts and names only — call audio/video never reaches the server.</p>'+
