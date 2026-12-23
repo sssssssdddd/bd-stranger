@@ -119,6 +119,9 @@ function mergeStates(remote) {
     const notifById = new Map(); for (const n of [...(mine.notifications||[]), ...(u.notifications||[])]) notifById.set(n.id, n);
     merged.notifications = [...notifById.values()].sort((a,b)=>(a.at||0)-(b.at||0)).slice(-50);
     merged.lastSeen = Math.max(mine.lastSeen || 0, u.lastSeen || 0);
+    const avoid = [mine, u].filter(x => x.nextAvoidId && (x.nextAvoidUntil || 0) > now())
+      .sort((a, b) => (b.nextAvoidUntil || 0) - (a.nextAvoidUntil || 0))[0];
+    if (avoid) { merged.nextAvoidId = avoid.nextAvoidId; merged.nextAvoidUntil = avoid.nextAvoidUntil; }
     // Guest->account upgrade must never revert via a stale guest copy.
     const acct = (!mine.isGuest && mine.pw) ? mine : ((!u.isGuest && u.pw) ? u : null);
     if (acct) { merged.isGuest=false; merged.username=acct.username; merged.salt=acct.salt; merged.pw=acct.pw; merged.upgradedAt=acct.upgradedAt||merged.upgradedAt||null; merged.contact=acct.contact||merged.contact||''; }
@@ -138,6 +141,7 @@ function mergeStates(remote) {
     if (merged.users && merged.users.every(x => merged.favBy.includes(x))) merged.favorite = true;
     merged.leftBy = [...new Set([...(mine.leftBy || []), ...(c.leftBy || [])])];
     merged.rev = Math.max(mine.rev || 0, c.rev || 0);
+    merged.game = ((mine.game&&mine.game.rev)||0) >= ((c.game&&c.game.rev)||0) ? (mine.game||c.game||null) : c.game;
     db.chats[cid] = merged;
   }
   db.callEvents = db.callEvents || [];
@@ -369,10 +373,18 @@ function genderBreakdown() {
 // shows nothing (no fake/rounded-up number, exact low count not exposed).
 const ACTIVE_DISPLAY_THRESHOLD = 1000;
 function displayActiveCount() { const n = onlineCount(); return n > ACTIVE_DISPLAY_THRESHOLD ? n : null; }
+function nextAvoided(a, b) {
+  // After a Next, the same pair must not instantly re-match while both
+  // are searching again (the leaver is waiting-in-host-chat and the
+  // partner is requeued waiting, so tryMatch would pair them at once).
+  return !!a && !!b && ((a.nextAvoidId === b.id && (a.nextAvoidUntil || 0) > now()) ||
+    (b.nextAvoidId === a.id && (b.nextAvoidUntil || 0) > now()));
+}
 function chatOf(userId) {
-  // Per-user leave: Next marks leftBy for the leaver only, so a favorite
-  // chat stays saved (and open for the other party) without pulling the
-  // leaver back in via queue/poll. /api/open clears leftBy to return.
+  // Per-user leave marks leftBy so a favorite chat stays saved in the
+  // list without pulling a leaver back in via queue/poll. /api/open
+  // clears leftBy to return. Next ends the chat for BOTH sides (see
+  // /api/next): the partner is requeued searching, not left behind.
   const cached = db.chats[chatIndex.get(userId)];
   if (cached && cached.active && cached.users.includes(userId) && !(cached.leftBy||[]).includes(userId)) return cached;
   const found = Object.values(db.chats).find(c => c.active && c.users.includes(userId) && !(c.leftBy||[]).includes(userId)) || null;
@@ -510,7 +522,7 @@ function tryMatch(me, allowMismatch = false) {
   const waiting = Object.values(db.users).filter(u =>
     u.id !== me.id && !u.banned && !u.isHost && !isAdminAccount(u) && u.waiting && now() - u.lastSeen < 20000 &&
     (compatible(me, u) || (allowMismatch && now() - (u.waitingSince || 0) >= HOST_WAIT_MS)) &&
-    !bannedPair(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
+    !bannedPair(me, u) && !nextAvoided(me, u) && (!chatOf(u.id) || chatOf(u.id).isHost));
   if (!waiting.length) return null;
   waiting.sort((x, y) => {
     const score = u => u.interests.filter(i => me.interests.includes(i)).length;
@@ -536,7 +548,7 @@ function chatView(chat, me, sinceRev) {
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: chat.isHost ? !!chat.pendingHost
       : !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
-    rev: chat.rev || 0, delta: sinceRev != null, call: chat.isHost ? null : callView(chat, me),
+    rev: chat.rev || 0, delta: sinceRev != null, call: chat.isHost ? null : callView(chat, me), game: gameView(chat, me),
     partnerIsGuest: !chat.isHost && !!other.isGuest,
     voiceCall: { me: !!me.voiceCall, partner: !chat.isHost && !!other.voiceCall, meReady: callReady(me), partnerReady: !chat.isHost && callReady(other), enabled: !chat.isHost && !!me.voiceCall && !!other.voiceCall && callReady(me) && callReady(other) },
     videoCall: { me: !!me.videoCall, partner: !chat.isHost && !!other.videoCall, meReady: callReady(me), partnerReady: !chat.isHost && callReady(other), enabled: !chat.isHost && !!me.videoCall && !!other.videoCall && callReady(me) && callReady(other) },
@@ -545,6 +557,517 @@ function chatView(chat, me, sinceRev) {
       reactions: REACTIONS.map(e => { const who=(m.reactions&&m.reactions[e])||[]; return who.length?{emoji:e,count:who.length,mine:who.includes(me.id)}:null; }).filter(Boolean) })) };
 }
 
+
+
+// ---------- chatbox games (two-guest, server-authoritative) ----------
+// Boss-selected 23 Dec 2026: Ludo, Draw & Guess, Connect Four,
+// Battleship, Dots & Boxes, Othello, Chess, Monopoly, Backgammon,
+// Onitama, Quoridor. State lives on the chat; both guests sync through
+// the normal /api/poll (chatView.game) + Apinator hint. Secrets
+// (Battleship ships, Draw prompt) are hidden per-player in gameView.
+const GAME_KINDS = ['ludo','draw','connect4','battleship','dots','othello','chess','monopoly','backgammon','onitama','quoridor'];
+const GAME_NAMES = { ludo:'Ludo', draw:'Draw & Guess', connect4:'Connect Four', battleship:'Battleship',
+  dots:'Dots & Boxes', othello:'Othello', chess:'Chess', monopoly:'Monopoly',
+  backgammon:'Backgammon', onitama:'Onitama', quoridor:'Quoridor' };
+const gErr = m => { const e = new Error(m); e.gameError = true; return e; };
+const gClone = o => JSON.parse(JSON.stringify(o));
+const gRand = n => Math.floor(Math.random() * n);
+const gDie = () => 1 + gRand(6);
+const gShuffle = a => { for (let i=a.length-1;i>0;i--){ const j=gRand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+function gameInit(kind, first) {
+  const s = { phase:'play' };
+  if (kind==='ludo') { s.tokens=[[-1,-1],[-1,-1]]; s.dice=0; s.phase='roll'; s.captures=[0,0]; }
+  if (kind==='draw') { s.drawer=first; s.scores=[0,0]; s.round=1; s.strokes=[]; s.guesses=[];
+    s.prompt=drawPrompt([]); s.used=[s.prompt]; }
+  if (kind==='connect4') s.board=Array(42).fill(-1);
+  if (kind==='battleship') { s.phase='place'; s.ships=[[],[]]; s.ready=[false,false]; s.shots=[[],[]]; }
+  if (kind==='dots') { s.h=Array(20).fill(-1); s.v=Array(20).fill(-1); s.boxes=Array(16).fill(-1); s.scores=[0,0]; }
+  if (kind==='othello') { s.board=Array(64).fill(-1); s.board[27]=1; s.board[28]=0; s.board[35]=0; s.board[36]=1; }
+  if (kind==='chess') { s.board=chessStart(first); s.castle=[[true,true],[true,true]]; s.ep=-1; s.half=0; s.last=null; }
+  if (kind==='monopoly') { s.pos=[0,0]; s.money=[1500,1500]; s.owner=Array(20).fill(-1);
+    s.houses=Array(20).fill(0); s.jail=[0,0]; s.phase='roll'; s.dice=[0,0]; s.doubles=0; s.pendingBuy=-1; }
+  if (kind==='backgammon') { s.points=backStart(); s.bar=[0,0]; s.off=[0,0]; s.dice=[]; s.phase='roll'; }
+  if (kind==='onitama') { const deck=gShuffle(Object.keys(ONITAMA_CARDS));
+    s.hands=[[deck[0],deck[1]],[deck[2],deck[3]]]; s.next=deck[4];
+    s.pawns=[[{x:0,y:4,m:0},{x:1,y:4,m:0},{x:2,y:4,m:1},{x:3,y:4,m:0},{x:4,y:4,m:0}],
+             [{x:0,y:0,m:0},{x:1,y:0,m:0},{x:2,y:0,m:1},{x:3,y:0,m:0},{x:4,y:0,m:0}]]; }
+  if (kind==='quoridor') { s.pawns=[{x:4,y:8},{x:4,y:0}]; s.walls=[]; s.wallsLeft=[10,10]; }
+  return s;
+}
+const DRAW_PROMPTS = ['house','cha cup','rickshaw','boat','fish','mango','umbrella','bicycle','cat','elephant',
+  'bridge','sun','moon','tree','kite','train','bus','phone','book','flower','banana','egg','hat','key','star'];
+function drawPrompt(used){ const left=DRAW_PROMPTS.filter(p=>!used.includes(p));
+  return left.length ? left[gRand(left.length)] : DRAW_PROMPTS[gRand(DRAW_PROMPTS.length)]; }
+
+function newGame(chat, kind, inviterIdx) {
+  return { id:id(), kind, name:GAME_NAMES[kind], status:'invite', players:chat.users.slice(),
+    invitedBy:inviterIdx, first:inviterIdx, turn:inviterIdx, winner:null, rev:1,
+    state:gameInit(kind, inviterIdx), log:GAME_NAMES[kind]+' invitation sent', createdAt:now(), updatedAt:now() };
+}
+function gameTouch(chat, log) {
+  const g=chat.game; g.rev=(g.rev||0)+1; g.updatedAt=now(); if(log) g.log=log;
+  bumpRev(chat); save(); notifyChat(chat,'game');
+}
+function gameFinish(chat, winner, log) {
+  const g=chat.game; g.status='finished'; g.winner=winner;
+  gameTouch(chat, log || (winner==null ? 'Draw!' : 'Player '+(winner+1)+' wins!'));
+}
+
+// ----- Ludo (mini: 2 tokens, 32 loop + home column) -----
+const LUDO_LOOP=32, LUDO_HOME=36; // progress: -1 base, 0..31 loop, 32..35 home, 36 finished
+function ludoAbs(p, prog){ return prog>=0 && prog<LUDO_LOOP ? (p*16+prog)%LUDO_LOOP : -1; }
+function ludoMovable(g,p){ const s=g.state; if(s.phase!=='move') return [];
+  return s.tokens[p].map((t,i)=>({token:i,from:t,to:t===-1?0:t+s.dice}))
+    .filter(m=> (m.from===-1 ? s.dice===6 : m.to<=LUDO_HOME)); }
+function ludoMove(chat,p,mv){
+  const g=chat.game,s=g.state;
+  if(mv.action==='roll'){ if(s.phase!=='roll') throw gErr('Roll first.');
+    s.dice=gDie(); s.phase='move';
+    if(!ludoMovable(g,p).length){ s.phase='roll'; g.turn=1-p;
+      return gameTouch(chat,'Rolled '+s.dice+' — no move, turn passes.'); }
+    return gameTouch(chat,'Rolled '+s.dice+'. Tap a token.'); }
+  if(mv.action!=='token') throw gErr('Roll the dice.');
+  const m=ludoMovable(g,p).find(x=>x.token===mv.token);
+  if(!m) throw gErr('That token cannot move.');
+  s.tokens[p][m.token]=m.to; let extra=s.dice===6, note='Moved token '+(m.token+1)+'.';
+  const abs=ludoAbs(p,m.to);
+  if(abs>=0 && abs%16!==0){ const o=1-p;
+    s.tokens[o].forEach((t,i)=>{ if(ludoAbs(o,t)===abs){ s.tokens[o][i]=-1; s.captures[p]++; extra=true; note='Capture! Token sent home.'; } }); }
+  if(m.to===LUDO_HOME){ extra=true; note='Token HOME!'; }
+  if(s.tokens[p].every(t=>t===LUDO_HOME)) return gameFinish(chat,p,'Both tokens home — Ludo won!');
+  s.phase='roll'; if(!extra) g.turn=1-p;
+  gameTouch(chat, note+(extra?' Roll again.':''));
+}
+
+// ----- Draw & Guess -----
+function drawMove(chat,p,mv){
+  const g=chat.game,s=g.state, drawer=s.drawer;
+  if(mv.action==='stroke'){ if(p!==drawer) throw gErr('Only the drawer can draw.');
+    const pts=(Array.isArray(mv.points)?mv.points:[]).slice(0,400)
+      .map(q=>[Math.max(0,Math.min(1,+q[0]||0)),Math.max(0,Math.min(1,+q[1]||0))]);
+    if(pts.length<2) throw gErr('Draw something first.');
+    if(s.strokes.length>300) throw gErr('Canvas full — clear or guess.');
+    s.strokes.push(pts); return gameTouch(chat,'Drawing…'); }
+  if(mv.action==='clear'){ if(p!==drawer) throw gErr('Only the drawer can clear.');
+    s.strokes=[]; return gameTouch(chat,'Canvas cleared.'); }
+  if(mv.action==='skip'){ if(p!==drawer) throw gErr('Only the drawer can skip.');
+    s.prompt=drawPrompt(s.used); s.used.push(s.prompt); s.strokes=[];
+    return gameTouch(chat,'New word for the drawer.'); }
+  if(mv.action==='guess'){ if(p===drawer) throw gErr('You are drawing — partner guesses.');
+    const guess=String(mv.text||'').trim().toLowerCase().slice(0,40);
+    if(!guess) throw gErr('Type a guess.');
+    if(guess===s.prompt){ s.scores[p]++; s.scores[drawer]++;
+      if(s.scores[p]>=3||s.scores[drawer]>=3)
+        return gameFinish(chat, s.scores[p]===s.scores[drawer]?null:(s.scores[p]>s.scores[drawer]?p:drawer),
+          'Correct — it was "'+s.prompt+'"! Final score '+s.scores[0]+'–'+s.scores[1]+'.');
+      s.round++; s.drawer=1-drawer; g.turn=s.drawer; s.strokes=[]; s.guesses=[];
+      s.prompt=drawPrompt(s.used); s.used.push(s.prompt);
+      return gameTouch(chat,'Correct! Score '+s.scores[0]+'–'+s.scores[1]+'. Roles swap.'); }
+    s.guesses.push(guess); s.guesses=s.guesses.slice(-8);
+    return gameTouch(chat,'Guess: "'+guess+'" — not it.'); }
+  throw gErr('Draw or guess.');
+}
+
+// ----- Connect Four -----
+function connectWinner(b){ const at=(x,y)=>(x<0||x>6||y<0||y>5)?-9:b[y*7+x];
+  for(let y=0;y<6;y++)for(let x=0;x<7;x++){ const v=at(x,y); if(v<0)continue;
+    for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]])
+      if(at(x+dx,y+dy)===v&&at(x+2*dx,y+2*dy)===v&&at(x+3*dx,y+3*dy)===v) return v; }
+  return b.every(v=>v>=0)?null:-1; }
+function connectMove(chat,p,mv){ const g=chat.game,s=g.state,c=+mv.col;
+  if(!(c>=0&&c<7)) throw gErr('Pick a column.');
+  let y=5; while(y>=0&&s.board[y*7+c]>=0)y--;
+  if(y<0) throw gErr('Column full.');
+  s.board[y*7+c]=p; const w=connectWinner(s.board);
+  if(w!==-1) return gameFinish(chat,w,w==null?'Board full — draw!':'Four in a row!');
+  g.turn=1-p; gameTouch(chat,'Dropped in column '+(c+1)+'.'); }
+
+// ----- Battleship (8x8, ships 4/3/3/2) -----
+const SHIP_SIZES=[4,3,3,2];
+function shipCells(x,y,size,dir){ return Array.from({length:size},(_,i)=> dir==='v' ? (y+i)*8+x : y*8+x+i); }
+function shipsValid(ships){ if(!Array.isArray(ships)||ships.length!==SHIP_SIZES.length) return false;
+  const seen=new Set();
+  return ships.every((cells,i)=> Array.isArray(cells)&&cells.length===SHIP_SIZES[i]&&cells.every(c=>{
+    if(!(c>=0&&c<64)||seen.has(c)) return false; seen.add(c);
+    const x0=cells[0]%8,y0=(cells[0]/8)|0;
+    return cells.every((d,j)=> d===cells[0]+j || d===cells[0]+j*8) &&
+      (cells[1]-cells[0]===1 ? x0+SHIP_SIZES[i]<=8 : y0+SHIP_SIZES[i]<=8); })); }
+function autoShips(){ for(let tries=0;tries<500;tries++){ const ships=[],used=new Set(); let ok=true;
+    for(const size of SHIP_SIZES){ let placed=false;
+      for(let t=0;t<200&&!placed;t++){ const dir=gRand(2)?'v':'h';
+        const x=gRand(dir==='h'?9-size:8), y=gRand(dir==='v'?9-size:8);
+        const cells=shipCells(x,y,size,dir);
+        if(cells.some(c=>used.has(c))) continue;
+        cells.forEach(c=>used.add(c)); ships.push(cells); placed=true; }
+      if(!placed){ ok=false; break; } }
+    if(ok) return ships; } return []; }
+function battleshipMove(chat,p,mv){ const g=chat.game,s=g.state;
+  if(s.phase==='place'){
+    if(mv.action==='auto'){ s.ships[p]=autoShips(); s.ready[p]=false;
+      return gameTouch(chat,'Ships placed. Tap Ready when happy.'); }
+    if(mv.action==='place'){ const size=SHIP_SIZES[s.ships[p].length];
+      if(!size) throw gErr('All ships placed — tap Ready.');
+      const x=+mv.x,y=+mv.y,dir=mv.dir==='v'?'v':'h';
+      if(!(x>=0&&x<8&&y>=0&&y<8)||(dir==='h'&&x+size>8)||(dir==='v'&&y+size>8)) throw gErr('Ship does not fit there.');
+      const cells=shipCells(x,y,size,dir), used=new Set(s.ships[p].flat());
+      if(cells.some(c=>used.has(c))) throw gErr('Ships cannot overlap.');
+      s.ships[p].push(cells); return gameTouch(chat,'Ship of '+size+' placed.'); }
+    if(mv.action==='undo'){ s.ships[p].pop(); s.ready[p]=false; return gameTouch(chat,'Last ship removed.'); }
+    if(mv.action==='ready'){ if(!shipsValid(s.ships[p])) throw gErr('Place all 4 ships first (or Auto place).');
+      s.ready[p]=true;
+      if(s.ready[0]&&s.ready[1]){ s.phase='battle'; g.turn=g.first;
+        return gameTouch(chat,'Both fleets ready — fire!'); }
+      return gameTouch(chat,'Ready. Waiting for partner fleet…'); }
+    throw gErr('Place your ships.');
+  }
+  if(mv.action!=='fire') throw gErr('Tap a cell to fire.');
+  const c=+mv.cell; if(!(c>=0&&c<64)) throw gErr('Pick a cell.');
+  if(s.shots[p].includes(c)) throw gErr('Already fired there.');
+  s.shots[p].push(c); const o=1-p;
+  const ship=s.ships[o].find(cells=>cells.includes(c));
+  const hit=!!ship, sunk=hit&&ship.every(x=>s.shots[p].includes(x));
+  if(s.ships[o].flat().every(x=>s.shots[p].includes(x)))
+    return gameFinish(chat,p,'Fleet sunk — Battleship won!');
+  if(!hit) g.turn=o;
+  gameTouch(chat, sunk?'Hit and SUNK! Fire again.':hit?'Hit! Fire again.':'Miss.'); }
+
+// ----- Dots & Boxes (4x4 boxes) -----
+function dotsMove(chat,p,mv){ const g=chat.game,s=g.state;
+  const kind=mv.edge, i=+mv.index;
+  if(!['h','v'].includes(kind)||!(i>=0&&i<20)) throw gErr('Tap a line.');
+  if(s[kind][i]>=0) throw gErr('Line already taken.');
+  s[kind][i]=p; let claimed=0;
+  for(let by=0;by<4;by++)for(let bx=0;bx<4;bx++){ const b=by*4+bx; if(s.boxes[b]>=0)continue;
+    if(s.h[by*4+bx]>=0&&s.h[(by+1)*4+bx]>=0&&s.v[by*5+bx]>=0&&s.v[by*5+bx+1]>=0){
+      s.boxes[b]=p; s.scores[p]++; claimed++; } }
+  if(s.boxes.every(b=>b>=0))
+    return gameFinish(chat, s.scores[0]===s.scores[1]?null:(s.scores[0]>s.scores[1]?0:1),
+      'Final boxes '+s.scores[0]+'–'+s.scores[1]+'.');
+  if(!claimed) g.turn=1-p;
+  gameTouch(chat, claimed?'Box claimed! Go again.':'Line drawn.'); }
+
+// ----- Othello -----
+const OTH_DIRS=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+function othelloFlips(b,c,p){ if(b[c]>=0) return []; const x=c%8,y=(c/8)|0,out=[];
+  for(const[dx,dy]of OTH_DIRS){ const line=[]; let nx=x+dx,ny=y+dy;
+    while(nx>=0&&nx<8&&ny>=0&&ny<8&&b[ny*8+nx]===1-p){ line.push(ny*8+nx); nx+=dx; ny+=dy; }
+    if(line.length&&nx>=0&&nx<8&&ny>=0&&ny<8&&b[ny*8+nx]===p) out.push(...line); }
+  return out; }
+function othelloLegal(b,p){ return b.map((v,c)=>othelloFlips(b,c,p).length?c:-1).filter(c=>c>=0); }
+function othelloMove(chat,p,mv){ const g=chat.game,s=g.state,c=+mv.cell;
+  const flips=othelloFlips(s.board,c,p);
+  if(!flips.length) throw gErr('That move flips nothing.');
+  s.board[c]=p; flips.forEach(f=>s.board[f]=p);
+  const counts=[0,1].map(q=>s.board.filter(v=>v===q).length);
+  if(!othelloLegal(s.board,0).length&&!othelloLegal(s.board,1).length)
+    return gameFinish(chat, counts[0]===counts[1]?null:(counts[0]>counts[1]?0:1),
+      'Final discs '+counts[0]+'–'+counts[1]+'.');
+  g.turn=othelloLegal(s.board,1-p).length?1-p:p;
+  gameTouch(chat,'Flipped '+flips.length+'. Discs '+counts[0]+'–'+counts[1]+'.'+
+    (g.turn===p?' Partner has no move — go again.':'')); }
+
+// ----- Chess (full legal moves) -----
+function chessStart(first){ const back=['r','n','b','q','k','b','n','r'], b=Array(64).fill(null);
+  back.forEach((t,x)=>{ b[x]={t,c:1-first}; b[8+x]={t:'p',c:1-first};
+    b[48+x]={t:'p',c:first}; b[56+x]={t,c:first}; }); return b; }
+const CH_VAL={p:1,n:3,b:3,r:5,q:9,k:0};
+function chessAttacked(b,c,by){ const x=c%8,y=(c/8)|0;
+  const at=(nx,ny)=>(nx<0||nx>7||ny<0||ny>7)?null:b[ny*8+nx];
+  for(const[dx,dy]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+    const q=at(x+dx,y+dy); if(q&&q.t==='n'&&q.c===by) return true; }
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){ if(!dx&&!dy)continue;
+    const q=at(x+dx,y+dy); if(q&&q.t==='k'&&q.c===by) return true; }
+  for(const[dirs,types]of[[[[1,0],[-1,0],[0,1],[0,-1]],'rq'],[[[1,1],[1,-1],[-1,1],[-1,-1]],'bq']])
+    for(const[dx,dy]of dirs){ let nx=x+dx,ny=y+dy;
+      while(nx>=0&&nx<8&&ny>=0&&ny<8){ const q=b[ny*8+nx];
+        if(q){ if(q.c===by&&types.includes(q.t)) return true; break; } nx+=dx; ny+=dy; } }
+  return false; }
+function chessMarch(g,p){ return p===g.first?-1:1; }
+function chessPawnAttacks(b,c,by,g){ const x=c%8,y=(c/8)|0,dir=chessMarch(g,by);
+  return [-1,1].some(dx=>{ const nx=x+dx,ny=y-dir;
+    return nx>=0&&nx<8&&ny>=0&&ny<8&&b[ny*8+nx]&&b[ny*8+nx].t==='p'&&b[ny*8+nx].c===by; }); }
+function chessInCheck(g,b,p){ const k=b.findIndex(q=>q&&q.t==='k'&&q.c===p);
+  return k>=0&&(chessAttacked(b,k,1-p)||chessPawnAttacks(b,k,1-p,g)); }
+function chessPseudo(g,p){ const s=g.state,b=s.board,moves=[],dir=chessMarch(g,p);
+  const homeRow=p===g.first?6:1, promoRow=p===g.first?0:7;
+  b.forEach((q,c)=>{ if(!q||q.c!==p)return; const x=c%8,y=(c/8)|0;
+    const push=(to,extra)=>moves.push({from:c,to,...(extra||{})});
+    if(q.t==='p'){ const one=c+dir*8;
+      if(one>=0&&one<64&&!b[one]){ push(one, ((one/8)|0)===promoRow?{promo:'q'}:{});
+        const two=c+dir*16; if(y===homeRow&&!b[two]) push(two,{double:true}); }
+      for(const dx of[-1,1]){ const nx=x+dx,ny=y+dir; if(nx<0||nx>7||ny<0||ny>7)continue;
+        const to=ny*8+nx;
+        if(b[to]&&b[to].c!==p) push(to, ny===promoRow?{promo:'q'}:{});
+        else if(to===s.ep) push(to,{ep:true}); } }
+    else if(q.t==='n'||q.t==='k'){ const ds=q.t==='n'
+        ?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+        :[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+      for(const[dx,dy]of ds){ const nx=x+dx,ny=y+dy;
+        if(nx>=0&&nx<8&&ny>=0&&ny<8&&(!b[ny*8+nx]||b[ny*8+nx].c!==p)) push(ny*8+nx); }
+      if(q.t==='k'){ const row=p===g.first?7:0;
+        if(c===row*8+4&&!chessInCheck(g,b,p)){
+          const tryCastle=(side,rookX,empty,path,to)=>{ if(!s.castle[p][side])return;
+            const rook=b[row*8+rookX]; if(!rook||rook.t!=='r'||rook.c!==p)return;
+            if(empty.some(i=>b[row*8+i]))return;
+            if(path.some(i=>chessAttacked(b,row*8+i,1-p)||chessPawnAttacks(b,row*8+i,1-p,g)))return;
+            push(to,{castle:side}); };
+          tryCastle(1,7,[5,6],[5,6],row*8+6); tryCastle(0,0,[1,2,3],[3,2],row*8+2); } } }
+    else { const ds=q.t==='b'?[[1,1],[1,-1],[-1,1],[-1,-1]]
+        :q.t==='r'?[[1,0],[-1,0],[0,1],[0,-1]]
+        :[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for(const[dx,dy]of ds){ let nx=x+dx,ny=y+dy;
+        while(nx>=0&&nx<8&&ny>=0&&ny<8){ const to=ny*8+nx;
+          if(!b[to]) push(to); else { if(b[to].c!==p)push(to); break; } nx+=dx; ny+=dy; } } }
+  }); return moves; }
+function chessApply(g,p,m){ const s=g.state,b=gClone(s.board),q=b[m.from];
+  b[m.from]=null;
+  if(m.ep) b[m.to-chessMarch(g,p)*8]=null;
+  b[m.to]=m.promo?{t:m.promo,c:p}:q;
+  if(m.castle!==undefined){ const row=p===g.first?7:0;
+    if(m.castle===1){ b[row*8+5]=b[row*8+7]; b[row*8+7]=null; }
+    else { b[row*8+3]=b[row*8+0]; b[row*8+0]=null; } }
+  return b; }
+function chessLegal(g,p){ return chessPseudo(g,p).filter(m=>!chessInCheck(g,chessApply(g,p,m),p)); }
+function chessMove(chat,p,mv){ const g=chat.game,s=g.state;
+  const m=chessLegal(g,p).find(x=>x.from===+mv.from&&x.to===+mv.to);
+  if(!m) throw gErr('Illegal chess move.');
+  const captured=s.board[m.to]||(m.ep?{t:'p'}:null);
+  s.board=chessApply(g,p,m);
+  const q=s.board[m.to];
+  if(q.t==='k') s.castle[p]=[false,false];
+  if(q.t==='r'){ const row=p===g.first?7:0;
+    if(m.from===row*8) s.castle[p][0]=false;
+    if(m.from===row*8+7) s.castle[p][1]=false; }
+  [0,1].forEach(o=>{ const row=o===g.first?7:0;
+    if(m.to===row*8) s.castle[o][0]=false;
+    if(m.to===row*8+7) s.castle[o][1]=false; });
+  s.ep=m.double?(m.from+m.to)/2:-1; s.last={from:m.from,to:m.to};
+  const o=1-p, legal=chessLegal(g,o), check=chessInCheck(g,s.board,o);
+  if(!legal.length) return gameFinish(chat, check?p:null,
+    check?'Checkmate!':'Stalemate — draw.');
+  g.turn=o;
+  gameTouch(chat,(captured?'Captured '+captured.t.toUpperCase()+'. ':'Moved.')+(check?' Check!':'')); }
+
+// ----- Monopoly (compact 20-space board) -----
+const MONO=[
+ {n:'GO',t:'go'},{n:'Mirpur',t:'prop',price:60,rent:6,set:'a'},{n:'Chance',t:'chance'},
+ {n:'Uttara',t:'prop',price:80,rent:8,set:'a'},{n:'Tax',t:'tax',amt:100},
+ {n:'Railway',t:'prop',price:150,rent:25,set:'rail'},{n:'Dhanmondi',t:'prop',price:120,rent:12,set:'b'},
+ {n:'Community',t:'chest'},{n:'Banani',t:'prop',price:140,rent:14,set:'b'},{n:'Jail / Visit',t:'jail'},
+ {n:'Gulshan',t:'prop',price:180,rent:18,set:'c'},{n:'Chance',t:'chance'},
+ {n:'Motijheel',t:'prop',price:200,rent:20,set:'c'},{n:'Airport',t:'prop',price:180,rent:25,set:'rail'},
+ {n:'Free Parking',t:'free'},{n:'Bashundhara',t:'prop',price:240,rent:24,set:'d'},
+ {n:'Community',t:'chest'},{n:'Baridhara',t:'prop',price:260,rent:26,set:'d'},
+ {n:'Go To Jail',t:'gotojail'},{n:'Old Dhaka',t:'prop',price:300,rent:30,set:'e'}];
+const MONO_CARDS=[['Bank pays you 100',100],['Pay school fees 50',-50],['Birthday gift 80',80],
+  ['Repair bill 70',-70],['Lottery win 150',150],['Pay rent party 40',-40]];
+function monoRent(s,i){ const sp=MONO[i],owner=s.owner[i];
+  const setCount=MONO.filter((x,j)=>x.set===sp.set&&s.owner[j]===owner).length;
+  const setSize=MONO.filter(x=>x.set===sp.set).length;
+  let r=sp.rent*(setCount===setSize?2:1);
+  if(s.houses[i]) r=sp.rent*(2+s.houses[i]*3);
+  return r; }
+function monoEndTurn(chat,p,note){ const g=chat.game,s=g.state;
+  if(s.money[p]<0) return gameFinish(chat,1-p,'Bankrupt! Monopoly won.');
+  if(s.dice[0]===s.dice[1]&&!s.jail[p]){ s.phase='roll';
+    return gameTouch(chat,note+' Doubles — roll again.'); }
+  s.doubles=0; s.phase='roll'; g.turn=1-p; gameTouch(chat,note); }
+function monoLand(chat,p,note){ const g=chat.game,s=g.state,sp=MONO[s.pos[p]];
+  if(sp.t==='prop'&&s.owner[s.pos[p]]===-1&&s.money[p]>=sp.price){
+    s.phase='buy'; s.pendingBuy=s.pos[p];
+    return gameTouch(chat,note+' Landed on '+sp.n+' ('+sp.price+'). Buy or pass?'); }
+  if(sp.t==='prop'&&s.owner[s.pos[p]]===1-p){ const r=monoRent(s,s.pos[p]);
+    s.money[p]-=r; s.money[1-p]+=r; note+=' Rent '+r+' to partner.'; }
+  else if(sp.t==='tax'){ s.money[p]-=sp.amt; note+=' Tax '+sp.amt+'.'; }
+  else if(sp.t==='chance'||sp.t==='chest'){ const card=MONO_CARDS[gRand(MONO_CARDS.length)];
+    s.money[p]+=card[1]; note+=' '+card[0]+'.'; }
+  else if(sp.t==='gotojail'){ s.pos[p]=9; s.jail[p]=2; note+=' Go to Jail!'; }
+  monoEndTurn(chat,p,note); }
+function monopolyMove(chat,p,mv){ const g=chat.game,s=g.state;
+  if(mv.action==='build'){ if(s.phase!=='roll') throw gErr('Build before rolling.');
+    const i=+mv.index,sp=MONO[i];
+    if(!sp||sp.t!=='prop'||s.owner[i]!==p) throw gErr('Not your property.');
+    const setIdx=MONO.map((x,j)=>x.set===sp.set?j:-1).filter(j=>j>=0);
+    if(!setIdx.every(j=>s.owner[j]===p)) throw gErr('Own the full colour set first.');
+    if(s.houses[i]>=3) throw gErr('Max houses there.');
+    const cost=100; if(s.money[p]<cost) throw gErr('Need 100 to build.');
+    s.money[p]-=cost; s.houses[i]++;
+    return gameTouch(chat,'Built a house on '+sp.n+'. Now roll.'); }
+  if(s.phase==='buy'){ const i=s.pendingBuy;
+    if(mv.action==='buy'){ if(s.money[p]<MONO[i].price) throw gErr('Not enough money.');
+      s.money[p]-=MONO[i].price; s.owner[i]=p; s.pendingBuy=-1;
+      return monoEndTurn(chat,p,'Bought '+MONO[i].n+' for '+MONO[i].price+'.'); }
+    if(mv.action==='pass'){ s.pendingBuy=-1; return monoEndTurn(chat,p,'Passed on '+MONO[i].n+'.'); }
+    throw gErr('Buy or pass.'); }
+  if(mv.action==='payjail'){ if(!s.jail[p]) throw gErr('You are not in jail.');
+    if(s.money[p]<50) throw gErr('Need 50.');
+    s.money[p]-=50; s.jail[p]=0; return gameTouch(chat,'Paid 50 — out of jail. Roll.'); }
+  if(mv.action!=='roll'||s.phase!=='roll') throw gErr('Roll the dice.');
+  s.dice=[gDie(),gDie()]; const total=s.dice[0]+s.dice[1], dbl=s.dice[0]===s.dice[1];
+  let note='Rolled '+s.dice[0]+'+'+s.dice[1]+'.';
+  if(s.jail[p]){ if(dbl){ s.jail[p]=0; note+=' Doubles — free!'; }
+    else { s.jail[p]--; if(s.jail[p]<=0){ s.money[p]-=50; s.jail[p]=0; note+=' Paid 50 to leave jail.'; }
+      else return monoEndTurn(chat,p,note+' Still in jail.'); } }
+  if(dbl&&!s.jail[p]){ s.doubles++; if(s.doubles>=3){ s.pos[p]=9; s.jail[p]=2; s.doubles=0;
+      return monoEndTurn(chat,p,note+' Three doubles — Jail!'); } }
+  const from=s.pos[p]; s.pos[p]=(s.pos[p]+total)%20;
+  if(from+total>=20){ s.money[p]+=200; note+=' Passed GO +200.'; }
+  monoLand(chat,p,note); }
+
+// ----- Backgammon -----
+function backStart(){ const pts=Array(24).fill(0);
+  // Player0 moves 23->0 (home 0..5), player1 moves 0->23 (home 18..23)
+  pts[23]=2; pts[12]=5; pts[7]=3; pts[5]=5;
+  pts[0]=-2; pts[11]=-5; pts[16]=-3; pts[18]=-5; return pts; }
+function backDir(p){ return p===0?-1:1; }
+function backHome(p,i){ return p===0?i<6:i>17; }
+function backAllHome(s,p){ if(s.bar[p])return false;
+  return s.points.every((v,i)=> (p===0?v<=0||backHome(p,i):v>=0||backHome(p,i))); }
+function backMoves(g,p){ const s=g.state,out=[],dir=backDir(p);
+  for(const d of[...new Set(s.dice)]){
+    const froms=s.bar[p]?['bar']:s.points.map((v,i)=>(p===0?v>0:v<0)?i:-1).filter(i=>i>=0);
+    for(const from of froms){
+      const to=from==='bar'?(p===0?24-d:d-1):from+dir*d;
+      if(to<0||to>23){ if(from!=='bar'&&backAllHome(s,p)){
+          const exact=p===0?from===d-1:from===24-d;
+          const higherBlocked=p===0
+            ? s.points.some((v,i)=>v>0&&i>from&&i<6)
+            : s.points.some((v,i)=>v<0&&i<from&&i>17);
+          if(exact||!higherBlocked) out.push({from,to:'off',die:d}); }
+        continue; }
+      const v=s.points[to];
+      if(p===0?v>=-1:v<=1) out.push({from,to,die:d}); } }
+  return out; }
+function backgammonMove(chat,p,mv){ const g=chat.game,s=g.state;
+  if(mv.action==='roll'){ if(s.phase!=='roll') throw gErr('Move your checkers.');
+    const a=gDie(),b=gDie(); s.dice=a===b?[a,a,a,a]:[a,b]; s.phase='move';
+    if(!backMoves(g,p).length){ s.dice=[]; s.phase='roll'; g.turn=1-p;
+      return gameTouch(chat,'Rolled '+a+','+b+' — no legal move.'); }
+    return gameTouch(chat,'Rolled '+a+','+b+'.'); }
+  if(mv.action!=='move') throw gErr('Roll first.');
+  const m=backMoves(g,p).find(x=>String(x.from)===String(mv.from)&&String(x.to)===String(mv.to)&&x.die===+mv.die);
+  if(!m) throw gErr('Illegal backgammon move.');
+  if(m.from==='bar') s.bar[p]--; else s.points[m.from]+=p===0?-1:1;
+  let note='Moved '+(m.from==='bar'?'from bar':(m.from+1))+' → '+(m.to==='off'?'off':(m.to+1))+'.';
+  if(m.to==='off') s.off[p]++;
+  else { const v=s.points[m.to];
+    if(p===0&&v===-1){ s.points[m.to]=0; s.bar[1]++; note+=' Hit!'; }
+    if(p===1&&v===1){ s.points[m.to]=0; s.bar[0]++; note+=' Hit!'; }
+    s.points[m.to]+=p===0?1:-1; }
+  s.dice.splice(s.dice.indexOf(m.die),1);
+  if(s.off[p]>=15) return gameFinish(chat,p,'All checkers borne off — Backgammon won!');
+  if(!s.dice.length||!backMoves(g,p).length){ s.dice=[]; s.phase='roll'; g.turn=1-p;
+    note+=' Turn passes.'; }
+  gameTouch(chat,note); }
+
+// ----- Onitama -----
+const ONITAMA_CARDS={
+ Tiger:[[0,-2],[0,1]], Crab:[[0,-1],[-2,0],[2,0]], Monkey:[[-1,-1],[1,-1],[-1,1],[1,1]],
+ Crane:[[0,-1],[-1,1],[1,1]], Dragon:[[-2,-1],[2,-1],[-1,1],[1,1]],
+ Elephant:[[-1,-1],[1,-1],[-1,0],[1,0]], Mantis:[[-1,-1],[1,-1],[0,1]],
+ Boar:[[-1,0],[1,0],[0,-1]], Frog:[[-2,0],[-1,-1],[1,1]], Goose:[[-1,-1],[-1,0],[1,0],[1,1]],
+ Horse:[[-1,0],[0,-1],[0,1]], Eel:[[-1,-1],[-1,1],[1,0]], Rabbit:[[2,0],[1,-1],[-1,1]],
+ Rooster:[[1,-1],[1,0],[-1,0],[-1,1]], Ox:[[1,0],[0,-1],[0,1]], Cobra:[[1,-1],[1,1],[-1,0]] };
+function onitamaMoves(g,p){ const s=g.state,out=[],flip=p===0?1:-1;
+  // Card moves are written from player0 (bottom) perspective; player1 mirrored.
+  s.hands[p].forEach((card,ci)=>{ s.pawns[p].forEach((pawn,pi)=>{
+    for(const[dx,dy]of ONITAMA_CARDS[card]){ const x=pawn.x+dx*flip,y=pawn.y+dy*flip;
+      if(x<0||x>4||y<0||y>4)continue;
+      if(s.pawns[p].some(q=>q.x===x&&q.y===y))continue;
+      out.push({card:ci,pawn:pi,x,y}); } }); });
+  return out; }
+function onitamaMove(chat,p,mv){ const g=chat.game,s=g.state;
+  const m=onitamaMoves(g,p).find(x=>x.card===+mv.card&&x.pawn===+mv.pawn&&x.x===+mv.x&&x.y===+mv.y);
+  if(!m) throw gErr('Illegal Onitama move.');
+  const cardName=s.hands[p][m.card], pawn=s.pawns[p][m.pawn], o=1-p;
+  const captured=s.pawns[o].find(q=>q.x===m.x&&q.y===m.y);
+  if(captured) s.pawns[o]=s.pawns[o].filter(q=>q!==captured);
+  pawn.x=m.x; pawn.y=m.y;
+  s.hands[p][m.card]=s.next; s.next=cardName;
+  const temple=p===0?{x:2,y:0}:{x:2,y:4};
+  if(captured&&captured.m) return gameFinish(chat,p,'Master captured — Onitama won!');
+  if(pawn.m&&pawn.x===temple.x&&pawn.y===temple.y)
+    return gameFinish(chat,p,'Master reached the temple — Onitama won!');
+  g.turn=o; gameTouch(chat,cardName+(captured?' capture!':' move.')); }
+
+// ----- Quoridor -----
+function quoridorBlocked(walls,x,y,dx,dy){
+  // Wall {x,y,o}: h wall sits below row y spanning cols x,x+1; v wall right of col x spanning rows y,y+1.
+  return walls.some(w=> dx===0&&dy===1 ? (w.o==='h'&&w.y===y&&(w.x===x||w.x===x-1))
+    : dx===0&&dy===-1 ? (w.o==='h'&&w.y===y-1&&(w.x===x||w.x===x-1))
+    : dx===1 ? (w.o==='v'&&w.x===x&&(w.y===y||w.y===y-1))
+    : (w.o==='v'&&w.x===x-1&&(w.y===y||w.y===y-1))); }
+function quoridorPath(walls,start,goalY){ const seen=new Set([start.x+','+start.y]),q=[start];
+  while(q.length){ const c=q.shift(); if(c.y===goalY)return true;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){ const nx=c.x+dx,ny=c.y+dy;
+      if(nx<0||nx>8||ny<0||ny>8||seen.has(nx+','+ny))continue;
+      if(quoridorBlocked(walls,c.x,c.y,dx,dy))continue;
+      seen.add(nx+','+ny); q.push({x:nx,y:ny}); } }
+  return false; }
+function quoridorPawnMoves(g,p){ const s=g.state,me=s.pawns[p],o=s.pawns[1-p],out=[];
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=me.x+dx,ny=me.y+dy;
+    if(nx<0||nx>8||ny<0||ny>8||quoridorBlocked(s.walls,me.x,me.y,dx,dy))continue;
+    if(nx!==o.x||ny!==o.y){ out.push({x:nx,y:ny}); continue; }
+    const jx=nx+dx,jy=ny+dy;
+    if(jx>=0&&jx<=8&&jy>=0&&jy<=8&&!quoridorBlocked(s.walls,nx,ny,dx,dy)) out.push({x:jx,y:jy});
+    else for(const[sx,sy]of[[dy,dx],[-dy,-dx]]){ const ax=nx+sx,ay=ny+sy;
+      if(ax>=0&&ax<=8&&ay>=0&&ay<=8&&!quoridorBlocked(s.walls,nx,ny,sx,sy)) out.push({x:ax,y:ay}); } }
+  return out; }
+function quoridorMove(chat,p,mv){ const g=chat.game,s=g.state;
+  if(mv.action==='wall'){ if(s.wallsLeft[p]<=0) throw gErr('No walls left.');
+    const w={x:+mv.x,y:+mv.y,o:mv.o==='v'?'v':'h'};
+    if(!(w.x>=0&&w.x<8&&w.y>=0&&w.y<8)) throw gErr('Wall does not fit.');
+    const clash=s.walls.some(x=> (x.x===w.x&&x.y===w.y)||
+      (x.o===w.o&&((w.o==='h'&&x.y===w.y&&Math.abs(x.x-w.x)===1)||(w.o==='v'&&x.x===w.x&&Math.abs(x.y-w.y)===1))));
+    if(clash) throw gErr('Wall overlaps another wall.');
+    const walls=[...s.walls,w];
+    if(!quoridorPath(walls,s.pawns[0],0)||!quoridorPath(walls,s.pawns[1],8))
+      throw gErr('Wall would block a pawn completely.');
+    s.walls=walls; s.wallsLeft[p]--; g.turn=1-p;
+    return gameTouch(chat,'Wall placed. Walls left '+s.wallsLeft[p]+'.'); }
+  if(mv.action!=='pawn') throw gErr('Move pawn or place a wall.');
+  const m=quoridorPawnMoves(g,p).find(x=>x.x===+mv.x&&x.y===+mv.y);
+  if(!m) throw gErr('Illegal pawn move.');
+  s.pawns[p]={x:m.x,y:m.y};
+  if((p===0&&m.y===0)||(p===1&&m.y===8)) return gameFinish(chat,p,'Reached the other side — Quoridor won!');
+  g.turn=1-p; gameTouch(chat,'Pawn moved.'); }
+
+const GAME_MOVES={ ludo:ludoMove, draw:drawMove, connect4:connectMove, battleship:battleshipMove,
+  dots:dotsMove, othello:othelloMove, chess:chessMove, monopoly:monopolyMove,
+  backgammon:backgammonMove, onitama:onitamaMove, quoridor:quoridorMove };
+
+function gameLegal(g,p){
+  if(!g||g.status!=='active') return null;
+  try{
+    if(g.kind==='ludo') return { movable:ludoMovable(g,p).map(m=>m.token) };
+    if(g.kind==='othello') return { cells:othelloLegal(g.state.board,p) };
+    if(g.kind==='chess') return { moves:chessLegal(g,p) };
+    if(g.kind==='backgammon') return { moves:backMoves(g,p) };
+    if(g.kind==='onitama') return { moves:onitamaMoves(g,p) };
+    if(g.kind==='quoridor') return { pawn:quoridorPawnMoves(g,p) };
+  }catch(e){ return null; }
+  return null;
+}
+function gameView(chat, me){
+  const g=chat.game; if(!g) return null;
+  const p=chat.users.indexOf(me.id);
+  const state=gClone(g.state);
+  if(g.kind==='battleship'&&g.status!=='finished'){
+    state.ships=state.ships.map((ships,i)=> i===p?ships:ships.map(cells=>cells.map(()=>-1)));
+    state.shipCounts=g.state.ships.map(s=>s.length);
+    state.hits=g.state.shots.map((shots,i)=>shots.filter(c=>g.state.ships[1-i].flat().includes(c)));
+    state.sunk=g.state.ships.map((ships,i)=>ships.filter(cells=>cells.every(c=>g.state.shots[1-i].includes(c))).length);
+  }
+  if(g.kind==='draw'&&state.drawer!==p&&g.status!=='finished'){
+    state.prompt=''; state.hint=g.state.prompt.replace(/[a-z]/g,'•')+' ('+g.state.prompt.length+' letters)';
+  }
+  return { id:g.id, kind:g.kind, name:g.name, status:g.status, rev:g.rev,
+    me:p, turn:g.turn, myTurn:g.status==='active'&&g.turn===p,
+    invitedBy:g.invitedBy, winner:g.winner, log:g.log, state,
+    legal:(g.status==='active'&&g.turn===p)?gameLegal(g,p):null };
+}
 
 // ---------- link / social-ID sharing block ----------
 // Chat stays on BD Stranger: no URLs, social handles/IDs, emails or phone
@@ -1828,7 +2351,7 @@ const server = http.createServer(async (req, res) => { try {
     const other = db.users[String(body.userId || '')];
     if (!other || other.id === me.id || other.isHost || isAdminAccount(other) || other.banned)
       return send(req, res, 404, { error: 'That stranger is no longer available.' });
-    if (bannedPair(me, other)) return send(req, res, 403, { error: 'You cannot chat with this stranger.' });
+    if (bannedPair(me, other) || nextAvoided(me, other)) return send(req, res, 403, { error: 'You cannot chat with this stranger.' });
     if (!isOnlineUser(other) || !other.waiting || (chatOf(other.id) && !chatOf(other.id).isHost))
       return send(req, res, 409, { error: 'That stranger is busy right now. Try another.' });
     for (const u of [me, other]) { const hc = chatOf(u.id); if (hc && hc.isHost) archiveChat(hc);
@@ -1927,12 +2450,17 @@ const server = http.createServer(async (req, res) => { try {
       if (c.id !== chat.id && c.active && c.users.includes(me.id) && !(c.leftBy||[]).includes(me.id))
         { if (c.isHost) archiveChat(c); else leaveChat(c, me.id); }
     chat.leftBy = (chat.leftBy||[]).filter(u => u !== me.id);
+    const favOther = db.users[chat.users.find(x => x !== me.id)];
+    if (me.nextAvoidId === (favOther && favOther.id)) { me.nextAvoidId = null; me.nextAvoidUntil = 0; }
+    if (favOther && favOther.nextAvoidId === me.id) { favOther.nextAvoidId = null; favOther.nextAvoidUntil = 0; }
     chat.active = true; me.waiting = false; save();
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/message' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
     if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
+    if (chat.archived || (chat.leftBy || []).includes(me.id))
+      return send(req, res, 409, { error: 'This chat has ended. Finding a new stranger…' });
     const text = String(body.text || '').trim().slice(0, 2000);
     if (!text) return send(req, res, 400, { error: 'Message cannot be empty.' });
     if (blockedShare(text))
@@ -1973,6 +2501,54 @@ const server = http.createServer(async (req, res) => { try {
     chat.active = true; notifyChat(chat,'message',me.id);
     if (chat.isHost) scheduleHostReply(me, chat, text);
     save();
+    return send(req, res, 200, { chat: chatView(chat, me) });
+  }
+
+  if (p.startsWith('/api/game/') && req.method === 'POST') {
+    const chat = db.chats[body.chatId];
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
+    if (chat.isHost) return send(req, res, 400, { error: 'Games open when a stranger connects — play with your partner.' });
+    if (chat.archived || (chat.leftBy || []).includes(me.id))
+      return send(req, res, 409, { error: 'This chat has ended. Finding a new stranger…' });
+    const pIdx = chat.users.indexOf(me.id), g = chat.game;
+    try {
+      if (p === '/api/game/start') {
+        const kind = String(body.kind || '');
+        if (!GAME_KINDS.includes(kind)) return send(req, res, 400, { error: 'Unknown game.' });
+        if (g && (g.status === 'active' || g.status === 'invite'))
+          return send(req, res, 409, { error: 'A game is already open — finish or close it first.' });
+        chat.game = newGame(chat, kind, pIdx);
+        db.stats.gameCount = (db.stats.gameCount || 0) + 1;
+        gameTouch(chat, GAME_NAMES[kind] + ' invitation sent — partner taps Accept.');
+      } else if (p === '/api/game/respond') {
+        if (!g || g.status !== 'invite') return send(req, res, 409, { error: 'No game invitation.' });
+        if (body.accept) {
+          if (pIdx === g.invitedBy) return send(req, res, 400, { error: 'Partner must accept.' });
+          g.status = 'active'; g.turn = g.kind === 'draw' ? g.state.drawer : g.first;
+          gameTouch(chat, g.name + ' started!');
+        } else { g.status = 'declined'; gameTouch(chat, g.name + ' declined.'); }
+      } else if (p === '/api/game/move') {
+        if (!g || g.status !== 'active') return send(req, res, 409, { error: 'No active game.' });
+        const mv = body.move || {};
+        // Turn-free actions: Battleship placement (both), Draw strokes/guesses (roles checked inside).
+        const freeAction = (g.kind === 'battleship' && g.state.phase === 'place') || g.kind === 'draw';
+        if (!freeAction && g.turn !== pIdx) return send(req, res, 409, { error: "Partner's turn." });
+        GAME_MOVES[g.kind](chat, pIdx, mv);
+      } else if (p === '/api/game/close') {
+        if (!g) return send(req, res, 409, { error: 'No game open.' });
+        if (g.status === 'active') { g.status = 'finished'; g.winner = 1 - pIdx;
+          gameTouch(chat, 'Resigned — partner wins ' + g.name + '.'); }
+        else { g.status = 'closed'; gameTouch(chat, g.name + ' closed.'); }
+      } else if (p === '/api/game/rematch') {
+        if (!g || !['finished','declined','closed'].includes(g.status))
+          return send(req, res, 409, { error: 'Finish the game first.' });
+        chat.game = newGame(chat, g.kind, pIdx);
+        gameTouch(chat, 'Rematch invitation sent — partner taps Accept.');
+      } else return send(req, res, 404, { error: 'Unknown game action.' });
+    } catch (e) {
+      if (e && e.gameError) return send(req, res, 400, { error: e.message });
+      throw e;
+    }
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/call/rate' && req.method === 'POST') {
@@ -2022,7 +2598,26 @@ const server = http.createServer(async (req, res) => { try {
   if (p === '/api/next' && req.method === 'POST') { db.stats.nextCount=(db.stats.nextCount||0)+1;
     const chat = db.chats[body.chatId];
     if (chat && chat.users.includes(me.id) && chat.isHost) { archiveChat(chat); }
-    else if (chat && chat.users.includes(me.id)) { leaveChat(chat, me.id); notifyChat(chat,'left',me.id); } // favorite stays saved in list
+    else if (chat && chat.users.includes(me.id)) {
+      // Next ends this chat for BOTH people: the partner must also move
+      // on to searching (their poll then matches a new human, or the
+      // labeled host after HOST_WAIT_MS) instead of sitting in the old
+      // chat. The chat is not archived, so a favorite (mutual or
+      // one-sided) stays saved in both lists and /api/open can return.
+      const partner = db.users[chat.users.find(x => x !== me.id)];
+      leaveChat(chat, me.id);
+      if (partner && !partner.isHost) leaveChat(chat, partner.id);
+      chat.active = false; chat.endedAt = now();
+      const avoidUntil = now() + 60000;
+      me.nextAvoidId = partner ? partner.id : null; me.nextAvoidUntil = avoidUntil;
+      if (partner && !partner.isHost && !isAdminAccount(partner)) {
+        partner.nextAvoidId = me.id; partner.nextAvoidUntil = avoidUntil;
+        if (!partner.banned && now() - (partner.lastSeen || 0) < 20000) {
+          partner.waiting = true; partner.waitingSince = now(); // searching again
+        } else partner.waiting = false; // offline: do not queue a ghost
+      }
+      save(); notifyChat(chat,'left',me.id);
+    }
     const next = await queueWithHost(me); save(); // ~2s human search, then labeled AI host
     return send(req, res, 200, { matched: !!next && !next.isHost, isHost: !!(next && next.isHost), chat: next ? chatView(next, me) : null });
   }
