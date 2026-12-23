@@ -740,10 +740,10 @@ button.main:disabled{opacity:.45;cursor:not-allowed}
     <div id="matchBanner" role="status" aria-live="polite"><span class="matchSpin" aria-hidden="true"></span><span class="matchCheck" aria-hidden="true">✓</span><span id="matchBannerText">Finding a stranger...</span><span class="matchSub" id="matchSub">Looking for someone matching your hobbies and mood</span><button type="button" class="ghost" id="cancelSearchBtn">Cancel search</button></div>
     <div class="hidden" id="hostOffer">
       <h3>No stranger available right now</h3>
-      <p class="sub">Nobody matched your current filters. Try again or broaden your hobbies and mood filters to connect faster. You can also chat with <b>BD Stranger</b> meanwhile.</p>
+      <p class="sub">Nobody matched your current filters. Try again or broaden your hobbies and mood filters to connect faster. You can also chat with a <b>Stranger</b> meanwhile.</p>
       <div class="row" style="margin-top:16px"><button class="main" id="retrySearchBtn">Retry search</button>
       <button class="ghost" id="broadenBtn">Broaden filters</button></div>
-      <button class="ghost" id="hostBtn" style="margin-top:10px;width:100%">Chat with BD Stranger meanwhile</button>
+      <button class="ghost" id="hostBtn" style="margin-top:10px;width:100%">Chat with Stranger meanwhile</button>
     </div>
     <div id="favPanel" class="hidden fullView">
       <div class="viewHead"><div><h2>Favorites<span id="favBadge"></span></h2>
@@ -1401,7 +1401,7 @@ function openChat(chat, opts){
 }
 
 async function startChat(){
-  show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🤖'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML=''; showLooking();
+  show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🐼'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML=''; showLooking();
   try{ const d=await api('/api/queue',{}); if(d.chat){openChat(d.chat,{match:true});} }catch(e){}
 }
 function enterChat() {
@@ -1508,7 +1508,7 @@ async function poll() {
       endVoiceCall('ended');
       currentChat = null; connectedChatId = null;
       if (typeof renderGame === 'function') renderGame(null);
-      $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
+      $('partnerName').textContent = 'Stranger'; $('partnerEmoji').textContent = '🐼';
       $('partnerInfo').textContent = ''; $('commonInfo').textContent = '';
       $('favNotice').classList.add('hidden'); $('typingInfo').textContent = '';
       $('msgWarn').textContent = ''; $('msgs').innerHTML = '';
@@ -1770,7 +1770,7 @@ $('nextBtn').onclick = async () => {
   // Change stranger immediately in the UI: clear the old chat right away,
   // then the new stranger (or host after ~2s) replaces the placeholder.
   currentChat = null;
-  $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
+  $('partnerName').textContent = 'Stranger'; $('partnerEmoji').textContent = '🐼';
   $('partnerInfo').textContent = ''; $('commonInfo').textContent = ''; $('favNotice').classList.add('hidden');
   $('typingInfo').textContent = ''; $('msgWarn').textContent = '';
   $('msgs').innerHTML = '';
@@ -2657,7 +2657,7 @@ vcTeardown = function(statusText, opts){
   var cr=$id('callRegisterBtn');
   if(cr) cr.onclick=function(){ register($id('username').value.trim(),$id('password').value,$id('regPhone').value.trim(),$id('regEmail').value.trim(),$id('regMsg'),$id('authErr')).catch(function(){}); };
   function guard(kind){
-    if(!currentChat||currentChat.isHost){ toast('Calling is only with a real stranger, not the host.'); return false; }
+    if(!currentChat||currentChat.isHost){ toast('Calling is available after you connect with a stranger.'); return false; }
     if(!callReady()){ openCallGate(); return false; }
     var c=kind==='video'?currentChat.videoCall:currentChat.voiceCall;
     if(!c||!c.partnerReady){ toast('The other person has not completed calling registration yet.'); return false; }
