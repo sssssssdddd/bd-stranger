@@ -404,9 +404,34 @@ function leaveChat(chat, userId){
   endCallForChat(chat,'chat-ended');
   chat.leftBy = chat.leftBy || [];
   if(!chat.leftBy.includes(userId)) chat.leftBy.push(userId);
-  if(chat.users.every(u => chat.leftBy.includes(u))) chat.active = false;
+  if(chat.users.every(u => chat.leftBy.includes(u))){ chat.active = false; chat.endedAt = chat.endedAt || now(); }
 }
 function archiveChat(chat){ if(chat){ endCallForChat(chat,'chat-ended'); chat.active=false; chat.archived=true; chat.endedAt=now(); if(chat.isHost) materializeHost(chat,true); } }
+// Boss 24 Dec: admin showed 85 LIVE chats, none actually live. Guests
+// closing the tab never end their chat, so active stayed true forever.
+// A chat is LIVE only while a human participant was seen in the last
+// 60s (clients poll every ~2s in chat). Stale chats auto-end at their
+// last activity; not archived, so favorites can still reopen.
+const CHAT_LIVE_MS = 60000;
+function chatLastActivity(chat){
+  const lastMsg = chat.messages && chat.messages.length ? chat.messages[chat.messages.length-1].at : 0;
+  const seen = Math.max(0, ...chat.users.map(u=>{ const x=db.users[u]; return x && !x.isHost ? (x.lastSeen||0) : 0; }));
+  return Math.max(chat.createdAt||0, lastMsg||0, seen);
+}
+function sweepStaleChats(){
+  let changed=false;
+  for(const chat of Object.values(db.chats)){
+    if(!chat.active) continue;
+    const humans = chat.users.map(u=>db.users[u]).filter(u=>u && !u.isHost && !(chat.leftBy||[]).includes(u.id));
+    if(humans.some(u=>now()-(u.lastSeen||0) < CHAT_LIVE_MS)) continue;
+    endCallForChat(chat,'chat-ended');
+    chat.active=false;
+    chat.endedAt = Math.min(now(), Math.max(chat.createdAt||0, chatLastActivity(chat)));
+    changed=true;
+  }
+  if(changed) save();
+  return changed;
+}
 
 // ---------- voice calls (WebRTC audio, peer-to-peer) ----------
 // Media never touches this server: browsers connect directly (STUN only,
@@ -531,6 +556,7 @@ function bannedPair(a, b) {
          (a.unpaired || []).includes(b.id) || (b.unpaired || []).includes(a.id);
 }
 function tryMatch(me, allowMismatch = false) {
+  sweepStaleChats();
   if (isAdminAccount(me) || me.isHost) return null; // admin/host never steal a guest match
   // Preference is a priority, not a hard wall: first search only for a
   // preference-compatible stranger. After the wait (HOST_WAIT_MS) with no
@@ -581,7 +607,7 @@ function chatView(chat, me, sinceRev) {
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
   return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id), favByPartner: !chat.isHost && chat.favBy.includes(other.id),
     commonInterests: chat.commonInterests,
-    partner: chat.isHost ? { username: 'BD Stranger', emoji: '🤖', mood:'', bio:'' } : (chat.favorite ? { username: other.username, emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' }),
+    partner: chat.isHost ? { username: 'Stranger', emoji: '🐼', mood:'', bio:'' } : (chat.favorite ? { username: other.username, emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' }),
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: chat.isHost ? !!chat.pendingHost
       : !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
@@ -2512,7 +2538,7 @@ const server = http.createServer(async (req, res) => { try {
     const favOther = db.users[chat.users.find(x => x !== me.id)];
     if (me.nextAvoidId === (favOther && favOther.id)) { me.nextAvoidId = null; me.nextAvoidUntil = 0; }
     if (favOther && favOther.nextAvoidId === me.id) { favOther.nextAvoidId = null; favOther.nextAvoidUntil = 0; }
-    chat.active = true; me.waiting = false; save();
+    chat.active = true; chat.endedAt = null; me.waiting = false; save();
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/message' && req.method === 'POST') {
@@ -2535,7 +2561,7 @@ const server = http.createServer(async (req, res) => { try {
     if (chat.isHost) materializeHost(chat, true); // keep the "Hi" ahead of the user's first message
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {},
       replyTo: replySrc ? { id: replySrc.id, text: replySrc.text.slice(0,200), from: replySrc.from } : null }));
-    chat.active = true;
+    chat.active = true; chat.endedAt = null;
     if (chat.isHost) scheduleHostReply(me, chat, text);
     save(); notifyChat(chat,'message',me.id);
     return send(req, res, 200, { chat: chatView(chat, me) });
@@ -2564,7 +2590,7 @@ const server = http.createServer(async (req, res) => { try {
     const text = label + pick(ICEBREAKERS[kind]);
     if (chat.isHost) materializeHost(chat, true); // keep the "Hi" ahead of the icebreaker
     chat.messages.push(bumpRev(chat, { id: id(), from: me.id, text, at: now(), readBy: [me.id], reactions: {}, kind: 'icebreaker' }));
-    chat.active = true; notifyChat(chat,'message',me.id);
+    chat.active = true; chat.endedAt = null; notifyChat(chat,'message',me.id);
     if (chat.isHost) scheduleHostReply(me, chat, text);
     save();
     return send(req, res, 200, { chat: chatView(chat, me) });
@@ -2842,6 +2868,7 @@ const server = http.createServer(async (req, res) => { try {
   if (p.startsWith('/api/admin/')) {
     if (!me.isAdmin) return send(req, res, 403, { error: 'Admin only.' });
     if (p === '/api/admin/overview') {
+      sweepStaleChats();
       Object.values(db.chats).forEach(c=>materializeHost(c));
       const chats = Object.values(db.chats);
       return send(req, res, 200, {
@@ -2881,6 +2908,7 @@ const server = http.createServer(async (req, res) => { try {
       const u = db.users[q] || Object.values(db.users).find(x =>
         !x.isHost && x.username.toLowerCase() === q.toLowerCase());
       if (!u || u.isHost) return send(req, res, 404, { error: 'User not found.' });
+      sweepStaleChats();
       const mine = Object.values(db.chats).filter(c => c.users.includes(u.id));
       mine.forEach(c => materializeHost(c));
       const lastAt = c => c.messages.length ? c.messages[c.messages.length - 1].at : c.createdAt;
@@ -2892,7 +2920,7 @@ const server = http.createServer(async (req, res) => { try {
         totalChats: mine.length,
         chats: mine.slice(0, 500).map(c => ({
           chatId: c.id, favorite: c.favorite, isHost: !!c.isHost,
-          archived: !!c.archived, active: !!c.active, createdAt: c.createdAt,
+          archived: !!c.archived, active: !!c.active, createdAt: c.createdAt, endedAt:c.endedAt||null,
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'),
           participants:c.users.map(adminParticipant), partner: c.users.filter(x => x !== u.id)
             .map(x => db.users[x]?.username || 'BD Stranger').join(', '),
@@ -2900,6 +2928,7 @@ const server = http.createServer(async (req, res) => { try {
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })) });
     }
     if (p === '/api/admin/chat') {
+      sweepStaleChats();
       const chat = db.chats[url.searchParams.get('id')];
       if (!chat) return send(req, res, 404, { error: 'Chat not found.' });
       materializeHost(chat);
