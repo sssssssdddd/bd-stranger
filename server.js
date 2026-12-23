@@ -75,7 +75,7 @@ function cleanMood(v){ return MOODS.includes(v) ? v : ''; }
 function cleanBio(v){ const t=String(v||'').trim().replace(/\s+/g,' ').slice(0,80); return blockedShare(t) ? '' : t; }
 
 // ---------- state ----------
-let db = { users: {}, chats: {}, reports: [], visits: [], deletedUsers: {}, seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0,callCount:0,callAccepted:0,callEnded:0,videoCallCount:0,videoConnected:0,connectedCount:0}, callEvents:[] };
+let db = { users: {}, chats: {}, reports: [], visits: [], deletedUsers: {}, seq: 1, settings:{hostEnabled:true,announcement:''}, stats:{nextCount:0,queueCount:0,matchCount:0,hostChatCount:0,favoriteTaps:0,callCount:0,callAccepted:0,callEnded:0,videoCallCount:0,videoConnected:0,connectedCount:0}, callEvents:[], contactMessages:[] };
 const DATA_FILE = path.join(__dirname, 'data.json');
 let pgPool = null, saveTimer = null, loadedRev = 0, lastSnapshotAt = 0;
 
@@ -116,6 +116,8 @@ function mergeStates(remote) {
     merged.unpaired = [...new Set([...(mine.unpaired || []), ...(u.unpaired || [])])];
     merged.loginDays = [...new Set([...(mine.loginDays || []), ...(u.loginDays || [])])].sort().slice(-90);
     merged.loginCount = Math.max(mine.loginCount || 0, u.loginCount || 0);
+    const notifById = new Map(); for (const n of [...(mine.notifications||[]), ...(u.notifications||[])]) notifById.set(n.id, n);
+    merged.notifications = [...notifById.values()].sort((a,b)=>(a.at||0)-(b.at||0)).slice(-50);
     merged.lastSeen = Math.max(mine.lastSeen || 0, u.lastSeen || 0);
     // Guest->account upgrade must never revert via a stale guest copy.
     const acct = (!mine.isGuest && mine.pw) ? mine : ((!u.isGuest && u.pw) ? u : null);
@@ -139,6 +141,10 @@ function mergeStates(remote) {
     db.chats[cid] = merged;
   }
   db.callEvents = db.callEvents || [];
+  db.contactMessages = db.contactMessages || [];
+  const cmIds = new Set(db.contactMessages.map(m => m.id));
+  for (const m of (remote.contactMessages || [])) if (!cmIds.has(m.id)) db.contactMessages.push(m);
+  db.contactMessages.sort((a,b)=>(a.at||0)-(b.at||0)); db.contactMessages = db.contactMessages.slice(-500);
   const callEvIds = new Set(db.callEvents.map(e => e.id));
   for (const e of (remote.callEvents || [])) if (!callEvIds.has(e.id)) db.callEvents.push(e);
   db.callEvents.sort((a,b)=>(a.at||0)-(b.at||0)); db.callEvents = db.callEvents.slice(-200);
@@ -330,7 +336,7 @@ function ensureHost(){ if(db.users[HOST_ID]) db.users[HOST_ID].username='BD Stra
 // admin tab instead of the host, got no reply, and left (nrjr, 20 Dec
 // 23:09). Admin queueing goes straight to the host (host test still works).
 function isAdminAccount(u){ return !!u && (!!u.isAdmin || String(u.username||'').toLowerCase()==='demo_boss'); }
-function migrate(){ ensureHost(); for(const u of Object.values(db.users)) if(isAdminAccount(u)||u.isHost) u.waiting=false; db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps','callCount','callAccepted','callEnded','videoCallCount','videoConnected','connectedCount'])db.stats[k]=db.stats[k]||0; db.callEvents=db.callEvents||[]; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.voiceCall=!!u.voiceCall; u.videoCall=!!u.videoCall; u.favOnlineSeen=u.favOnlineSeen||null; u.isGuest=!!u.isGuest; u.pendingFavoriteChatId=u.pendingFavoriteChatId||null; u.phone=u.phone||''; u.email=u.email||''; delete u.emailVerifiedAt; delete u.verifyTokenHash; delete u.verifyExpiresAt; delete u.emailStatus; delete u.emailSentAt; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
+function migrate(){ ensureHost(); for(const u of Object.values(db.users)) if(isAdminAccount(u)||u.isHost) u.waiting=false; db.settings=db.settings||{}; if(db.settings.hostEnabled===undefined)db.settings.hostEnabled=true; db.settings.announcement=db.settings.announcement||''; db.stats=db.stats||{}; for(const k of ['nextCount','queueCount','matchCount','hostChatCount','favoriteTaps','callCount','callAccepted','callEnded','videoCallCount','videoConnected','connectedCount'])db.stats[k]=db.stats[k]||0; db.callEvents=db.callEvents||[]; for(const u of Object.values(db.users)){ u.loginDays=u.loginDays||[]; u.loginCount=u.loginCount||0; u.lastLoginAt=u.lastLoginAt||u.createdAt||now(); u.blocked=u.blocked||[]; u.unpaired=u.unpaired||[]; u.banned=!!u.banned; u.mood=u.mood||''; u.bio=u.bio||''; u.voiceCall=!!u.voiceCall; u.videoCall=!!u.videoCall; u.favOnlineSeen=u.favOnlineSeen||null; u.isGuest=!!u.isGuest; u.pendingFavoriteChatId=u.pendingFavoriteChatId||null; u.phone=u.phone||''; u.email=u.email||''; delete u.emailVerifiedAt; delete u.verifyTokenHash; delete u.verifyExpiresAt; delete u.emailStatus; delete u.emailSentAt; } db.chats=db.chats||{}; db.deletedUsers=db.deletedUsers||{}; db.reports=db.reports||[]; db.visits=db.visits||[]; db.contactMessages=db.contactMessages||[]; for(const u of Object.values(db.users)) u.notifications=Array.isArray(u.notifications)?u.notifications.slice(-50):[]; for(const u of Object.values(db.users)){u.source=u.source||'Direct / Unknown'; u.lastSource=u.lastSource||u.source;} db.reports.forEach(r=>r.status=r.status||'open'); delete db.signals; }
 function touchDay(u){ const d=dayKey(now()); if(!u.loginDays.includes(d)){u.loginDays.push(d); u.loginDays=u.loginDays.slice(-90);} }
 function isOnlineUser(u) { return !!u && !u.isHost && !u.banned && now() - u.lastSeen < 20000; }
 let onlineCache = { at: 0, n: 0 };
@@ -414,6 +420,9 @@ function finishCall(call, reason, byId){
   call.state='ended'; call.endedAt=now(); call.endReason=reason; call.endedBy=byId||null;
   db.stats.callEnded=(db.stats.callEnded||0)+1;
   logCallEvent(call, was==='ringing' ? (reason==='declined'?'declined':reason==='cancelled'?'cancelled':'missed') : 'ended', byId, reason);
+  if (was === 'ringing' && reason !== 'cancelled')
+    addNotification(call.callee, 'missed_call', 'Missed call from a stranger',
+      'Open chat or call back when you are both online.', call.chatId, 'Stranger');
   const chat=db.chats[call.chatId]; if(chat) notifyChat(chat,'call');
   save();
   // Keep the ended record briefly so both sides' polls learn it ended,
@@ -474,8 +483,16 @@ function favoritesOf(userId) {
         unread: c.messages.filter(m => m.from !== userId && !m.readBy.includes(userId)).length };
     }).sort((a, b) => b.lastAt - a.lastAt);
 }
+function otherId0(chat, userId){ return chat.users.find(x => x !== userId); }
+function addNotification(userId, type, text, sub, chatId, username) {
+  const u = db.users[userId]; if (!u || u.isHost) return;
+  u.notifications = Array.isArray(u.notifications) ? u.notifications : [];
+  u.notifications.push({ id: id(), type, text, sub: sub || '', chatId: chatId || null,
+    username: username || '', at: now(), read: false });
+  u.notifications = u.notifications.slice(-50);
+}
 function compatible(a, b) {
-  const ok = (x, y) => x.lookingFor === 'any' || x.lookingFor === y.gender;
+  const ok = (x, y) => x.lookingFor === 'any' || y.gender === 'any' || x.lookingFor === y.gender;
   return ok(a, b) && ok(b, a);
 }
 function bannedPair(a, b) {
@@ -1535,6 +1552,18 @@ const server = http.createServer(async (req, res) => { try {
     if(db.visits.length>20000) db.visits=db.visits.slice(-20000);
     save(); return send(req, res,200,{ok:true,source:info.source});
   }
+  if (p === '/api/contact' && req.method === 'POST') {
+    const name = String(body.name || '').trim().slice(0, 80);
+    const email = cleanEmail(body.email);
+    const message = String(body.message || '').trim().slice(0, 2000);
+    if (!name) return send(req, res, 400, { error: 'Enter your name.' });
+    if (email.error) return send(req, res, 400, { error: email.error });
+    if (message.length < 3) return send(req, res, 400, { error: 'Write a short message.' });
+    db.contactMessages = db.contactMessages || [];
+    db.contactMessages.push({ id: id(), name, email: email.value, message, at: now(), status: 'open' });
+    db.contactMessages = db.contactMessages.slice(-500);
+    save(); return send(req, res, 200, { ok: true });
+  }
   // --- auth ---
   if (p === '/api/guest' && req.method === 'POST') {
     // Instant guest: no signup. Gender/preference only; token in
@@ -1542,7 +1571,7 @@ const server = http.createServer(async (req, res) => { try {
     let username; do { username = 'guest_' + crypto.randomBytes(3).toString('hex'); } while (userByUsername(username));
     const i = sourceInfo(body);
     const u = { id: id(), username, salt: '', pw: '', isGuest: true,
-      gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
+      gender: ['male','female','any'].includes(body.gender) ? body.gender : 'any',
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20),
       source:i.source, lastSource:i.source, referrer:i.referrer, utm_source:i.utm_source, utm_medium:i.utm_medium, utm_campaign:i.utm_campaign,
@@ -1568,7 +1597,7 @@ const server = http.createServer(async (req, res) => { try {
       if (hashPw(password, existing.salt) !== existing.pw)
         return send(req, res, 401, { error: 'Wrong password for this username. Enter the correct password, or choose a new username.' });
       if (existing.banned && !existing.isAdmin) return send(req, res, 403, { error: 'This account has been banned.' });
-      if (['male','female'].includes(body.gender)) existing.gender = body.gender;
+      if (['male','female','any'].includes(body.gender)) existing.gender = body.gender;
       if (['male','female','any'].includes(body.lookingFor)) existing.lookingFor = body.lookingFor;
       if (Array.isArray(body.interests) && body.interests.length)
         existing.interests = body.interests.map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 20);
@@ -1584,7 +1613,7 @@ const server = http.createServer(async (req, res) => { try {
     }
     const salt = crypto.randomBytes(8).toString('hex');
     const u = { id: id(), username, salt, pw: hashPw(password, salt),
-      gender: ['male','female'].includes(body.gender) ? body.gender : 'male',
+      gender: ['male','female','any'].includes(body.gender) ? body.gender : 'any',
       lookingFor: ['male','female','any'].includes(body.lookingFor) ? body.lookingFor : 'any',
       interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20), ...(()=>{const i=sourceInfo(body);return{source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign};})(),
       mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true && body.videoCall !== false, videoCall: body.voiceCall === true && body.videoCall !== false, contact: contact.value,
@@ -1612,7 +1641,7 @@ const server = http.createServer(async (req, res) => { try {
     const i=sourceInfo(body);
     const u={id:id(),username,salt,pw:hashPw(password,salt),isGuest:false,
       phone:phone.value,email:email.value,
-      gender:['male','female'].includes(body.gender)?body.gender:'male',
+      gender:['male','female','any'].includes(body.gender)?body.gender:'any',
       lookingFor:['male','female','any'].includes(body.lookingFor)?body.lookingFor:'any',
       interests:(Array.isArray(body.interests)?body.interests:[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean).slice(0,20),
       source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign,
@@ -1748,7 +1777,7 @@ const server = http.createServer(async (req, res) => { try {
       message:'Saved. Calling is ready on your account.'});
   }
   if (p === '/api/profile' && req.method === 'POST') {
-    if (['male','female'].includes(body.gender)) me.gender = body.gender;
+    if (['male','female','any'].includes(body.gender)) me.gender = body.gender;
     if (['male','female','any'].includes(body.lookingFor)) me.lookingFor = body.lookingFor;
     if (Array.isArray(body.interests))
       me.interests = body.interests.map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20);
@@ -1774,6 +1803,42 @@ const server = http.createServer(async (req, res) => { try {
   }
 
 
+  if (p === '/api/people' && req.method === 'GET') {
+    const people = Object.values(db.users)
+      .filter(u => u.id !== me.id && isOnlineUser(u) && !isAdminAccount(u) && !bannedPair(me, u))
+      .map(u => { const c = chatOf(u.id);
+        return { id: u.id, name: 'Stranger', emoji: u.emoji, gender: u.gender,
+          interests: (u.interests || []).slice(0, 5), mood: u.mood || '',
+          callOn: !!(u.voiceCall && u.videoCall), callReady: callReady(u),
+          waiting: !!u.waiting, chatting: !!c && !c.isHost }; })
+      .sort((a, b) => (b.waiting - a.waiting) || (b.callOn - a.callOn));
+    return send(req, res, 200, { people, online: people.length + 1 });
+  }
+  if (p === '/api/people/connect' && req.method === 'POST') {
+    const other = db.users[String(body.userId || '')];
+    if (!other || other.id === me.id || other.isHost || isAdminAccount(other) || other.banned)
+      return send(req, res, 404, { error: 'That stranger is no longer available.' });
+    if (bannedPair(me, other)) return send(req, res, 403, { error: 'You cannot chat with this stranger.' });
+    if (!isOnlineUser(other) || !other.waiting || (chatOf(other.id) && !chatOf(other.id).isHost))
+      return send(req, res, 409, { error: 'That stranger is busy right now. Try another.' });
+    for (const u of [me, other]) { const hc = chatOf(u.id); if (hc && hc.isHost) archiveChat(hc);
+      else if (hc && u.id === me.id) leaveChat(hc, me.id); }
+    const common = (other.interests || []).filter(i => (me.interests || []).includes(i));
+    const chat = { id: id(), users: [me.id, other.id], messages: [], favBy: [], favorite: false,
+      active: true, createdAt: now(), commonInterests: common, typing: {} };
+    db.chats[chat.id] = chat; me.waiting = other.waiting = false;
+    db.stats.matchCount = (db.stats.matchCount || 0) + 1;
+    save(); notifyChat(chat, 'match');
+    return send(req, res, 200, { chat: chatView(chat, me) });
+  }
+  if (p === '/api/notifications' && req.method === 'GET') {
+    const list = [...(me.notifications || [])].sort((a, b) => b.at - a.at);
+    return send(req, res, 200, { notifications: list, unread: list.filter(n => !n.read).length });
+  }
+  if (p === '/api/notifications/read' && req.method === 'POST') {
+    for (const n of (me.notifications || [])) if (!body.id || n.id === body.id) n.read = true;
+    save(); return send(req, res, 200, { ok: true });
+  }
   if (p === '/api/change-password' && req.method === 'POST') {
     if (me.isGuest) return send(req, res, 403, { error: 'Create an account first to set a password.', code:'need_account' });
     const current = String(body.currentPassword || '');
@@ -1823,7 +1888,9 @@ const server = http.createServer(async (req, res) => { try {
     for (const f of favs) {
       nextSeen[f.chatId] = !!f.online;
       if (!firstPoll && f.online && !seen[f.chatId])
-        notifications.push({ type:'fav_online', chatId:f.chatId, username:f.username, emoji:f.emoji });
+        { notifications.push({ type:'fav_online', chatId:f.chatId, username:f.username, emoji:f.emoji });
+        addNotification(me.id, 'fav_online', f.username + ' is online for calls',
+          'Both of you have Call enabled.', f.chatId, f.username); }
     }
     me.favOnlineSeen = nextSeen;
     // Plain polls only mutate lastSeen/favOnlineSeen (ephemeral) — no DB
@@ -1898,6 +1965,13 @@ const server = http.createServer(async (req, res) => { try {
     save();
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
+  if (p === '/api/call/rate' && req.method === 'POST') {
+    const rating = body.rating === 'good' ? 'good' : body.rating === 'poor' ? 'poor' : '';
+    if (!rating) return send(req, res, 400, { error: 'Choose Good or Poor.' });
+    db.stats[rating === 'good' ? 'callRatedGood' : 'callRatedPoor'] =
+      (db.stats[rating === 'good' ? 'callRatedGood' : 'callRatedPoor'] || 0) + 1;
+    save(); return send(req, res, 200, { ok: true });
+  }
   if (p === '/api/typing' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
     if (chat && chat.users.includes(me.id)) { chat.typing[me.id] = now(); notifyTyping(chat,me.id); }
@@ -1912,8 +1986,18 @@ const server = http.createServer(async (req, res) => { try {
     if (!chat.favBy.includes(me.id)) { chat.favBy.push(me.id); db.stats.favoriteTaps=(db.stats.favoriteTaps||0)+1; }
     if (chat.users.every(u => chat.favBy.includes(u))) chat.favorite = true;
     bumpRev(chat);
+    addNotification(otherId0(chat, me.id), 'favorite', 'A stranger added you to favorites',
+      'You can reconnect anytime from your Favorites list.', chat.id, 'Stranger');
     save(); notifyChat(chat,'favorite',me.id);
     return send(req, res, 200, { mutual: chat.favorite, saved: true, favorites: favoritesOf(me.id), chat: chatView(chat, me) });
+  }
+  if (p === '/api/unfavorite' && req.method === 'POST') {
+    const chat = db.chats[body.chatId];
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
+    chat.favBy = (chat.favBy || []).filter(u => u !== me.id);
+    if (!chat.users.every(u => chat.favBy.includes(u))) chat.favorite = false;
+    bumpRev(chat); save(); notifyChat(chat, 'favorite', me.id);
+    return send(req, res, 200, { ok: true, favorites: favoritesOf(me.id) });
   }
   if (p === '/api/unpair' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
@@ -1947,6 +2031,11 @@ const server = http.createServer(async (req, res) => { try {
       against: db.users[chat.users.find(x => x !== me.id)].username,
       reason: String(body.reason || '').slice(0, 500), at: now(), status:'open',
       snapshot: chat.messages.slice(-50).map(m => ({ from: db.users[m.from].username, text: m.text, at: m.at })) });
+    if (db.settings && db.settings.autoBanReports) {
+      const against = db.users[chat.users.find(x => x !== me.id)];
+      const open = db.reports.filter(r => r.against === against.username && (r.status||'open') === 'open').length;
+      if (open >= 5 && !against.isAdmin) against.banned = true;
+    }
     save(); return send(req, res, 200, { ok: true });
   }
   // --- voice call signaling (audio is peer-to-peer, never via server) ---
@@ -2088,7 +2177,7 @@ const server = http.createServer(async (req, res) => { try {
           users: c.users.map(x => db.users[x]?.username || 'BD Stranger'), active: !!c.active, lastAt: c.messages.length?c.messages[c.messages.length-1].at:c.createdAt,
           messageCount: c.messages.length,
           lastMessage: c.messages.length ? c.messages[c.messages.length - 1].text : '' })),
-        reports: db.reports.slice().reverse(), calls: adminCalls(),
+        reports: db.reports.slice().reverse(), contactMessages: (db.contactMessages||[]).slice().reverse(), calls: adminCalls(),
         analytics: analytics() });
     }
     if (p === '/api/admin/logout' && req.method === 'POST') {
@@ -2207,6 +2296,8 @@ const server = http.createServer(async (req, res) => { try {
     }
     if (p === '/api/admin/settings' && req.method === 'POST') {
       if(body.hostEnabled!==undefined)db.settings.hostEnabled=!!body.hostEnabled;
+      for(const k of ['autoFlagSpam','autoBanReports','requireReportReason'])
+        if(body[k]!==undefined)db.settings[k]=!!body[k];
       if(body.announcement!==undefined)db.settings.announcement=String(body.announcement||'').slice(0,300);
       save(); return send(req, res,200,{ok:true,settings:db.settings});
     }
