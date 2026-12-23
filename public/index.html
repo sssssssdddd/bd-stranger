@@ -454,6 +454,175 @@ body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:n
  .partnerLine .avatar{width:28px;height:28px}
  #partnerName{max-width:76px}
 }
+
+/* Boss 23 Dec night: whole board fits screen (PC+phone, no scroll),
+   same layout both players, chat history + composer visible and
+   usable while playing, guest = Ludo only (others register). */
+body.game-open #msgs{display:flex!important;flex:0 0 auto;height:clamp(58px,11dvh,96px);
+  min-height:0;padding:8px 2px;margin-top:6px;overflow-y:auto;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+body.game-open #msgs .msg{padding:7px 11px;font-size:14px}
+body.game-open .iceRow{display:none!important}
+body.game-open #typingInfo{display:block;flex:none;min-height:0;font-size:12px;margin:2px 0 0}
+body.game-open #msgWarn{min-height:0;margin:0}
+#gamePanel{padding:12px}
+#gamePanel .gamePanelHead{flex:none}
+#gameClosePanel{min-width:38px;min-height:38px}
+.gameHead{flex:none}
+.gameActs button,.gameRow button{min-height:40px;padding:8px 14px}
+.gameLog{margin:2px 0 6px;font-size:13px}
+#gameBody .sub{margin:4px 0 6px}
+.gamePick.locked .gamePreview{filter:grayscale(.55);opacity:.75}
+.gamePick.locked .gamePickTap{color:#F2C94C}
+/* Board size caps: width also limited by viewport height so the
+   WHOLE board + controls fit without scrolling, both sides alike. */
+.gGrid{width:min(100%,420px,calc(100dvh - 385px))}
+#gamePanel[data-kind="chess"] .gGrid,
+#gamePanel[data-kind="monopoly"] .gGrid{width:min(100%,440px,calc(100dvh - 415px))}
+#gamePanel[data-kind="connect4"] .gGrid{width:min(100%,420px,calc(100dvh - 425px))}
+#gamePanel[data-kind="onitama"] .oniGrid{width:min(100%,280px,calc(100dvh - 450px))}
+#gamePanel[data-kind="quoridor"] .quorGrid{width:min(100%,420px,calc(100dvh - 445px))}
+.monoGrid{width:min(100%,440px,calc(100dvh - 415px))}
+.oniGrid{width:min(100%,280px,calc(100dvh - 450px))}
+.drawCanvas{width:min(100%,540px,calc((100dvh - 430px)*1.45))}
+.backBoard{width:min(100%,560px)}
+.backPoint{min-height:54px}
+.gDrop{min-height:42px;min-width:38px;font-size:18px}
+/* Dots & Boxes: big visible line tap targets */
+.dotsGrid{grid-template-columns:30px repeat(4,1fr 30px);width:min(100%,400px);
+  grid-template-rows:repeat(4,28px 1fr) 28px;
+  width:min(100%,440px);gap:2px}
+.dot{width:14px;height:14px}
+.dotEdge{background:rgba(43,217,143,.16);border:1px dashed rgba(43,217,143,.55);
+  border-radius:6px;min-height:28px;min-width:28px}
+.dotEdge.h{height:28px}
+.dotEdge.v{width:28px;height:auto;min-height:38px}
+.dotEdge:not(:disabled):hover,.dotEdge:not(:disabled):active{background:rgba(43,217,143,.45)}
+.dotEdge.taken{border-style:solid}
+.dotEdge.taken.p0{background:#2BD98F}.dotEdge.taken.p1{background:#F2C94C}
+.dotBox{height:clamp(34px,5.5dvh,44px);font-size:12px;font-weight:700}
+/* Quoridor: pawn cells much bigger than wall gaps */
+.quorGrid{grid-template-columns:repeat(8,1fr .38fr) 1fr;
+  grid-template-rows:repeat(8,1fr .38fr) 1fr;gap:1px}
+.quorCell{font-size:20px;min-width:0;min-height:0}
+.quorJoint{min-width:0;min-height:0;background:rgba(242,201,76,.14)}
+.quorGap{min-height:0}
+/* Onitama cards compact so board + both card rows fit */
+#gamePanel[data-kind="onitama"] .gameRow{flex-wrap:nowrap;overflow-x:auto;margin-top:6px;padding-bottom:2px}
+.oniCard{padding:4px 7px;gap:5px;min-height:44px;flex:none;flex-direction:row}
+.oniCard b{font-size:13px}
+.oniMini{width:28px}
+/* Battleship */
+.shipBox b{display:block;margin-bottom:4px;font-size:14px}
+.shipGrid{width:100%}
+@media(max-width:899px){
+ body.game-open .chatFootActions{display:none!important}
+ body.game-open #commonInfo,body.game-open #favNotice{display:none!important}
+ #gamePanel{padding:10px;margin-top:6px}
+ .shipBoards{display:flex;flex-direction:column;gap:10px;align-items:center}
+ .shipBox{width:min(100%,340px,calc(100dvh - 425px))}
+ .shipBox:last-child{order:-1} /* partner sea (fire target) first */
+}
+@media(max-height:700px){
+ body.game-open #msgs{height:52px}
+ body.game-open #typingInfo{display:none}
+ .gamePreview{height:64px}
+}
+@media(min-width:900px){
+ /* PC: game left, chat history right, composer full width below —
+    same for both players, board fully in screen. */
+ body.game-open #chatView{flex-direction:row;flex-wrap:wrap;align-content:flex-start;column-gap:14px}
+ body.game-open #chatView .head,body.game-open #gameInviteBanner,
+ body.game-open #callBar,body.game-open #commonInfo,body.game-open #favNotice,
+ body.game-open #upgradePanel,body.game-open #typingInfo,
+ body.game-open .composer,body.game-open #msgWarn,
+ body.game-open .chatFootActions{flex:0 0 100%;width:100%}
+ body.game-open #gamePanel{order:2;flex:1 1 54%;min-width:0;height:calc(100dvh - 315px);margin-top:8px}
+ body.game-open #msgs{order:3;flex:1 1 34%;min-width:0;height:calc(100dvh - 315px);
+   margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:12px}
+ body.game-open #typingInfo{order:4}
+ body.game-open .composer{order:5}
+ body.game-open #msgWarn{order:6}
+ body.game-open .chatFootActions{order:7}
+ .gGrid{width:min(100%,440px,calc(100dvh - 430px))}
+ #gamePanel[data-kind="chess"] .gGrid,
+ #gamePanel[data-kind="monopoly"] .gGrid{width:min(100%,440px,calc(100dvh - 460px))}
+ #gamePanel[data-kind="connect4"] .gGrid{width:min(100%,440px,calc(100dvh - 470px))}
+ #gamePanel[data-kind="onitama"] .oniGrid{width:min(100%,320px,calc(100dvh - 540px))}
+ #gamePanel[data-kind="quoridor"] .quorGrid{width:min(100%,440px,calc(100dvh - 500px))}
+ .drawCanvas{width:min(100%,540px,calc((100dvh - 460px)*1.45))}
+ .shipBoards{grid-template-columns:1fr 1fr;gap:12px}
+ .shipBox{width:min(100%,300px,calc(100dvh - 500px));margin:0 auto}
+ .dotsGrid{width:min(100%,440px)}
+}
+
+/* fit refinements: help line under board yields to board+controls */
+#gamePanel[data-kind="chess"] .gameBoardWrap>p.sub:last-child,
+#gamePanel[data-kind="monopoly"] .gameBoardWrap>p.sub:last-child,
+#gamePanel[data-kind="backgammon"] .gameBoardWrap>p.sub:last-child,
+#gamePanel[data-kind="onitama"] .gameBoardWrap>p.sub:last-child{display:none}
+@media(max-height:700px){
+ body.game-open #msgs{height:44px}
+ body.game-open .gameLog{display:none}
+ #gamePanel{padding:8px}
+ .dotsGrid{grid-template-rows:repeat(4,24px 1fr) 24px}
+ .dotEdge{min-height:24px}.dotEdge.h{height:24px}
+}
+@media(min-width:900px){
+ body.game-open .topbar{padding:6px 24px 2px}
+ body.game-open .wrap{padding-bottom:10px}
+ body.game-open #chatView{padding:12px 16px}
+ body.game-open .chatFootActions,body.game-open #msgWarn{display:none!important}
+ body.game-open #gamePanel,body.game-open #msgs{height:calc(100dvh - 270px)}
+ .gGrid{width:min(100%,440px,calc(100dvh - 460px))}
+ #gamePanel[data-kind="othello"] .gGrid{width:min(100%,440px,calc(100dvh - 440px))}
+ #gamePanel[data-kind="chess"] .gGrid,
+ #gamePanel[data-kind="monopoly"] .gGrid{width:min(100%,440px,calc(100dvh - 470px))}
+ #gamePanel[data-kind="onitama"] .oniGrid{width:min(100%,280px,calc(100dvh - 580px))}
+ #gamePanel[data-kind="quoridor"] .quorGrid{width:min(100%,440px,calc(100dvh - 500px))}
+ .drawCanvas{width:min(100%,540px,calc((100dvh - 490px)*1.45))}
+ .dotsGrid{width:min(100%,400px)}
+}
+
+/* Battleship phone: placing = own fleet large + controls visible
+   (partner sea hidden until battle); battle = partner sea large. */
+@media(max-width:899px){
+ #gamePanel[data-kind="battleship"][data-ship-phase="place"] .shipBox:last-child{display:none}
+ #gamePanel[data-kind="battleship"][data-ship-phase="place"] .shipBox:first-child{order:0}
+ #gamePanel[data-kind="battleship"] .shipBox{width:min(100%,340px,calc(100dvh - 400px))}
+ #gamePanel[data-kind="battleship"][data-ship-phase="battle"] .shipBox:first-child{width:min(55%,190px)}
+}
+@media(min-width:900px){
+ .shipBox{width:min(100%,300px,calc(100dvh - 520px))}
+}
+
+@media(max-width:899px){
+ #gamePanel[data-kind="battleship"] .shipBox{width:min(100%,340px,calc(100dvh - 430px))}
+ #gamePanel[data-kind="battleship"] .gameRow{flex-wrap:nowrap;overflow-x:auto}
+ #gamePanel[data-kind="battleship"] .gameRow button{flex:none}
+}
+@media(min-width:900px){ .shipBox{width:min(100%,300px,calc(100dvh - 535px))} }
+
+.monoCell{font-size:9px;line-height:1.15;word-break:break-word}
+
+#gamePanel[data-kind="battleship"] .gameBoardWrap>p.sub:last-child{display:none}
+
+#gamePanel[data-kind="battleship"] .gameRow{flex-wrap:wrap}
+#gamePanel[data-kind="battleship"] .gameRow>span{flex:0 0 100%;font-size:13px}
+#gamePanel[data-kind="battleship"] .gameRow button{flex:none;padding:8px 10px}
+@media(max-width:899px){
+ #gamePanel[data-kind="battleship"] .shipBox{width:min(100%,334px,calc(100dvh - 430px))}
+}
+
+@media(max-width:899px){
+ #gamePanel[data-kind="battleship"] .gameRow{gap:6px}
+ #gamePanel[data-kind="battleship"] .gameRow button{padding:8px 9px;font-size:13px}
+}
+
+@media(max-width:899px){
+ /* phone battle: partner sea is the tap board; own fleet stays on PC */
+ #gamePanel[data-kind="battleship"][data-ship-phase="battle"] .shipBox:first-child{display:none}
+}
 </style></head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -616,8 +785,8 @@ body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:n
       <button class="main" id="savePassword">Change password</button>
     </div>
     <div id="upgradePanel" class="hidden">
-      <h3 style="margin:0 0 8px">❤️ Save this favorite</h3>
-      <p class="sub" style="text-align:left">Create a free account so your favorite list is saved and you can chat again later. Your current chat stays open.</p>
+      <h3 style="margin:0 0 8px" id="upgradeTitle">❤️ Save this favorite</h3>
+      <p class="sub" id="upgradeSub" style="text-align:left">Create a free account so your favorite list is saved and you can chat again later. Your current chat stays open.</p>
       <label>Username</label><input id="upUsername" autocomplete="username">
       <label>Password</label><input id="upPassword" type="password" autocomplete="new-password">
       <label>Phone or email (optional)</label><input id="upContact" autocomplete="email" inputmode="email" placeholder="01XXXXXXXXX or you@example.com" maxlength="120">
@@ -997,8 +1166,19 @@ $('guestBtn').onclick = async () => {
     enterChat();
   } catch (e) { $('authErr').textContent = e.message; }
 };
-function showUpgrade(){ $('upgradePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); $('upErr').textContent=''; setTimeout(()=>$('upUsername').focus(),50); }
-$('upgradeCancel').onclick = () => $('upgradePanel').classList.add('hidden');
+function showUpgrade(){ window.__gameRegister=false;
+  $('upgradeTitle').textContent='❤️ Save this favorite';
+  $('upgradeSub').textContent='Create a free account so your favorite list is saved and you can chat again later. Your current chat stays open.';
+  $('upgradeBtn').textContent='Create account & save favorite';
+  $('upgradePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); $('upErr').textContent=''; setTimeout(()=>$('upUsername').focus(),50); }
+function showGameRegister(gameName){ window.__gameRegister=true;
+  $('upgradeTitle').textContent='🎮 Register to play'+(gameName?' '+gameName:'');
+  $('upgradeSub').textContent='Guests can play Ludo free. Create a free account to unlock all 11 games — your current chat stays open.';
+  $('upgradeBtn').textContent='Create account & unlock games';
+  $('upgradePanel').classList.remove('hidden'); $('favPanel').classList.add('hidden'); $('profilePanel').classList.add('hidden'); $('passwordPanel').classList.add('hidden'); $('upErr').textContent='';
+  $('upgradePanel').scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>$('upUsername').focus(),50); }
+$('upgradeCancel').onclick = () => { window.__gameRegister=false; $('upgradePanel').classList.add('hidden'); };
 $('upgradeBtn').onclick = async () => {
   try {
     const contact = $('upContact').value.trim();
@@ -1010,8 +1190,15 @@ $('upgradeBtn').onclick = async () => {
     if (d.favorites) renderFavs(d.favorites);
     if (d.chat) renderChat(d.chat);
     syncGuestUI();
-    alert(d.favoriteSaved ? (d.mutual ? 'Account created ❤️ You both favorited each other — saved in your favorite list.' : 'Account created ❤️ Saved in your favorite list. Tap Favorite list anytime to chat again.') : 'Account created ❤️ Your favorites will now be saved.');
-    openFavs(false);
+    if (window.__gameRegister) { window.__gameRegister=false;
+      alert('Account created 🎮 All 11 games unlocked!');
+      if (typeof toggleGames==='function') toggleGames(true);
+      if (typeof renderGame==='function' && currentChat) renderGame(currentChat,true);
+      poll();
+    } else {
+      alert(d.favoriteSaved ? (d.mutual ? 'Account created ❤️ You both favorited each other — saved in your favorite list.' : 'Account created ❤️ Saved in your favorite list. Tap Favorite list anytime to chat again.') : 'Account created ❤️ Your favorites will now be saved.');
+      openFavs(false);
+    }
   } catch (e) { $('upErr').textContent = e.message; }
 };
 function syncGuestUI(){
@@ -2544,16 +2731,22 @@ const GAME_PREVIEW={
  backgammon:GP('<rect x="12" y="10" width="96" height="70" rx="6" fill="#181C23" stroke="#2C3139"/>'+[0,1,2,3,4,5].map(i=>'<polygon points="'+(18+i*15)+',14 '+(30+i*15)+',14 '+(24+i*15)+',42" fill="'+(i%2?'#F2C94C':'#2BD98F')+'" opacity=".75"/><polygon points="'+(18+i*15)+',76 '+(30+i*15)+',76 '+(24+i*15)+',48" fill="'+(i%2?'#2BD98F':'#F2C94C')+'" opacity=".75"/>').join('')+'<circle cx="24" cy="24" r="6" fill="#F5F7FA"/><circle cx="54" cy="24" r="6" fill="#0A0A0A" stroke="#8A93A3"/><circle cx="84" cy="66" r="6" fill="#F5F7FA"/>'),
  onitama:GP(''+[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>'<rect x="'+(30+c*12)+'" y="'+(15+r*12)+'" width="11" height="11" rx="2" fill="'+(r===2&&c===2?'#123528':'#262A32')+'" stroke="#2C3139"/>').join('')).join('')+'<circle cx="60" cy="21" r="5" fill="#F2C94C"/><circle cx="36" cy="69" r="5" fill="#2BD98F"/><circle cx="84" cy="69" r="5" fill="#2BD98F"/><text x="60" y="50" font-size="13" text-anchor="middle" fill="#2BD98F">⛩</text>'),
  quoridor:GP(''+[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>'<rect x="'+(28+c*13)+'" y="'+(12+r*13)+'" width="12" height="12" rx="2" fill="#262A32" stroke="#2C3139"/>').join('')).join('')+'<rect x="40" y="49" width="38" height="5" rx="2" fill="#F2C94C"/><circle cx="60" cy="70" r="6" fill="#2BD98F"/><circle cx="60" cy="18" r="6" fill="#F2C94C"/>')};
+const gameNeedsRegister=kind=>kind!=='ludo'&&!!(me&&me.isGuest);
 function buildGamePicker(disabled){
   const grid=gameEl('div','gamePicker');
   GAME_LIST.forEach(([kind,icon,name])=>{ const b=gameEl('button','gamePick');
-    b.type='button'; b.disabled=!!disabled; b.setAttribute('aria-label','Play '+name);
+    const locked=!disabled&&gameNeedsRegister(kind);
+    b.type='button'; b.disabled=!!disabled;
+    b.setAttribute('aria-label',locked?'Register to play '+name:'Play '+name);
+    if(locked)b.classList.add('locked');
     const pv=gameEl('span','gamePreview'); pv.innerHTML=GAME_PREVIEW[kind]||icon;
     b.appendChild(pv);
     b.appendChild(gameEl('b','gamePickName',name));
     b.appendChild(gameEl('span','gamePickDesc',GAME_DESC[kind]||''));
-    b.appendChild(gameEl('span','gamePickTap',disabled?'Connect a stranger first':'Tap to play ›'));
-    b.onclick=()=>{ gameSel={}; gameApi('/api/game/start',{kind}); };
+    b.appendChild(gameEl('span','gamePickTap',
+      disabled?'Connect a stranger first':locked?'🔒 Register to play':'Tap to play ›'));
+    b.onclick=()=>{ if(locked){ showGameRegister(name); return; }
+      gameSel={}; gameApi('/api/game/start',{kind}); };
     grid.appendChild(b); });
   return grid;
 }
@@ -2563,7 +2756,8 @@ function gameEl(tag,cls,text){ const e=document.createElement(tag); if(cls)e.cla
 async function gameApi(path,body){ if(!currentChat)return;
   try{ const d=await api(path,{chatId:currentChat.chatId,...(body||{})});
     if(d.chat) renderChat(d.chat); }
-  catch(e){ const w=$('gameWarn'); if(w)w.textContent=e.message; } }
+  catch(e){ const w=$('gameWarn'); if(w)w.textContent=e.message;
+    if(e.code==='need_account') showGameRegister(currentChat.game&&currentChat.game.name); } }
 const gameMove=mv=>gameApi('/api/game/move',{move:mv});
 function toggleGames(force){
   if(force===undefined&&gameOpen&&/view-/.test(document.body.className)){ setAppView(''); return; }
@@ -2573,11 +2767,14 @@ function toggleGames(force){
   $('gamePanel').classList.toggle('hidden',!gameOpen);
   $('gameBtn').classList.toggle('on',gameOpen);
   if(gameOpen&&currentChat) renderGame(currentChat,true);
+  if(gameOpen){ const m=$('msgs'); if(m)m.scrollTop=m.scrollHeight; }
   syncGameInvite(currentChat); }
 $('gameBtn').onclick=()=>toggleGames();
 $('gameClosePanel').onclick=()=>toggleGames(false);
 // Invite banner buttons (static elements, wired once — never duplicated).
-$('gameInviteAccept').onclick=()=>{ toggleGames(true); gameApi('/api/game/respond',{accept:true}); };
+$('gameInviteAccept').onclick=()=>{ const g=currentChat&&currentChat.game;
+  if(g&&gameNeedsRegister(g.kind)){ showGameRegister(g.name); return; }
+  toggleGames(true); gameApi('/api/game/respond',{accept:true}); };
 $('gameInviteDecline').onclick=()=>gameApi('/api/game/respond',{accept:false});
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&token) poll(); });
 // Fast poll while an invite is pending or a game is active, even with
@@ -2602,14 +2799,19 @@ function syncGameInvite(chat){
     !$('matchBanner').classList.contains('show');
   if(pending&&!panelVisible){
     const key=chat.chatId+':'+g.id;
-    if(banner.dataset.key!==key){ banner.dataset.key=key;
-      $('gameInviteText').textContent='🎮 Partner invited you to play '+g.name; }
+    const locked=gameNeedsRegister(g.kind);
+    const key2=key+':'+(locked?'locked':'open');
+    if(banner.dataset.key!==key2){ banner.dataset.key=key2;
+      $('gameInviteText').textContent='🎮 Partner invited you to play '+g.name+
+        (locked?' — register to play (guests: Ludo only)':'');
+      $('gameInviteAccept').textContent=locked?'🔒 Register to play':'✅ Accept'; }
     banner.classList.add('show');
   } else { banner.classList.remove('show'); if(!pending)banner.dataset.key=''; }
 }
 function renderGame(chat,force){
   const panel=$('gamePanel'), body=$('gameBody'); if(!panel||!body)return;
   const g=chat&&chat.game;
+  panel.dataset.kind=g?g.kind:'picker';
   if(!chat){ gameSeenKey=''; gameAutoOpenedKey=''; body.innerHTML=''; syncGameInvite(null); return; }
   const key=chat.chatId+':'+(g?g.id+':'+g.status+':'+g.rev:'none');
   // Auto-open the panel once per invite when in the chat view, so
@@ -2636,7 +2838,9 @@ function renderGame(chat,force){
   if(!g||['closed','declined'].includes(g.status)){
     if(g) body.appendChild(gameEl('p','sub',g.log));
     body.appendChild(gameEl('b',null,'Play a game together'));
-    body.appendChild(gameEl('p','sub','Tap a game to invite your partner — they accept, then you play right here.'));
+    body.appendChild(gameEl('p','sub',(me&&me.isGuest)
+      ?'Ludo is free for guests. Register to unlock the other 10 games.'
+      :'Tap a game to invite your partner — they accept, then you play right here.'));
     body.appendChild(buildGamePicker(false)); return;
   }
   const head=gameEl('div','gameHead');
@@ -2657,8 +2861,9 @@ function renderGame(chat,force){
   if(g.log) body.appendChild(gameEl('p','sub gameLog',g.log));
   if(g.status==='invite'){
     if(g.invitedBy!==g.me){ const row=gameEl('div','row');
-      const a=gameEl('button','main','✅ Accept '+g.name); a.type='button';
-      a.onclick=()=>gameApi('/api/game/respond',{accept:true});
+      const locked=gameNeedsRegister(g.kind);
+      const a=gameEl('button','main',locked?'🔒 Register to play '+g.name:'✅ Accept '+g.name); a.type='button';
+      a.onclick=()=>locked?showGameRegister(g.name):gameApi('/api/game/respond',{accept:true});
       const d=gameEl('button','ghost','Decline'); d.type='button';
       d.onclick=()=>gameApi('/api/game/respond',{accept:false});
       row.appendChild(a); row.appendChild(d); body.appendChild(row); }
@@ -2756,6 +2961,7 @@ function renderConnect(wrap,g){ const s=g.state,grid=gridBoard(7,'connectGrid');
 
 /* Battleship */
 function renderBattleship(wrap,g){ const s=g.state;
+  $('gamePanel').dataset.shipPhase=s.phase;
   const mkBoard=(title,clickable,renderCell)=>{ const box=gameEl('div','shipBox');
     box.appendChild(gameEl('b',null,title)); const grid=gridBoard(8,'shipGrid');
     for(let c=0;c<64;c++){ const cell=gameEl('button','gCell shipCell'); cell.type='button';
@@ -2779,9 +2985,9 @@ function renderBattleship(wrap,g){ const s=g.state;
   if(placing){ const row=gameEl('div','gameRow');
     const nextSize=[4,3,3,2][(s.ships[g.me]||[]).length];
     row.appendChild(gameEl('span',null,nextSize?'Tap a cell to place ship of '+nextSize:'All ships placed'));
-    row.appendChild(gameBtn('Direction: '+((gameSel.shipDir||'h')==='h'?'→':'↓'),
+    row.appendChild(gameBtn('Dir '+((gameSel.shipDir||'h')==='h'?'→':'↓'),
       ()=>{ gameSel.shipDir=(gameSel.shipDir||'h')==='h'?'v':'h'; gameSeenKey=''; renderGame(currentChat,true); }));
-    row.appendChild(gameBtn('Auto place',()=>gameMove({action:'auto'})));
+    row.appendChild(gameBtn('Auto',()=>gameMove({action:'auto'})));
     row.appendChild(gameBtn('Undo',()=>gameMove({action:'undo'})));
     const ready=gameBtn(s.ready[g.me]?'Ready ✓ waiting…':'Ready',()=>gameMove({action:'ready'}),'main gameMainBtn');
     ready.disabled=!!s.ready[g.me]; row.appendChild(ready); wrap.appendChild(row); } }
