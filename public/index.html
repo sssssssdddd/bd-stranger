@@ -350,6 +350,17 @@ body.in-chat #menuBtn{border-radius:8px;border:1px solid var(--line)}
 /* Favorite list lives in top nav; header keeps only heart+plus add-favorite (no duplicate) */
 #favListBtn{display:none!important}
 #gameBtn.on{background:var(--grn);color:var(--on-grn);border-color:var(--grn);font-weight:700}
+#gameBtn{position:relative}
+#gameBtn .gameBadge{display:none;position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9999px;background:#DE3730;color:#fff;font-size:11px;font-weight:800;line-height:17px;text-align:center;z-index:2}
+#gameBtn.has-invite{border-color:var(--grn);color:var(--grn);animation:gameInvitePulse 1s infinite}
+#gameBtn.has-invite .gameBadge{display:block}
+#gameBtn .gameBadge::after{content:"1"}
+@keyframes gameInvitePulse{50%{box-shadow:0 0 0 5px rgba(43,217,143,.35)}}
+#gameInviteBanner{display:none;flex:none;align-items:center;gap:10px;flex-wrap:wrap;background:#123528;border:1px solid var(--grn);border-radius:12px;padding:12px 14px;margin-top:10px;color:var(--txt);font-weight:700}
+#gameInviteBanner.show{display:flex!important}
+#gameInviteText{flex:1 1 170px;min-width:0}
+.gameInviteBtns{display:flex;gap:8px;flex:none;margin-left:auto}
+#gameInviteBanner button{width:auto;padding:10px 16px;flex:none}
 #gamePanel{flex:1 1 auto;min-height:0;max-height:none;display:flex;flex-direction:column;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px}
 body.game-open #msgs,body.game-open .iceRow,body.game-open #typingInfo{display:none!important}
 #gameBody{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:4px}
@@ -526,7 +537,7 @@ body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:n
     <button type="button" data-view="people" aria-label="People" title="People"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.6 2.2 3 4.7"/></svg><span class="srOnly">People</span></button>
     <button type="button" data-view="favorites" aria-label="Favorites" title="Favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 20S3 16.7 3 12.6A3.4 3.4 0 0 1 8.5 10a3.4 3.4 0 0 1 5.5 2.6c0 4.1-5.5 7.4-5.5 7.4Z"/><path d="M16 6h5M16 10h5M16 14h5"/></svg><span class="srOnly">Favorites</span></button>
     <button type="button" data-view="notifications" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16H6c1.2-1.6 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.4 2 6Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg><span class="srOnly">Notifications</span></button>
-    <button type="button" id="gameBtn" aria-label="Games" title="Games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 5A3 3 0 0 0 7.6 18l2-2h4.8l2 2a3 3 0 0 0 4.6-2.4l.9-5A4.7 4.7 0 0 0 17.3 5Z"/></svg><span class="srOnly">Games</span></button>
+    <button type="button" id="gameBtn" aria-label="Games" title="Games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 5A3 3 0 0 0 7.6 18l2-2h4.8l2 2a3 3 0 0 0 4.6-2.4l.9-5A4.7 4.7 0 0 0 17.3 5Z"/></svg><span class="srOnly">Games</span><span class="gameBadge" aria-hidden="true"></span></button>
     <button type="button" data-view="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="srOnly">Settings</span></button>
   </nav>
     <button class="ghost" id="voiceTopBtn" title="Call on/off">🔇 Call: Off</button>
@@ -545,6 +556,7 @@ body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:n
       <button id="callVoiceFallback" class="hidden">🎙️ Try voice call</button>
       <button id="callEnd" class="hidden">📴 End call</button>
     </div>
+    <div id="gameInviteBanner" role="alert" aria-live="assertive"><span id="gameInviteText"></span><span class="gameInviteBtns"><button type="button" class="main" id="gameInviteAccept">✅ Accept</button><button type="button" class="ghost" id="gameInviteDecline">Decline</button></span></div>
     <div id="videoStage">
       <video id="remoteVideo" autoplay playsinline muted></video><!-- audio via #remoteAudio only -->
       <div id="remoteCamOff">📷 Stranger's camera is off<br><small>Voice call is still on</small></div>
@@ -1221,7 +1233,12 @@ function enterChat() {
   // net (15s visible / 30s hidden) and push events trigger instant poll.
   // Without realtime (disabled/down/quota), fall back to 2s / 8s.
   (function schedulePoll(){ pollTimer = setTimeout(async () => { await poll(); schedulePoll(); },
-    rtConnected ? (document.hidden ? 30000 : 15000) : (document.hidden ? 8000 : 2000)); })();
+    // Human chat: poll fast (~1.2s) even if realtime claims connected —
+    // a game invite / message must reach the partner within ~2s even
+    // when the push channel silently delivers nothing.
+    document.hidden ? 8000
+      : (currentChat && !currentChat.isHost) ? 1200
+      : rtConnected ? 15000 : 2000); })();
   startRealtime();
   if (callResetNeeded) {
     api('/api/profile', { voiceCall: callChoice2 === 'on', videoCall: callChoice2 === 'on' }).then(d => { me = d.me; }).catch(() => {}).finally(() => startChat());
@@ -1279,6 +1296,7 @@ async function poll() {
       // Matched, then the partner Nexted before the reveal finished:
       // drop the dead match and go back to Finding a stranger.
       endVoiceCall('ended'); currentChat = null; connectedChatId = null;
+      if (typeof renderGame === 'function') renderGame(null);
       $('msgs').innerHTML = ''; showLooking(); $('nextBtn').disabled = true;
     }
     else if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
@@ -1291,6 +1309,7 @@ async function poll() {
       // the new human/host chat when poll brings it.
       endVoiceCall('ended');
       currentChat = null; connectedChatId = null;
+      if (typeof renderGame === 'function') renderGame(null);
       $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
       $('partnerInfo').textContent = ''; $('commonInfo').textContent = '';
       $('favNotice').classList.add('hidden'); $('typingInfo').textContent = '';
@@ -2228,6 +2247,7 @@ function setAppView(view){
   if (view === 'settings') syncSettings();
   const panelId={favorites:'favPanel',people:'peoplePanel',notifications:'notifPanel',settings:'settingsPanel',profile:'profilePanel'}[view];
   if (panelId) $(panelId).classList.remove('hidden');
+  if (typeof syncGameInvite === 'function') syncGameInvite(currentChat);
 }
 window.setAppView = setAppView;
 document.querySelectorAll('#appNav button[data-view]').forEach(b =>
@@ -2499,7 +2519,7 @@ const GAME_LIST=[['ludo','🎲','Ludo'],['draw','✏️','Draw & Guess'],['conne
  ['battleship','🚢','Battleship'],['dots','⬜','Dots & Boxes'],['othello','⚫','Othello'],
  ['chess','♟️','Chess'],['monopoly','🏠','Monopoly'],['backgammon','🎯','Backgammon'],
  ['onitama','🥋','Onitama'],['quoridor','🧱','Quoridor']];
-let gameOpen=false, gameSel={}, gameSeenKey='', drawBusy=false;
+let gameOpen=false, gameSel={}, gameSeenKey='', drawBusy=false, gameAutoOpenedKey='';
 const GAME_DESC={ludo:'Roll the dice and race your tokens home first.',
  draw:'You draw, your partner guesses the word.',
  connect4:'Drop discs and connect four in a row.',
@@ -2552,20 +2572,56 @@ function toggleGames(force){
   document.body.classList.toggle('game-open',gameOpen);
   $('gamePanel').classList.toggle('hidden',!gameOpen);
   $('gameBtn').classList.toggle('on',gameOpen);
-  if(gameOpen&&currentChat) renderGame(currentChat,true); }
+  if(gameOpen&&currentChat) renderGame(currentChat,true);
+  syncGameInvite(currentChat); }
 $('gameBtn').onclick=()=>toggleGames();
 $('gameClosePanel').onclick=()=>toggleGames(false);
-setInterval(()=>{ if(gameOpen&&currentChat&&currentChat.game&&
+// Invite banner buttons (static elements, wired once — never duplicated).
+$('gameInviteAccept').onclick=()=>{ toggleGames(true); gameApi('/api/game/respond',{accept:true}); };
+$('gameInviteDecline').onclick=()=>gameApi('/api/game/respond',{accept:false});
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&token) poll(); });
+// Fast poll while an invite is pending or a game is active, even with
+// the panel closed, so accept/decline/cancel lands within ~1s.
+setInterval(()=>{ if(currentChat&&currentChat.game&&
   ['active','invite'].includes(currentChat.game.status)&&!document.hidden) poll(); },900);
 
+// Pending-invite surfacing: badge/pulse on the Games nav icon plus an
+// unmissable in-chat banner with Accept/Decline. The banner shows
+// whenever the invite panel itself is not visible (panel closed, or
+// another app view open) and stays until accept/decline/cancel/chat
+// end. One static banner element — it can never duplicate.
+function syncGameInvite(chat){
+  const g=chat&&!chat.isHost?chat.game:null;
+  const pending=!!(g&&g.status==='invite'&&g.invitedBy!==g.me);
+  const btn=$('gameBtn'), banner=$('gameInviteBanner');
+  if(btn){ btn.classList.toggle('has-invite',pending);
+    btn.setAttribute('aria-label',pending?'Games — partner invite waiting':'Games');
+    btn.title=pending?'Games — partner invite waiting':'Games'; }
+  if(!banner)return;
+  const panelVisible=gameOpen&&!/view-/.test(document.body.className)&&
+    !$('matchBanner').classList.contains('show');
+  if(pending&&!panelVisible){
+    const key=chat.chatId+':'+g.id;
+    if(banner.dataset.key!==key){ banner.dataset.key=key;
+      $('gameInviteText').textContent='🎮 Partner invited you to play '+g.name; }
+    banner.classList.add('show');
+  } else { banner.classList.remove('show'); if(!pending)banner.dataset.key=''; }
+}
 function renderGame(chat,force){
   const panel=$('gamePanel'), body=$('gameBody'); if(!panel||!body)return;
   const g=chat&&chat.game;
-  if(!chat){ gameSeenKey=''; body.innerHTML=''; return; }
-  // Auto-open once when partner invites / game starts, so nobody misses it.
+  if(!chat){ gameSeenKey=''; gameAutoOpenedKey=''; body.innerHTML=''; syncGameInvite(null); return; }
   const key=chat.chatId+':'+(g?g.id+':'+g.status+':'+g.rev:'none');
-  if(g&&g.status==='invite'&&g.invitedBy!==g.me&&gameSeenKey!==key){
-    gameOpen=true; setAppView(''); document.body.classList.add('game-open'); panel.classList.remove('hidden'); $('gameBtn').classList.add('on'); }
+  // Auto-open the panel once per invite when in the chat view, so
+  // nobody misses it. If another app view is open, don't yank the
+  // user out of it — banner + badge carry the invite instead.
+  // Closing the panel never re-opens it and never loses the invite:
+  // syncGameInvite below keeps the banner up until it is answered.
+  if(g&&g.status==='invite'&&g.invitedBy!==g.me&&gameAutoOpenedKey!==key){
+    gameAutoOpenedKey=key;
+    if(!/view-/.test(document.body.className)){
+      gameOpen=true; document.body.classList.add('game-open'); panel.classList.remove('hidden'); $('gameBtn').classList.add('on'); } }
+  syncGameInvite(chat);
   if(!force&&key===gameSeenKey&&!drawBusy) return;
   if(drawBusy&&g&&g.kind==='draw') return; // don't wipe local drawing mid-stroke
   gameSeenKey=key;

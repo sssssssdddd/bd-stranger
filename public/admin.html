@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BD Stranger — Admin Dashboard</title>
+<title>BD Stranger — Admin Overview</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#070B12">
 <script>/* Default: dark. A saved light choice stays light (persistent). One-time migration: earlier builds saved 'light' automatically on first load, so force dark once, then respect the user's own choice. */try{var _t=localStorage.getItem('bds_theme');if(localStorage.getItem('bds_theme_dark_default')!=='1'){_t='dark';localStorage.setItem('bds_theme','dark');localStorage.setItem('bds_theme_dark_default','1');}document.documentElement.dataset.theme=(_t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}</script>
@@ -22,7 +22,7 @@ input:focus{border-color:var(--grn)} label{font-size:12px;color:var(--mut);displ
 button.main{background:var(--grn);color:var(--on-grn);border:0;border-radius:10px;padding:14px 20px;font-weight:600;width:100%}
 button.ghost,.gbtn{background:var(--cont);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer}
 button.ghost:hover,.gbtn:hover{background:var(--high)} .gbtn.on{background:var(--grn);color:var(--on-grn);border-color:var(--grn)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.tab{background:var(--cont);color:var(--mut);border:1px solid var(--line);border-radius:9999px;padding:9px 16px;cursor:pointer;font-weight:600}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.tab{background:var(--cont);color:var(--mut);border:1px solid var(--line);border-radius:9999px;padding:9px 16px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block;font-size:14px}
 .tab.on{background:var(--grn);color:var(--on-grn);border-color:var(--grn)}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--mut);font-size:12px}.tableWrap{overflow-x:auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -62,14 +62,14 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 <div class="sp"></div><span class="livepill" id="livePill">🟢 — online</span>
 <button class="ghost themeBtn">☀️ Light mode</button><button class="ghost" id="refreshBtn">↻ Refresh</button><button class="ghost" id="logoutBtn">Log out</button></div>
 
-<div class="tabs" id="tabs">
-<button class="tab on" data-tab="overview">🏠 Overview</button>
-<button class="tab" data-tab="users">👥 Users</button>
-<button class="tab" data-tab="chats">💬 Chats</button>
-<button class="tab" data-tab="calls">📞 Calls</button>
-<button class="tab" data-tab="sources">🌐 Traffic</button>
-<button class="tab" data-tab="controls">⚙️ Settings</button>
-</div>
+<nav class="tabs" id="tabs" aria-label="Admin pages">
+<a class="tab" data-tab="overview" href="/admin.html">🏠 Overview</a>
+<a class="tab" data-tab="users" href="/admin-users.html">👥 Users</a>
+<a class="tab" data-tab="chats" href="/admin-chats.html">💬 Chats</a>
+<a class="tab" data-tab="calls" href="/admin-calls.html">📞 Calls</a>
+<a class="tab" data-tab="sources" href="/admin-traffic.html">🌐 Traffic</a>
+<a class="tab" data-tab="controls" href="/admin-settings.html">⚙️ Settings</a>
+</nav>
 <div class="stats" id="adminStats"></div>
 
 <div class="card">
@@ -77,12 +77,26 @@ img,svg{max-width:100%} .topbar>svg{flex:none} canvas{max-width:100%}.bdsFbFixed
 <div id="filterNote"></div>
 <div id="adminBody" style="overflow-x:auto"></div>
 </div></div></div>
+<script>window.ADMIN_PAGE='overview';</script>
 <script>
 const $=id=>document.getElementById(id);
 /* localStorage (not sessionStorage) so a reload or a new tab on the
    owner's own device stays signed in instead of returning to the gate. */
 let token='';try{token=localStorage.getItem('bds_admin_token')||sessionStorage.getItem('bds_admin_token')||'';}catch(e){}
-let adminData=null,currentTab='overview',viewFilter='',liveTimer=null,scrollToList=false;
+let adminData=null,liveTimer=null,scrollToList=false;
+/* Real separate admin pages (23 Dec 2026): each menu item is its own
+   URL/file; ?view= picks a sub-section, ?filter= a list filter,
+   ?user= / ?chat= a detail page. Back/forward are normal browser
+   navigation; the login token in localStorage carries across pages. */
+const ADMIN_PAGES={overview:'/admin.html',live:'/admin.html?view=live',users:'/admin-users.html',
+chats:'/admin-chats.html',messages:'/admin-chats.html?view=messages',reports:'/admin-chats.html?view=reports',
+calls:'/admin-calls.html',sources:'/admin-traffic.html',analytics:'/admin-traffic.html?view=analytics',
+controls:'/admin-settings.html'};
+const _q=new URLSearchParams(location.search);
+const PAGE_TAB=window.ADMIN_PAGE||'overview';
+let currentTab=_q.get('view')||PAGE_TAB,viewFilter=_q.get('filter')||'';
+function adminUrl(tab,filter){const base=ADMIN_PAGES[tab]||'/admin.html';
+return filter?base+(base.includes('?')?'&':'?')+'filter='+encodeURIComponent(filter):base;}
 function saveToken(t){token=t;try{localStorage.setItem('bds_admin_token',t);sessionStorage.removeItem('bds_admin_token');}catch(e){}}
 function dropToken(){token='';try{localStorage.removeItem('bds_admin_token');sessionStorage.removeItem('bds_admin_token');}catch(e){}}
 const COLORS=['#059669','#2563eb','#f59e0b','#ec4899','#8b5cf6','#06b6d4','#ef4444','#84cc16','#f97316','#64748b'];
@@ -107,18 +121,18 @@ function showGate(msg){clearInterval(liveTimer);dropToken();adminData=null;$('ad
 $('logoutBtn').onclick=async()=>{try{await api('/api/admin/logout',{});}catch(e){}showGate('');};
 $('refreshBtn').onclick=()=>loadAdmin(currentTab);
 $('searchBox').addEventListener('input',()=>{resetPages();render();});
-function enterAdmin(){$('searchBox').value='';viewFilter='';resetPages();$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');loadAdmin('overview');}
-function setTab(tab,filter){currentTab=tab;viewFilter=filter||'';resetPages();
-/* A stale search term must never hide a list the admin just asked for
-   (e.g. clicking "Online male 2" with "rahat" still in the search box
-   showed an empty table). Every tab/filter navigation starts clean;
-   Refresh keeps the current search. */
-$('searchBox').value='';
-const primary={live:'overview',messages:'chats',reports:'chats',analytics:'sources'}[tab]||tab;document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===primary));loadAdmin(tab);}
-document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{scrollToList=true;setTab(b.dataset.tab,'');});
-document.addEventListener('click',e=>{const b=e.target.closest('.subTabs .tab');if(b){scrollToList=true;setTab(b.dataset.tab,'');}});
-window.gotoView=(tab,filter)=>{scrollToList=true;setTab(tab,filter);};
-window.clearFilter=()=>{viewFilter='';$('searchBox').value='';resetPages();render();};
+async function enterAdmin(){$('searchBox').value='';resetPages();$('loginView').classList.add('hidden');$('adminView').classList.remove('hidden');
+const primary={live:'overview',messages:'chats',reports:'chats',analytics:'sources'}[currentTab]||currentTab;
+document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===primary));
+await loadAdmin(currentTab);
+if(_q.get('user'))openUserChats(_q.get('user'));
+else if(_q.get('chat'))openChat(_q.get('chat'),_q.get('backUser')||'');}
+/* Every menu/sub-tab/stat-card click is a real page change: the URL
+   changes and only that page loads (no one-page tab template). */
+function setTab(tab,filter){location.href=adminUrl(tab,filter||'');}
+document.addEventListener('click',e=>{const b=e.target.closest('.subTabs .tab');if(b){e.preventDefault();setTab(b.dataset.tab,'');}});
+window.gotoView=(tab,filter)=>{location.href=adminUrl(tab,filter||'');};
+window.clearFilter=()=>{location.href=adminUrl(currentTab,'');};
 window.clearSearch=()=>{$('searchBox').value='';resetPages();render();};
 async function ctl(fn){try{await fn();loadAdmin(currentTab);}catch(e){alert(e.message);}}
 window.banUser=(id,name,banned)=>{if(confirm((banned?'Ban ':'Unban ')+name+'?'))ctl(()=>api('/api/admin/ban',{userId:id,banned}));};
@@ -301,7 +315,8 @@ const statGroups=[['🔴 Live now',['Online now','Searching','On video call','On
 ['👥 Users',['Total users','Total male','Total female','Online male','Online female','New today','Active today','Banned']],
 ['🌐 Traffic & source',['Visits today','Total visits']],
 ['💬 Activity & moderation',['Total chats','Messages','Favorite pairs','Open reports']]];
-$('adminStats').innerHTML=statGroups.map(g=>'<section class="statSection"><h3>'+g[0]+'</h3><div class="stats">'+g[1].map(l=>cardHtml(byLabel(l))).join('')+'</div></section>').join('');
+$('adminStats').style.display=tab==='overview'?'':'none';
+if(tab==='overview')$('adminStats').innerHTML=statGroups.map(g=>'<section class="statSection"><h3>'+g[0]+'</h3><div class="stats">'+g[1].map(l=>cardHtml(byLabel(l))).join('')+'</div></section>').join('');
 const filterLabels={online:'🟢 Online now',male:'♂ Male users',female:'♀ Female users','online-male':'🟢♂ Online male','online-female':'🟢♀ Online female','online-anyone':'🟢 Online anyone',new:'🆕 New today',banned:'⛔ Banned',active:'📅 Active today',favorite:'❤️ Favorite pairs',open:'🚩 Open reports'};
 $('filterNote').innerHTML=(viewFilter?'<p>Showing: <b>'+esc(filterLabels[viewFilter]||viewFilter)+'</b> <button class="ghost" onclick="clearFilter()">✕ Show all</button></p>':'')+(q?'<p>🔍 Search: <b>'+esc(q)+'</b> <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>':'');
 let html='';
@@ -310,11 +325,15 @@ users:['Live Online Users','Search users, inspect profiles, view chats, ban/unba
 chats:['Chat History & Moderation','Click a conversation to inspect full chat history and review flagged reports.'],
 calls:['Call History & Connect Rate','Inspect audio and video call logs, durations, and connection success. Metadata only — never audio or video.'],
 controls:['Admin Settings & Password Reset','Update your admin password and configure moderation & report rules.'],
-reports:['Reports & Contact Messages','Moderation queue plus messages sent from the Contact page.']};
+reports:['Reports & Contact Messages','Moderation queue plus messages sent from the Contact page.'],
+live:['Live Monitor','Who is online, searching and chatting right now.'],
+messages:['Messages','Latest messages across all chats.'],
+sources:['Traffic Sources','Where visitors and users come from — Google, Facebook and others.'],
+analytics:['Analytics','Retention, activity, calls and audience breakdown.']};
 if(tabHeads[tab]){html='<h2 id="listTitle">'+tabHeads[tab][0]+'</h2><p class="sub">'+tabHeads[tab][1]+'</p>';
   const sub=$('adminPageSub'); if(sub)sub.textContent=tabHeads[tab][0]+' · '+tabHeads[tab][1];}
 if(tab==='overview'){
-html='<div class="subTabs"><button class="tab on" data-tab="overview">Overview</button><button class="tab" data-tab="live">🔴 Live monitor</button></div><h3 class="secHead">📊 Summary</h3>'+(()=>{const b=a.breakdown||{};const list=x=>(x||[]).slice(0,5).map(i=>esc(i.word)+' ('+i.count+')').join(', ')||'—';
+html+='<div class="subTabs"><button class="tab on" data-tab="overview">Overview</button><button class="tab" data-tab="live">🔴 Live monitor</button></div><h3 class="secHead">📊 Summary</h3>'+(()=>{const b=a.breakdown||{};const list=x=>(x||[]).slice(0,5).map(i=>esc(i.word)+' ('+i.count+')').join(', ')||'—';
 return '<div class="panel"><h3>🧩 Breakdown</h3><table>'+
 [['Views today / total',(b.viewsToday||0)+' / '+(b.viewsTotal||0)],
 ['Audio vs Video calls',(b.audioCalls||0)+' ('+(b.audioPct||0)+'%) vs '+(b.videoCalls||0)+' ('+(b.videoPct||0)+'%)'],
@@ -341,7 +360,7 @@ stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls'
 '<div class="panel"><h3>⚡ Today at a glance</h3><table>'+
 [['New users',a.newToday],['Returning users',a.returningToday],['Active users',a.activeToday],['Visits',a.visitsToday],['Chats started',a.chatsToday],['Messages',a.messagesToday],['Open reports',a.reportsOpen]].map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1]+'</b></td></tr>').join('')+'</table></div>'+
 callsSummaryPanel()+'<div class="panel"><h3><button class="ghost ok" onclick="gotoView(\'messages\',\'\')">✉️ Latest messages →</button></h3>'+L.recentMessages.slice(0,5).map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleTimeString('en-GB')+'</small></div>').join('')+'<p><button class="ghost ok" onclick="gotoView(\'messages\',\'\')">View all in Messages page →</button></p></div></div>';}
-else if(tab==='live'){html='<div class="subTabs"><button class="tab" data-tab="overview">Overview</button><button class="tab on" data-tab="live">🔴 Live monitor</button></div>';
+else if(tab==='live'){html+='<div class="subTabs"><button class="tab" data-tab="overview">Overview</button><button class="tab on" data-tab="live">🔴 Live monitor</button></div>';
 const onlinePg=paged('liveOnline',L.onlineUsers.filter(match)),activeChatsPg=paged('liveChats',L.activeChats.filter(match)),liveMsgPg=paged('liveMessages',L.recentMessages.filter(match));
 html+=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is saying what to whom, live.</p><h3>🟢 Online now ('+L.onlineUsers.length+')</h3>'+
 (L.onlineUsers.length?'<table><tr><th>User</th><th>Male/Female</th><th>Source</th><th>Status</th><th>Chatting with</th></tr>'+onlinePg.rows.map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+(u.isGuest?' <span class="srcbadge">guest</span>':' <span class="srcbadge">account</span>')+(u.banned?' ⛔':'')+'</td><td>'+genderBadge(u.gender)+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span></td><td>'+(u.waiting?'⏳ searching':'🟢 online')+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td></tr>').join('')+'</table>'+onlinePg.controls:'<p class="sub">Nobody online.</p>')+
@@ -349,18 +368,18 @@ html+=genderPanel()+'<p class="sub">Auto-refresh every 5 seconds — who is sayi
 callsSummaryPanel()+'<h3>✉️ Recent messages</h3>'+liveMsgPg.rows.map(m=>'<div class="msg"><b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small></div>').join('')+liveMsgPg.controls;}
 else if(tab==='calls'){
 const C=adminData.calls||{active:[],recent:[]};const callLogPg=paged('callLog',(C.recent||[]).filter(match));
-html='<h3 id="listTitle">Calls</h3><p class="sub">Auto-refresh every 5 seconds. Counts and names only — call audio/video never reaches the server.</p>'+
+html+='<p class="sub">Auto-refresh every 5 seconds. Counts and names only — call audio/video never reaches the server.</p>'+
 callsPanel()+
 '<div class="panel"><h3>Calls per day — audio vs video (14 days)</h3>'+stackedBars(a.series14||[],'audioCalls','videoCalls','Audio calls','Video calls')+
 '<p class="note">From saved call events (latest '+((a.summary||{}).callEventsSaved||0)+' events); call history is still collecting.</p></div>'+
 '<div class="panel"><h3>🗂️ Call event log ('+callLogPg.total+')</h3>'+
 (callLogPg.total?'<div class="tableWrap"><table><tr><th>When</th><th>Type</th><th>Caller</th><th>Callee</th><th>Event</th><th>Connected</th><th>Duration</th><th>Reason</th></tr>'+
 callLogPg.rows.map(e=>'<tr><td>'+new Date(e.at).toLocaleString('en-GB')+'</td><td>'+(e.kind==='video'?'📹 Video':'🎙️ Audio')+'</td><td>'+esc(e.caller)+'</td><td>'+esc(e.callee)+'</td><td>'+esc(e.event)+'</td><td>'+(e.connected?'✅':'—')+'</td><td>'+(e.durationSec?Math.floor(e.durationSec/60)+':'+String(e.durationSec%60).padStart(2,'0'):'—')+'</td><td>'+esc(e.reason||'')+'</td></tr>').join('')+'</table></div>'+callLogPg.controls:'<p class="sub">No call events yet — data is collecting.</p>')+'</div>';}
-else if(tab==='chats'){html='<div class="subTabs"><button class="tab on" data-tab="chats">💬 Chats</button><button class="tab" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);const chatsPg=paged('chats',rows);
+else if(tab==='chats'){html+='<div class="subTabs"><button class="tab on" data-tab="chats">💬 Chats</button><button class="tab" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';let rows=adminData.chats.filter(match);if(viewFilter==='favorite')rows=rows.filter(c=>c.favorite);const chatsPg=paged('chats',rows);
 html+='<h3 id="listTitle">Chats ('+rows.length+')</h3>'+(rows.length?'<table><tr><th>Chatting</th><th>Messages</th><th>Last message</th><th>Last time</th><th></th></tr>'+
 chatsPg.rows.map(c=>'<tr><td>'+(c.favorite?'❤️ ':'')+(c.isHost?'🤖 ':'')+c.users.map(esc).join(' ↔ ')+(c.active?' 🟢':'')+'</td><td>'+c.messageCount+'</td><td>'+
 esc(c.lastMessage)+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\')">View</button></td></tr>').join('')+'</table>'+chatsPg.controls:'<p class="sub">No chats in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all chats</button></p>');}
-else if(tab==='messages'){html='<div class="subTabs"><button class="tab" data-tab="chats">💬 Chats</button><button class="tab on" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';const rows=(adminData.messages||[]).filter(match);const messagesPg=paged('messages',rows);html+='<h3 id="listTitle">✉️ Latest messages ('+rows.length+')</h3>'+
+else if(tab==='messages'){html+='<div class="subTabs"><button class="tab" data-tab="chats">💬 Chats</button><button class="tab on" data-tab="messages">✉️ Messages</button><button class="tab" data-tab="reports">🚩 Reports</button></div>';const rows=(adminData.messages||[]).filter(match);const messagesPg=paged('messages',rows);html+='<h3 id="listTitle">✉️ Latest messages ('+rows.length+')</h3>'+
 (rows.length?messagesPg.rows.map(m=>'<div class="msg">'+(m.isHost?'🤖 ':'')+'<b>'+esc(m.from)+':</b> '+esc(m.text)+' <small>'+new Date(m.at).toLocaleString('en-GB')+'</small> <button class="ghost" onclick="viewChat(\''+m.chatId+'\')">Open chat</button></div>').join('')+messagesPg.controls:'<p class="sub">No messages match right now. <button class="ghost" onclick="clearSearch()">✕ Clear search</button></p>');}
 else if(tab==='users'){let rows=adminData.users.filter(match);
 if(viewFilter==='online')rows=rows.filter(u=>u.online&&!u.banned);
@@ -373,17 +392,17 @@ if(viewFilter==='new')rows=rows.filter(u=>u.isNewToday);
 if(viewFilter==='banned')rows=rows.filter(u=>u.banned);if(viewFilter==='active')rows=rows.filter(u=>u.activeToday!=null?u.activeToday:(u.online||u.isNewToday));
 rows=rows.slice().sort((x,y)=>((y.online&&!y.banned)-(x.online&&!x.banned))||((y.lastSeen||0)-(x.lastSeen||0)));
 const usersPg=paged('users',rows);
-html=genderPanel()+'<h3 id="listTitle">Users ('+rows.length+')</h3><p class="sub">Tap a user name (or Chats) to see every chat of that user.</p>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Phone / Email</th><th>Source</th><th>Status</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
+html+=genderPanel()+'<h3 id="listTitle">Users ('+rows.length+')</h3><p class="sub">Tap a user name (or Chats) to see every chat of that user.</p>'+(rows.length?'<table><tr><th></th><th>Name</th><th>Phone / Email</th><th>Source</th><th>Status</th><th>Male/Female</th><th>Hobbies</th><th>Chatting with</th><th>Logins</th><th>Last seen</th><th></th></tr>'+
 usersPg.rows.map(u=>'<tr><td>'+u.emoji+'</td><td><button class="userLink" title="See chats of '+esc(u.username)+'" onclick="viewUserChats(\''+u.id+'\')">'+esc(u.username)+'</button> '+(u.isGuest?'<span class="srcbadge">guest</span>':'<span class="srcbadge">account</span>')+(u.isAdmin?' 👑':'')+(u.isNewToday?' 🆕':'')+(u.banned?' ⛔ BANNED':'')+'</td><td>'+(u.contact?esc(u.contact):'<span class="sub">—</span>')+'</td><td><span class="srcbadge">'+esc(u.source||'Direct / Unknown')+'</span>'+(u.utm_campaign?'<br><small>'+esc(u.utm_campaign)+'</small>':'')+'</td><td>'+
 (u.online&&!u.banned?'<b class="ok">🟢 Online</b>':'<span class="sub">⚪ Offline</span>')+'</td><td>'+genderBadge(u.gender)+'</td><td>'+esc((u.interests||[]).join(', '))+'</td><td>'+esc((u.chattingWith||[]).join(', ')||'—')+'</td><td>'+u.loginCount+' / '+u.activeDays+'d</td><td>'+
 new Date(u.lastSeen).toLocaleString('en-GB')+' '+(u.online?'🟢':'⚪')+'</td><td><button class="ghost ok" onclick="viewUserChats(\''+u.id+'\')">Chats</button> '+(u.isAdmin?'<small>admin — use Controls</small>':'<button class="ghost" onclick="resetUserPw(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\')">Reset password</button> <button class="ghost '+(u.banned?'ok':'danger')+'" onclick="banUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\','+(!u.banned)+')">'+(u.banned?'Unban':'Ban')+'</button>'+(['asif','tamimiqbal33112'].includes(u.username.toLowerCase())?' <small>protected guest</small>':' <button class="ghost danger" onclick="deleteUser(\''+u.id+'\',\''+esc(u.username).replace(/'/g,"\\'")+'\',this)">🗑 Delete</button>'))+'</td></tr>').join('')+'</table>'+usersPg.controls:'<p class="sub">No users in this list right now. <button class="ghost" onclick="clearFilter()">✕ Show all users</button></p>');}
 else if(tab==='sources'){
-html='<div class="subTabs"><button class="tab on" data-tab="sources">🌐 Traffic sources</button><button class="tab" data-tab="analytics">📊 Analytics</button></div>'+'<div class="grid"><div class="panel"><h3>Users by source</h3>'+sourceBars(a.sources,'users','Users')+'</div>'+
+html+='<div class="subTabs"><button class="tab on" data-tab="sources">🌐 Traffic sources</button><button class="tab" data-tab="analytics">📊 Analytics</button></div>'+'<div class="grid"><div class="panel"><h3>Users by source</h3>'+sourceBars(a.sources,'users','Users')+'</div>'+
 '<div class="panel"><h3>👀 Visits by source</h3>'+sourceBars(a.sources,'visits','Visits')+'</div></div>'+
 '<div class="panel"><h3>🌐 Traffic source analysis — Google / Facebook / others</h3>'+sourceTable(a)+'</div>'+
 '<div class="grid"><div class="panel"><h3>📈 Visits — last 14 days</h3>'+bars((a.visitGrowth||[]).map(r=>({label:r.date.slice(5),v:r.visits})),'label','v')+'</div>'+
 '<div class="panel"><h3>🏷️ UTM campaigns</h3>'+chips(a.utm)+'</div></div>';}
-else if(tab==='analytics'){html='<div class="subTabs"><button class="tab" data-tab="sources">🌐 Traffic sources</button><button class="tab on" data-tab="analytics">📊 Analytics</button></div>';const mxH=Math.max(1,...a.peakHours);
+else if(tab==='analytics'){html+='<div class="subTabs"><button class="tab" data-tab="sources">🌐 Traffic sources</button><button class="tab on" data-tab="analytics">📊 Analytics</button></div>';const mxH=Math.max(1,...a.peakHours);
 html+='<div class="stats">'+[['🔁 Retention D1',a.retention.d1+'%'],['🔁 Retention D7',a.retention.d7+'%'],
 ['💬 Avg msgs/chat',a.avgChatMessages],['⏱️ Avg chat',a.avgChatDurationMin+' min'],['⏭️ Next rate',a.nextRate+'%'],
 ['❤️ Favorite rate',a.favoriteRate+'%'],['🤝 Human matches',a.matchCount],['🤖 Host chats',a.hostChats]]
@@ -409,7 +428,7 @@ html+='<div class="stats">'+[['🔁 Retention D1',a.retention.d1+'%'],['🔁 Ret
 '<div class="panel"><h3>🔤 Most used words</h3>'+chips(a.topWords)+'<h3>😀 Emoji</h3>'+chips(a.topEmojis)+'<h3>🎯 Hobbies</h3>'+chips(a.topInterests)+'</div>'+
 '<div class="panel"><h3>🏆 Most active members</h3>'+(a.mostActive.length?'<table><tr><th>Member</th><th>Messages</th></tr>'+a.mostActive.map(u=>'<tr><td>'+u.emoji+' '+esc(u.username)+'</td><td>'+u.messages+'</td></tr>').join('')+'</table>':'<p class="sub">No data yet</p>')+'</div>';}
 else if(tab==='controls'){const hostOn=!(adminData.settings&&adminData.settings.hostEnabled===false);
-html='<div class="subTabs"><button class="tab on" data-tab="controls">⚙️ Settings</button><button class="tab" data-tab="reports">🚩 Reports &amp; contact</button></div><div class="panel"><h3>Settings</h3><div class="row"><span>AI Host: <b>'+(hostOn?'ON 🟢':'OFF 🔴')+'</b></span>'+
+html+='<div class="subTabs"><button class="tab on" data-tab="controls">⚙️ Settings</button><button class="tab" data-tab="reports">🚩 Reports &amp; contact</button></div><div class="panel"><h3>Settings</h3><div class="row"><span>AI Host: <b>'+(hostOn?'ON 🟢':'OFF 🔴')+'</b></span>'+
 '<button class="ghost ok" onclick="hostSet(true)">Host ON</button><button class="ghost danger" onclick="hostSet(false)">Host OFF</button></div>'+
 '<label>📣 Announcement banner (shown on site, empty = hidden)</label><div class="row"><input id="announceInput" maxlength="300" value="'+esc((adminData.settings&&adminData.settings.announcement)||'')+'" placeholder="e.g. Tonight 9pm — everyone come online!">'+
 '<button class="ghost ok" onclick="announceSave()">Save</button><button class="ghost" onclick="announceClear()">Clear</button></div>'+
@@ -426,7 +445,7 @@ html='<div class="subTabs"><button class="tab on" data-tab="controls">⚙️ Set
 '<p><button class="ghost" onclick="gotoView(\'reports\',\'open\')">Open Reports Queue ('+s.openReports+')</button></p>'+
 '<p><b>⬇️ Export CSV:</b> '+['users','chats','reports','analytics','traffic'].map(t=>'<button class="ghost" onclick="exportCsv(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</button>').join('')+'</p></div>';}
 else{const rows=adminData.reports.filter(match).filter(r=>viewFilter!=='open'||(r.status||'open')==='open');const reportsPg=paged('reports',rows);
-html='<div class="subTabs"><button class="tab" data-tab="chats">💬 Chats</button><button class="tab" data-tab="messages">✉️ Messages</button><button class="tab on" data-tab="reports">🚩 Reports</button><button class="tab" data-tab="controls">⚙️ Settings</button></div><h3 id="listTitle">🚩 Reports ('+rows.length+')</h3>'+(rows.length?reportsPg.rows.map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
+html+='<div class="subTabs"><button class="tab" data-tab="chats">💬 Chats</button><button class="tab" data-tab="messages">✉️ Messages</button><button class="tab on" data-tab="reports">🚩 Reports</button><button class="tab" data-tab="controls">⚙️ Settings</button></div><h3 id="listTitle">🚩 Reports ('+rows.length+')</h3>'+(rows.length?reportsPg.rows.map(r=>'<div class="panel" style="border-color:#fecaca"><b>'+
 esc(r.by)+'</b> → <b>'+esc(r.against)+'</b> · <b>'+esc(r.status||'open')+'</b><br>'+esc(r.reason)+'<br><small>'+new Date(r.at).toLocaleString('en-GB')+'</small><br>'+
 '<button class="ghost" onclick="viewChat(\''+r.chatId+'\')">View chat</button>'+
 '<button class="ghost ok" onclick="reportAction(\''+r.id+'\',\'resolve\')">Resolve</button>'+
@@ -444,19 +463,20 @@ Object.keys(keep).forEach(i=>{const el=$(i);if(el&&keep[i])el.value=keep[i];});}
    Uses /api/admin/user-chats (all chats, not just the overview's
    latest 100); if the live server does not have that endpoint yet,
    falls back to filtering the overview chats already loaded. */
-window.viewUserChats=async userId=>{clearInterval(liveTimer);
+window.viewUserChats=userId=>{location.href='/admin-users.html?user='+encodeURIComponent(userId);};
+async function openUserChats(userId){clearInterval(liveTimer);
 const known=((adminData&&adminData.users)||[]).find(u=>u.id===userId);
 let user=known,chats=null,total=null;
 try{const d=await api('/api/admin/user-chats?id='+encodeURIComponent(userId));
 user=Object.assign({},known||{},d.user||{});chats=d.chats||[];
 total=d.totalChats!=null?d.totalChats:chats.length;}
-catch(e){if(!known){$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(\'users\')">← Back to users</button><p class="err">'+esc(e.message)+'</p>';return;}
+catch(e){if(!known){$('adminBody').innerHTML='<a class="ghost tab" href="/admin-users.html">← Back to users</a><p class="err">'+esc(e.message)+'</p>';return;}
 chats=(adminData.chats||[]).filter(c=>(c.users||[]).includes(known.username));total=chats.length;}
 chats=chats.slice().sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
 const msgTotal=chats.reduce((n,c)=>n+(c.messageCount||0),0);
 const hostN=chats.filter(c=>c.isHost).length;
 const drawUserChats=()=>{const userChatsPg=paged('userChats',chats,()=>drawUserChats());
-$('adminBody').innerHTML='<button class="ghost" onclick="loadAdmin(\'users\')">← Back to users</button>'+
+$('adminBody').innerHTML='<a class="ghost tab" href="/admin-users.html">← Back to users</a>'+
 '<h3>'+(user.emoji||'')+' '+esc(user.username||'')+(user.isAdmin?' 👑':'')+(user.banned?' ⛔ BANNED':'')+(user.online?' 🟢 online':' ⚪ offline')+'</h3>'+
 '<p class="sub">Chats: <b>'+total+'</b> · ✉️ Messages in these chats: <b>'+msgTotal+'</b> · 👤 With people: <b>'+(chats.length-hostN)+'</b> · 🤖 With host: <b>'+hostN+'</b>'+
 (user.contact?'<br>📱 Phone / Email: <b>'+esc(user.contact)+'</b>':'')+
@@ -467,9 +487,10 @@ return '<tr><td>'+(c.favorite?'❤️ ':'')+esc(partner)+(c.active?' 🟢':'')+'
 esc(c.lastMessage||'')+'</td><td>'+new Date(c.lastAt).toLocaleString('en-GB')+'</td><td><button class="ghost" onclick="viewChat(\''+c.chatId+'\',\''+userId+'\')">View</button></td></tr>';}).join('')+'</table>'+userChatsPg.controls
 :'<p class="sub">This user has no chats yet.</p>');};
 drawUserChats();$('adminBody').scrollIntoView({behavior:'smooth',block:'start'});};
-window.viewChat=async(chatId,backUserId)=>{clearInterval(liveTimer);
-const back=backUserId?'<button class="ghost" onclick="viewUserChats(\''+backUserId+'\')">← Back to user chats</button>'
-:'<button class="ghost" onclick="loadAdmin(currentTab)">← Back</button>';
+window.viewChat=(chatId,backUserId)=>{location.href='/admin-chats.html?chat='+encodeURIComponent(chatId)+(backUserId?'&backUser='+encodeURIComponent(backUserId):'');};
+async function openChat(chatId,backUserId){clearInterval(liveTimer);
+const back=backUserId?'<a class="ghost tab" href="/admin-users.html?user='+encodeURIComponent(backUserId)+'">← Back to user chats</a>'
+:'<a class="ghost tab" href="'+adminUrl(currentTab,viewFilter)+'">← Back</a>';
 try{const d=await api('/api/admin/chat?id='+encodeURIComponent(chatId));
 const drawChat=()=>{const chatMsgPg=paged('chatMessages',d.messages,()=>drawChat());
 $('adminBody').innerHTML=back+'<h3>'+d.users.map(esc).join(' ↔ ')+'</h3>'+
