@@ -337,6 +337,96 @@ body.in-chat #menuBtn{border-radius:8px;border:1px solid var(--line)}
  #partnerName{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #partnerInfo{display:none}
 }
+
+/* Chatbox games + distinct favorite icons (23 Dec 2026, local) */
+#favBtn{display:inline-flex!important;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:8px;color:var(--mut)}
+#favBtn svg{width:20px;height:20px}
+#favBtn.is-fav{color:var(--grn);border-color:var(--grn)}
+#favBtn.is-fav svg path.heartShape{fill:var(--grn)}
+#favBtn.is-sent{color:var(--grn)}
+#favBtn .favPlus{display:block}
+#favBtn.is-fav .favPlus{display:none}
+#favListBtn svg{width:20px;height:20px}
+#gameBtn.on{background:var(--grn);color:var(--on-grn);border-color:var(--grn);font-weight:700}
+#gamePanel{flex:none;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;max-height:52vh;overflow-y:auto}
+#gamePanel .gamePanelHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gamePanel h3{margin:0;font-size:18px}
+.gamePicker{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:10px}
+.gamePick{background:var(--low);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px 10px;text-align:left;font-size:14px}
+.gamePick:hover{border-color:var(--grn);color:var(--grn)}
+.gameHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gameActs{display:flex;gap:6px}.gameActs button{padding:6px 10px}
+.gameLog{margin:4px 0 8px}
+.gameRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gameRow input{flex:1;min-width:140px}
+.gameMainBtn{width:auto!important;padding:10px 18px!important}
+.gGrid{display:grid;gap:3px;width:min(100%,420px);margin:0 auto}
+.gCell{aspect-ratio:1;background:var(--low);border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;position:relative;color:var(--txt);padding:0;min-width:0}
+.disc{width:78%;height:78%;border-radius:50%;display:block}
+.disc.p0,.ludoToken.p0,.monoPawn.p0,.oniPawn.p0,.backCount.p0{color:#2BD98F}
+.disc.p0{background:#2BD98F}.disc.p1{background:#F2C94C}
+.legalDot{width:34%;height:34%;border-radius:50%;background:rgba(43,217,143,.55);display:block}
+.legalTarget{outline:2px solid var(--grn);outline-offset:-2px;cursor:pointer}
+.selected{outline:2px solid #F2C94C;outline-offset:-2px}
+.ludoCell{font-size:11px}.ludoCell.base0{background:#123528}.ludoCell.base1{background:#3A2F10}
+.ludoCell.home0{background:rgba(43,217,143,.22)}.ludoCell.home1{background:rgba(242,201,76,.2)}
+.ludoCell.safe{border-color:var(--grn)}.ludoCenter{color:var(--grn);font-size:18px}
+.ludoToken{width:82%;height:82%;border-radius:50%;border:2px solid currentColor;background:var(--ground);font-weight:800;font-size:12px;padding:0;position:absolute}
+.ludoToken.p1{color:#F2C94C}.ludoToken.movable{animation:gamePulse 1s infinite;cursor:pointer}
+@keyframes gamePulse{50%{transform:scale(1.14)}}
+.drawCanvas{width:min(100%,520px);aspect-ratio:640/440;display:block;margin:0 auto;background:#0F141B;border:1px solid var(--line);border-radius:12px;cursor:crosshair}
+.gDrop{background:transparent;border:0;color:var(--grn);font-size:16px;padding:2px}
+.gDrop:disabled{color:var(--mut);opacity:.4}
+.connectCell{border-radius:50%}
+.shipBoards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.shipGrid{width:100%}.shipCell{font-size:13px}.shipCell.ship{background:#14532D}.shipCell.hit{background:#5B211C}
+.dotsGrid{display:grid;grid-template-columns:14px 1fr 14px 1fr 14px 1fr 14px 1fr 14px;width:min(100%,380px);margin:0 auto;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);justify-self:center}
+.dotEdge{background:transparent;border:0;padding:0;min-height:14px;min-width:14px}
+.dotEdge.h{height:6px;border-radius:3px}.dotEdge.v{width:6px;height:44px;border-radius:3px;justify-self:center}
+.dotEdge:hover{background:rgba(43,217,143,.35)}
+.dotEdge.taken.p0{background:#2BD98F}.dotEdge.taken.p1{background:#F2C94C}
+.dotBox{height:44px;display:flex;align-items:center;justify-content:center;font-size:11px;border-radius:6px;color:var(--mut)}
+.dotBox.p0{background:rgba(43,217,143,.2);color:var(--grn)}.dotBox.p1{background:rgba(242,201,76,.18);color:#F2C94C}
+.othelloCell{background:#123528;border-radius:4px}
+.chessCell{font-size:clamp(20px,6vw,34px);line-height:1}
+.chessCell.light{background:#2A313D}.chessCell.dark{background:#171D27}
+.chessCell.piece0{color:#F5F7FA;text-shadow:0 1px 2px #000}
+.chessCell.piece1{color:#0A0A0A;text-shadow:0 0 2px #8A93A3}
+.chessCell.lastMove{box-shadow:inset 0 0 0 2px rgba(242,201,76,.7)}
+.monoGrid{width:min(100%,460px)}
+.monoCell{flex-direction:column;font-size:10px;text-align:center;padding:2px;gap:1px;overflow:hidden}
+.monoCell.monoCenter{background:transparent;border-color:transparent}
+.monoCell.owner0{box-shadow:inset 0 -4px #2BD98F}.monoCell.owner1{box-shadow:inset 0 -4px #F2C94C}
+.monoCell.buildable{cursor:pointer}.monoName{font-weight:700;line-height:1.1}
+.monoPawn{font-size:15px;line-height:1}.monoPawn.p1{color:#F2C94C}
+.backBoard{width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.backRow{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.backPoint{background:var(--low);border:1px solid var(--line);border-radius:6px;min-height:64px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:4px 0}
+.backPoint.alt{background:#1B222E}
+.backCount{width:26px;height:26px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--ground)}
+.backCount.p1{color:#F2C94C}
+.oniGrid{width:min(100%,340px)}.oniCell{font-size:24px}.oniCell.temple{background:#123528}
+.oniPawn{font-size:24px}.oniPawn.p1{color:#F2C94C}
+.oniCard{background:var(--low);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.oniCard.selected{border-color:#F2C94C}
+.oniMini{width:52px;gap:1px}.oniMiniCell{aspect-ratio:1;background:var(--cont);border-radius:2px}
+.oniMiniCell.center{background:var(--mut)}.oniMiniCell.move{background:var(--grn)}
+.quorGrid{display:grid;grid-template-columns:repeat(17,1fr);gap:1px;width:min(100%,420px);margin:0 auto}
+.quorCell{aspect-ratio:1;background:var(--low);border:1px solid var(--line);border-radius:4px;padding:0;font-size:17px}
+.quorJoint{aspect-ratio:1;background:transparent;border:0;padding:0;border-radius:50%}
+.quorJoint:hover{background:rgba(43,217,143,.4)}
+.quorGap{min-height:4px}.quorGap.wall,.quorJoint.wall{background:#F2C94C;border-radius:2px}
+body[class*="view-"] #gamePanel,body:has(#matchBanner.show) #gamePanel{display:none!important}
+@media(max-width:640px){
+ #gamePanel{max-height:56vh;padding:10px}
+ .shipBoards{grid-template-columns:1fr 1fr;gap:8px}
+ #favBtn,#favListBtn,#callBtn{width:30px;height:30px}
+ #appNav button{width:30px;height:30px}
+ #chatView .head{gap:2px}#appNav{gap:2px}
+ .partnerLine .avatar{width:28px;height:28px}
+ #partnerName{max-width:52px}
+}
 </style></head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -410,15 +500,15 @@ body.in-chat #menuBtn{border-radius:8px;border:1px solid var(--line)}
       <div class="partnerLine"><span class="avatar" id="partnerEmoji">🐼</span><b id="partnerName">Stranger</b><span class="sub" id="partnerInfo"></span></div>
       <div id="partnerBio"></div>
     </div>
-    <button class="ghost" id="favBtn" title="Add favorite" aria-label="Add favorite">Add favorite</button>
-    <button type="button" id="favListBtn" title="Favorite list" aria-label="Favorite list"><span class="doubleHeart" aria-hidden="true"><svg class="heartFront" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4Z"/></svg></span></button>
+    <button class="ghost" id="favBtn" title="Add favorite" aria-label="Add favorite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="heartShape" d="M11 20.5S3 15.6 3 9.8A4.4 4.4 0 0 1 11 7a4.4 4.4 0 0 1 8 2.8c0 1.7-.7 3.2-1.8 4.6"/><path class="favPlus" d="M18 15v6M15 18h6"/></svg></button>
+    <button type="button" id="favListBtn" title="Favorite list" aria-label="Favorite list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 20S3 16.7 3 12.6A3.4 3.4 0 0 1 8.5 10a3.4 3.4 0 0 1 5.5 2.6c0 4.1-5.5 7.4-5.5 7.4Z"/><path d="M16 6h5M16 10h5M16 14h5"/></svg></button>
     <button class="ghost" id="profileBtn" title="Edit profile">⚙️</button>
     <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
     <button type="button" id="callBtn" class="call-off" title="Voice call" aria-label="Voice call">📞</button>
   <nav id="appNav" aria-label="App">
     <button type="button" data-view="" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="srOnly">Chat</span></button>
     <button type="button" data-view="people" aria-label="People" title="People"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.6 2.2 3 4.7"/></svg><span class="srOnly">People</span></button>
-    <button type="button" data-view="favorites" aria-label="Favorites" title="Favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9Z"/></svg><span class="srOnly">Favorites</span></button>
+    <button type="button" data-view="favorites" aria-label="Favorites" title="Favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 20S3 16.7 3 12.6A3.4 3.4 0 0 1 8.5 10a3.4 3.4 0 0 1 5.5 2.6c0 4.1-5.5 7.4-5.5 7.4Z"/><path d="M16 6h5M16 10h5M16 14h5"/></svg><span class="srOnly">Favorites</span></button>
     <button type="button" data-view="notifications" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16H6c1.2-1.6 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.4 2 6Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg><span class="srOnly">Notifications</span></button>
     <button type="button" data-view="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span class="srOnly">Settings</span></button>
   </nav>
@@ -535,10 +625,16 @@ body.in-chat #menuBtn{border-radius:8px;border:1px solid var(--line)}
       <button class="ghost" id="settingsClose" style="margin-top:14px">Back to chat</button>
     </div>
 <div id="msgs"></div>
+    <div id="gamePanel" class="hidden">
+      <div class="gamePanelHead"><h3>🎮 Games</h3><button type="button" class="ghost" id="gameClosePanel" aria-label="Close games">✕</button></div>
+      <div id="gameBody"></div>
+    </div>
+    
     <p class="sub" id="typingInfo"></p>
     <div id="emojiPanel"></div>
     <div id="replyBar"><span id="replyText"></span><button id="replyCancel" title="Cancel reply">✕</button></div>
     <div class="iceRow" id="iceRow">
+      <button id="gameBtn" title="Play a game together">🎮 Games</button>
       <button id="iceFun" title="Send a fun question">🎲 Fun question</button>
       <button id="iceTruth" title="Truth">🤔 Truth</button>
       <button id="iceDare" title="Dare">🔥 Dare</button>
@@ -1157,12 +1253,37 @@ async function poll() {
       d.chat.messages = [...byId.values()].sort((a, b) => a.at - b.at);
     }
     me = d.me; syncGuestUI(); renderQuick();
+    if (!d.chat && typeof renderGame === 'function') renderGame(null);
     renderActiveCount(d.online); renderAnnouncement(d.announcement);
     renderFavs(d.favorites);
     (d.notifications || []).forEach(showFavOnline);
     $('hostOffer').classList.toggle('hidden', !d.hostOffer);
-    if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
+    if (pendingMatch && d.waiting && !d.chat &&
+        !$('chatView').classList.contains('hidden')) {
+      // Matched, then the partner Nexted before the reveal finished:
+      // drop the dead match and go back to Finding a stranger.
+      endVoiceCall('ended'); currentChat = null; connectedChatId = null;
+      $('msgs').innerHTML = ''; showLooking(); $('nextBtn').disabled = true;
+    }
+    else if (d.chat && currentChat && d.chat.chatId === currentChat.chatId &&
         !$('chatView').classList.contains('hidden')) renderChat(d.chat);
+    else if (!$('chatView').classList.contains('hidden') && currentChat && !pendingMatch &&
+        (!d.chat || d.chat.chatId !== currentChat.chatId) && (d.waiting || d.chat)) {
+      // Partner pressed Next (or the host auto-nexted): the server has
+      // ended our old chat and put us back to searching. Leave the old
+      // chat on screen at once — show Finding a stranger, then open
+      // the new human/host chat when poll brings it.
+      endVoiceCall('ended');
+      currentChat = null; connectedChatId = null;
+      $('partnerName').textContent = 'BD Stranger'; $('partnerEmoji').textContent = '🤖';
+      $('partnerInfo').textContent = ''; $('commonInfo').textContent = '';
+      $('favNotice').classList.add('hidden'); $('typingInfo').textContent = '';
+      $('msgWarn').textContent = ''; $('msgs').innerHTML = '';
+      $('emojiPanel').classList.remove('open');
+      replyTo = null; $('replyBar').classList.remove('open');
+      showLooking(); $('nextBtn').disabled = true;
+      if (d.chat) openChat(d.chat, { match: true });
+    }
     else if (d.chat && (!$('waitingInfo').classList.contains('hidden') || pendingMatch ||
         (currentChat && currentChat.isHost && !d.chat.isHost))) {
       openChat(d.chat, { match: true });
@@ -1242,11 +1363,11 @@ function renderChat(chat) {
     ? ''
     : (chat.commonInterests && chat.commonInterests.length
     ? 'You both like: ' + chat.commonInterests.join(', ') : '');
-  $('favBtn').style.display = chat.isHost ? 'none' : '';
+  $('favBtn').classList.toggle('hidden', !!chat.isHost);
   $('blockBtn').style.display = chat.isHost ? 'none' : '';
   $('reportBtn').style.display = chat.isHost ? 'none' : '';
   $('nextBtn').textContent = 'Next →'; $('nextBtn').disabled = false;
-  $('favBtn').textContent = chat.favorite ? 'Favorited' : (chat.favByMe && !chat.favByPartner ? 'Favorite sent' : 'Add favorite');
+  $('favBtn').dataset.state = chat.favorite ? 'Favorited' : (chat.favByMe && !chat.favByPartner ? 'Favorite sent' : 'Add favorite');
   $('favBtn').title = chat.favorite ? 'Saved in favorite list' : (chat.favByPartner ? 'They added you as favorite — tap Add favorite to save each other' : 'Add favorite');
   const fn = $('favNotice');
   if (!chat.isHost && chat.favByPartner && !chat.favorite) {
@@ -1306,6 +1427,7 @@ function renderChat(chat) {
   });
   if (atBottom) box.scrollTop = box.scrollHeight;
   syncCallUI(chat);
+  if (typeof renderGame === 'function') renderGame(chat);
 }
 async function reactTo(messageId, emoji){
   if (!currentChat) return;
@@ -2033,7 +2155,7 @@ if (token) {
   var favBtn = $id('favBtn');
   function syncFav(){
     if (!favBtn) return;
-    var t = favBtn.textContent || '';
+    var t = favBtn.dataset.state || favBtn.textContent || '';
     favBtn.classList.toggle('is-fav', /Favorited/.test(t));
     favBtn.classList.toggle('is-sent', /Favorite sent/.test(t));
     favBtn.setAttribute('aria-label', favBtn.title || 'Add favorite');
@@ -2354,6 +2476,385 @@ document.getElementById('fpBtn').onclick=async function(){
  if($('notifClose'))$('notifClose').onclick=function(){setAppView('')};
  if($('notifEnable'))$('notifEnable').onclick=function(){var b=$('notifyBtn');if(b)b.click();};
 })();
+</script>
+<script>
+/* ===== Chatbox games: two-guest sync via chat poll (server authoritative) ===== */
+const GAME_LIST=[['ludo','🎲','Ludo'],['draw','✏️','Draw & Guess'],['connect4','🔴','Connect Four'],
+ ['battleship','🚢','Battleship'],['dots','⬜','Dots & Boxes'],['othello','⚫','Othello'],
+ ['chess','♟️','Chess'],['monopoly','🏠','Monopoly'],['backgammon','🎯','Backgammon'],
+ ['onitama','🥋','Onitama'],['quoridor','🧱','Quoridor']];
+let gameOpen=false, gameSel={}, gameSeenKey='', drawBusy=false;
+function gameEl(tag,cls,text){ const e=document.createElement(tag); if(cls)e.className=cls;
+  if(text!=null)e.textContent=text; return e; }
+async function gameApi(path,body){ if(!currentChat)return;
+  try{ const d=await api(path,{chatId:currentChat.chatId,...(body||{})});
+    if(d.chat) renderChat(d.chat); }
+  catch(e){ const w=$('gameWarn'); if(w)w.textContent=e.message; } }
+const gameMove=mv=>gameApi('/api/game/move',{move:mv});
+function toggleGames(force){ gameOpen=force!==undefined?force:!gameOpen;
+  $('gamePanel').classList.toggle('hidden',!gameOpen);
+  $('gameBtn').classList.toggle('on',gameOpen);
+  if(gameOpen&&currentChat) renderGame(currentChat,true); }
+$('gameBtn').onclick=()=>toggleGames();
+$('gameClosePanel').onclick=()=>toggleGames(false);
+setInterval(()=>{ if(gameOpen&&currentChat&&currentChat.game&&
+  ['active','invite'].includes(currentChat.game.status)&&!document.hidden) poll(); },900);
+
+function renderGame(chat,force){
+  const panel=$('gamePanel'), body=$('gameBody'); if(!panel||!body)return;
+  const g=chat&&chat.game;
+  if(!chat){ gameSeenKey=''; body.innerHTML=''; return; }
+  // Auto-open once when partner invites / game starts, so nobody misses it.
+  const key=chat.chatId+':'+(g?g.id+':'+g.status+':'+g.rev:'none');
+  if(g&&g.status==='invite'&&g.invitedBy!==g.me&&gameSeenKey!==key){
+    gameOpen=true; panel.classList.remove('hidden'); $('gameBtn').classList.add('on'); }
+  if(!force&&key===gameSeenKey&&!drawBusy) return;
+  if(drawBusy&&g&&g.kind==='draw') return; // don't wipe local drawing mid-stroke
+  gameSeenKey=key;
+  if(!gameOpen) return;
+  body.innerHTML='';
+  const warn=gameEl('p','err'); warn.id='gameWarn'; body.appendChild(warn);
+  if(chat.isHost){ body.appendChild(gameEl('p','sub',
+    '🎮 Games open when a stranger connects — invite your partner and play inside this chat.'));
+    return; }
+  if(!g||['closed','declined'].includes(g.status)){
+    if(g) body.appendChild(gameEl('p','sub',g.log));
+    body.appendChild(gameEl('b',null,'Play a game together'));
+    const grid=gameEl('div','gamePicker');
+    GAME_LIST.forEach(([kind,icon,name])=>{ const b=gameEl('button','gamePick',icon+' '+name);
+      b.type='button'; b.onclick=()=>{ gameSel={}; gameApi('/api/game/start',{kind}); };
+      grid.appendChild(b); });
+    body.appendChild(grid); return;
+  }
+  const head=gameEl('div','gameHead');
+  const turnTxt=g.status==='invite'?(g.invitedBy===g.me?'Waiting for partner…':'Partner invited you!')
+    :g.status==='finished'?(g.winner==null?'Draw 🤝':g.winner===g.me?'You win 🏆':'Partner wins')
+    :(g.kind==='draw'?(g.state.drawer===g.me?'Your turn to draw ✏️':'Guess the drawing 🤔')
+      :g.kind==='battleship'&&g.state.phase==='place'?'Place your ships 🚢'
+      :g.myTurn?'Your turn ●':'Partner turn ○');
+  head.appendChild(gameEl('b',null,g.name+' — '+turnTxt));
+  const acts=gameEl('span','gameActs');
+  if(g.status==='finished'){ const r=gameEl('button','ghost','↻ Rematch'); r.type='button';
+    r.onclick=()=>gameApi('/api/game/rematch',{}); acts.appendChild(r);
+    const c=gameEl('button','ghost','Change game'); c.type='button';
+    c.onclick=async()=>{ await gameApi('/api/game/close',{}); }; acts.appendChild(c); }
+  else { const c=gameEl('button','ghost',g.status==='active'?'Resign':'Cancel'); c.type='button';
+    c.onclick=()=>gameApi('/api/game/close',{}); acts.appendChild(c); }
+  head.appendChild(acts); body.appendChild(head);
+  if(g.log) body.appendChild(gameEl('p','sub gameLog',g.log));
+  if(g.status==='invite'){
+    if(g.invitedBy!==g.me){ const row=gameEl('div','row');
+      const a=gameEl('button','main','✅ Accept '+g.name); a.type='button';
+      a.onclick=()=>gameApi('/api/game/respond',{accept:true});
+      const d=gameEl('button','ghost','Decline'); d.type='button';
+      d.onclick=()=>gameApi('/api/game/respond',{accept:false});
+      row.appendChild(a); row.appendChild(d); body.appendChild(row); }
+    else body.appendChild(gameEl('p','sub','Invitation sent — partner taps Accept to start.'));
+    return;
+  }
+  const board=gameEl('div','gameBoardWrap');
+  ({ludo:renderLudo,draw:renderDraw,connect4:renderConnect,battleship:renderBattleship,
+    dots:renderDots,othello:renderOthello,chess:renderChess,monopoly:renderMonopoly,
+    backgammon:renderBackgammon,onitama:renderOnitama,quoridor:renderQuoridor}[g.kind]||(()=>{}))(board,g);
+  body.appendChild(board);
+}
+function gameBtn(label,fn,cls){ const b=gameEl('button',cls||'ghost',label); b.type='button';
+  b.onclick=fn; return b; }
+function gridBoard(cols,cls){ const d=gameEl('div','gGrid '+(cls||''));
+  d.style.gridTemplateColumns='repeat('+cols+',1fr)'; return d; }
+
+/* Ludo */
+const LUDO_PATH=(()=>{ const p=[]; for(let x=0;x<9;x++)p.push([x,0]);
+  for(let y=1;y<9;y++)p.push([8,y]); for(let x=7;x>=0;x--)p.push([x,8]);
+  for(let y=7;y>=1;y--)p.push([0,y]); return p; })();
+function renderLudo(wrap,g){ const s=g.state,grid=gridBoard(9,'ludoGrid');
+  const cellMap={};
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){ const c=gameEl('div','gCell ludoCell');
+    if((x<2&&y<2)||(x>6&&y>6))c.classList.add('base0');
+    if((x>6&&y<2)||(x<2&&y>6))c.classList.add('base1');
+    if(y===4&&x>=1&&x<=4)c.classList.add('home0');
+    if(y===4&&x>=4&&x<=7)c.classList.add('home1');
+    if(x===4&&y===4){c.classList.add('ludoCenter');c.textContent='★';}
+    cellMap[x+','+y]=c; grid.appendChild(c); }
+  LUDO_PATH.forEach(([x,y],i)=>{ if(i%16===0)cellMap[x+','+y].classList.add('safe'); });
+  const movable=(g.legal&&g.legal.movable)||[];
+  s.tokens.forEach((tokens,p)=>tokens.forEach((prog,ti)=>{
+    let xy; if(prog===-1) xy=p===0?[ti,0]:[8-ti,8];
+    else if(prog<32) xy=LUDO_PATH[(p*16+prog)%32];
+    else if(prog<36) xy=p===0?[prog-31,4]:[7-(prog-32),4];
+    else xy=[4,4];
+    const t=gameEl('button','ludoToken p'+p,String(ti+1)); t.type='button';
+    t.title=(p===g.me?'Your':'Partner')+' token '+(ti+1);
+    if(p===g.me&&movable.includes(ti)){ t.classList.add('movable');
+      t.onclick=()=>gameMove({action:'token',token:ti}); }
+    cellMap[xy[0]+','+xy[1]].appendChild(t); }));
+  wrap.appendChild(grid);
+  const row=gameEl('div','gameRow');
+  row.appendChild(gameEl('span',null,'Captures you '+s.captures[g.me]+' · partner '+s.captures[1-g.me]));
+  if(g.myTurn&&s.phase==='roll') row.appendChild(gameBtn('🎲 Roll dice',()=>gameMove({action:'roll'}),'main gameMainBtn'));
+  else row.appendChild(gameEl('b',null,s.dice?'🎲 '+s.dice:''));
+  wrap.appendChild(row); }
+
+/* Draw & Guess */
+function renderDraw(wrap,g){ const s=g.state,drawer=s.drawer===g.me;
+  wrap.appendChild(gameEl('p','sub','Round '+s.round+' · Score you '+s.scores[g.me]+' – partner '+s.scores[1-g.me]+
+    (drawer?' · Draw: '+s.prompt.toUpperCase():' · Hint: '+(s.hint||''))));
+  const cv=document.createElement('canvas'); cv.className='drawCanvas'; cv.width=640; cv.height=440;
+  wrap.appendChild(cv); const ctx=cv.getContext('2d');
+  const paint=()=>{ ctx.fillStyle='#0F141B'; ctx.fillRect(0,0,640,440);
+    ctx.strokeStyle='#2BD98F'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
+    (s.strokes||[]).forEach(pts=>{ ctx.beginPath();
+      pts.forEach((q,i)=>i?ctx.lineTo(q[0]*640,q[1]*440):ctx.moveTo(q[0]*640,q[1]*440)); ctx.stroke(); }); };
+  paint();
+  if(drawer&&g.status==='active'){ let pts=null,lastSend=0;
+    const pos=e=>{ const r=cv.getBoundingClientRect();
+      return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),
+              Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]; };
+    cv.style.touchAction='none';
+    cv.onpointerdown=e=>{ drawBusy=true; pts=[pos(e)]; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove=e=>{ if(!pts)return; const q=pos(e),prev=pts[pts.length-1]; pts.push(q);
+      ctx.beginPath(); ctx.moveTo(prev[0]*640,prev[1]*440); ctx.lineTo(q[0]*640,q[1]*440); ctx.stroke();
+      if(Date.now()-lastSend>450&&pts.length>3){ lastSend=Date.now();
+        const sendPts=pts; pts=[q]; gameMove({action:'stroke',points:sendPts}); } };
+    const end=()=>{ if(pts&&pts.length>1) gameMove({action:'stroke',points:pts});
+      pts=null; setTimeout(()=>{drawBusy=false; gameSeenKey=''; if(currentChat)renderGame(currentChat);},350); };
+    cv.onpointerup=end; cv.onpointercancel=end;
+    const row=gameEl('div','gameRow');
+    row.appendChild(gameBtn('Clear',()=>gameMove({action:'clear'})));
+    row.appendChild(gameBtn('Skip word',()=>gameMove({action:'skip'})));
+    wrap.appendChild(row);
+  } else if(g.status==='active'){
+    const row=gameEl('div','gameRow');
+    const inp=document.createElement('input'); inp.placeholder='Type your guess…'; inp.maxLength=40;
+    const send=()=>{ if(inp.value.trim())gameMove({action:'guess',text:inp.value}); };
+    inp.onkeydown=e=>{ if(e.key==='Enter')send(); };
+    row.appendChild(inp); row.appendChild(gameBtn('Guess',send,'main gameMainBtn'));
+    wrap.appendChild(row);
+    if(s.guesses&&s.guesses.length) wrap.appendChild(gameEl('p','sub','Guesses: '+s.guesses.join(', ')));
+  } }
+
+/* Connect Four */
+function renderConnect(wrap,g){ const s=g.state,grid=gridBoard(7,'connectGrid');
+  for(let c=0;c<7;c++){ const b=gameBtn('▼',()=>gameMove({col:c}),'gDrop');
+    b.disabled=!g.myTurn; grid.appendChild(b); }
+  s.board.forEach(v=>{ const c=gameEl('div','gCell connectCell');
+    if(v>=0)c.appendChild(gameEl('span','disc p'+v)); grid.appendChild(c); });
+  wrap.appendChild(grid); }
+
+/* Battleship */
+function renderBattleship(wrap,g){ const s=g.state;
+  const mkBoard=(title,clickable,renderCell)=>{ const box=gameEl('div','shipBox');
+    box.appendChild(gameEl('b',null,title)); const grid=gridBoard(8,'shipGrid');
+    for(let c=0;c<64;c++){ const cell=gameEl('button','gCell shipCell'); cell.type='button';
+      renderCell(cell,c); if(clickable)cell.onclick=()=>clickable(c);
+      else cell.disabled=true; grid.appendChild(cell); }
+    box.appendChild(grid); return box; };
+  const ownShips=new Set((s.ships[g.me]||[]).flat());
+  const myShots=new Set(s.shots[g.me]), theirShots=new Set(s.shots[1-g.me]);
+  const myHits=new Set((s.hits&&s.hits[g.me])||[]);
+  const placing=s.phase==='place';
+  const boards=gameEl('div','shipBoards');
+  boards.appendChild(mkBoard('Your fleet'+(s.sunk?' · sunk '+s.sunk[g.me]+'/4':''),
+    placing?c=>gameMove({action:'place',x:c%8,y:(c/8)|0,dir:gameSel.shipDir||'h'}):null,
+    (cell,c)=>{ if(ownShips.has(c))cell.classList.add('ship');
+      if(theirShots.has(c))cell.textContent=ownShips.has(c)?'💥':'·'; }));
+  boards.appendChild(mkBoard('Partner sea'+(s.sunk?' · sunk '+s.sunk[1-g.me]+'/4':''),
+    !placing&&g.myTurn?c=>gameMove({action:'fire',cell:c}):null,
+    (cell,c)=>{ if(myShots.has(c))cell.textContent=myHits.has(c)?'💥':'·';
+      if(myHits.has(c))cell.classList.add('hit'); }));
+  wrap.appendChild(boards);
+  if(placing){ const row=gameEl('div','gameRow');
+    const nextSize=[4,3,3,2][(s.ships[g.me]||[]).length];
+    row.appendChild(gameEl('span',null,nextSize?'Tap a cell to place ship of '+nextSize:'All ships placed'));
+    row.appendChild(gameBtn('Direction: '+((gameSel.shipDir||'h')==='h'?'→':'↓'),
+      ()=>{ gameSel.shipDir=(gameSel.shipDir||'h')==='h'?'v':'h'; gameSeenKey=''; renderGame(currentChat,true); }));
+    row.appendChild(gameBtn('Auto place',()=>gameMove({action:'auto'})));
+    row.appendChild(gameBtn('Undo',()=>gameMove({action:'undo'})));
+    const ready=gameBtn(s.ready[g.me]?'Ready ✓ waiting…':'Ready',()=>gameMove({action:'ready'}),'main gameMainBtn');
+    ready.disabled=!!s.ready[g.me]; row.appendChild(ready); wrap.appendChild(row); } }
+
+/* Dots & Boxes */
+function renderDots(wrap,g){ const s=g.state;
+  wrap.appendChild(gameEl('p','sub','Boxes you '+s.scores[g.me]+' – partner '+s.scores[1-g.me]));
+  const grid=gameEl('div','dotsGrid');
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    if(r%2===0&&c%2===0){ grid.appendChild(gameEl('span','dot')); }
+    else if(r%2===0){ const i=(r/2)*4+(c-1)/2,b=gameBtn('',()=>gameMove({edge:'h',index:i}),'dotEdge h');
+      if(s.h[i]>=0)b.classList.add('taken','p'+s.h[i]); b.disabled=!g.myTurn||s.h[i]>=0; grid.appendChild(b); }
+    else if(c%2===0){ const i=((r-1)/2)*5+c/2,b=gameBtn('',()=>gameMove({edge:'v',index:i}),'dotEdge v');
+      if(s.v[i]>=0)b.classList.add('taken','p'+s.v[i]); b.disabled=!g.myTurn||s.v[i]>=0; grid.appendChild(b); }
+    else { const b=s.boxes[((r-1)/2)*4+(c-1)/2],cell=gameEl('div','dotBox'+(b>=0?' p'+b:''),
+      b>=0?(b===g.me?'You':'Str'):''); grid.appendChild(cell); } }
+  wrap.appendChild(grid); }
+
+/* Othello */
+function renderOthello(wrap,g){ const s=g.state,grid=gridBoard(8,'othelloGrid');
+  const counts=[0,1].map(p=>s.board.filter(v=>v===p).length);
+  wrap.appendChild(gameEl('p','sub','Discs you '+counts[g.me]+' – partner '+counts[1-g.me]));
+  const legal=new Set((g.legal&&g.legal.cells)||[]);
+  s.board.forEach((v,c)=>{ const cell=gameBtn('',()=>gameMove({cell:c}),'gCell othelloCell');
+    if(v>=0)cell.appendChild(gameEl('span','disc p'+v));
+    else if(legal.has(c))cell.appendChild(gameEl('span','legalDot'));
+    cell.disabled=!legal.has(c); grid.appendChild(cell); });
+  wrap.appendChild(grid); }
+
+/* Chess */
+const CH_GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function renderChess(wrap,g){ const s=g.state,grid=gridBoard(8,'chessGrid');
+  const legal=(g.legal&&g.legal.moves)||[];
+  const flip=g.me!==g.first;
+  const order=[...Array(64).keys()];
+  const display=flip?order.slice().reverse():order;
+  display.forEach(c=>{ const x=c%8,y=(c/8)|0,q=s.board[c];
+    const cell=gameBtn(q?CH_GLYPH[q.t]:'',null,'gCell chessCell '+(((x+y)%2)?'dark':'light'));
+    if(q)cell.classList.add('piece'+q.c);
+    if(s.last&&(s.last.from===c||s.last.to===c))cell.classList.add('lastMove');
+    if(gameSel.from===c)cell.classList.add('selected');
+    if(legal.some(m=>m.from===gameSel.from&&m.to===c))cell.classList.add('legalTarget');
+    cell.disabled=!g.myTurn;
+    cell.onclick=()=>{ if(gameSel.from!=null&&legal.some(m=>m.from===gameSel.from&&m.to===c)){
+        const from=gameSel.from; gameSel={}; gameMove({from,to:c}); }
+      else if(q&&q.c===g.me){ gameSel={from:c}; gameSeenKey=''; renderGame(currentChat,true); } };
+    grid.appendChild(cell); });
+  wrap.appendChild(grid);
+  wrap.appendChild(gameEl('p','sub','You are '+(g.me===g.first?'White ♔':'Black ♚')+' · tap piece, then highlighted square.')); }
+
+/* Monopoly */
+const MONO_CLIENT=['GO','Mirpur','Chance','Uttara','Tax 100','Railway','Dhanmondi','Community','Banani','Jail',
+ 'Gulshan','Chance','Motijheel','Airport','Free Parking','Bashundhara','Community','Baridhara','Go Jail','Old Dhaka'];
+const MONO_PRICE=[0,60,0,80,0,150,120,0,140,0,180,0,200,180,0,240,0,260,0,300];
+function monoXY(i){ if(i<6)return[i,5]; if(i<10)return[5,5-(i-5)];
+  if(i<16)return[5-(i-10),0]; return[0,i-15]; }
+function renderMonopoly(wrap,g){ const s=g.state,grid=gridBoard(6,'monoGrid');
+  const cells={};
+  for(let y=0;y<6;y++)for(let x=0;x<6;x++){ const c=gameEl('div','gCell monoCell');
+    if(x>0&&x<5&&y>0&&y<5)c.classList.add('monoCenter'); cells[x+','+y]=c; grid.appendChild(c); }
+  MONO_CLIENT.forEach((name,i)=>{ const[x,y]=monoXY(i),c=cells[x+','+y];
+    c.appendChild(gameEl('span','monoName',name));
+    if(MONO_PRICE[i])c.appendChild(gameEl('small',null,String(MONO_PRICE[i])));
+    if(s.owner[i]>=0)c.classList.add('owner'+s.owner[i]);
+    if(s.houses[i])c.appendChild(gameEl('small',null,'🏠'.repeat(s.houses[i])));
+    s.pos.forEach((pos,p)=>{ if(pos===i)c.appendChild(gameEl('span','monoPawn p'+p,p===g.me?'●':'○')); });
+    if(g.myTurn&&s.phase==='roll'&&s.owner[i]===g.me){ c.classList.add('buildable');
+      c.title='Tap to build a house (100, full set needed)';
+      c.onclick=()=>gameMove({action:'build',index:i}); } });
+  cells['2,2'].appendChild(gameEl('b',null,'🎲 '+(s.dice[0]?s.dice.join('+'):'—')));
+  cells['2,3'].appendChild(gameEl('small',null,'You '+s.money[g.me]+' · Partner '+s.money[1-g.me]));
+  wrap.appendChild(grid);
+  const row=gameEl('div','gameRow');
+  if(g.myTurn&&s.phase==='buy'){ row.appendChild(gameBtn('Buy '+MONO_CLIENT[s.pendingBuy]+' ('+MONO_PRICE[s.pendingBuy]+')',
+      ()=>gameMove({action:'buy'}),'main gameMainBtn'));
+    row.appendChild(gameBtn('Pass',()=>gameMove({action:'pass'}))); }
+  else if(g.myTurn&&s.phase==='roll'){ if(s.jail[g.me])row.appendChild(gameBtn('Pay 50 leave jail',()=>gameMove({action:'payjail'})));
+    row.appendChild(gameBtn('🎲 Roll',()=>gameMove({action:'roll'}),'main gameMainBtn')); }
+  wrap.appendChild(row);
+  wrap.appendChild(gameEl('p','sub','Own a full colour set, then tap your property before rolling to build (100).')); }
+
+/* Backgammon */
+function renderBackgammon(wrap,g){ const s=g.state;
+  wrap.appendChild(gameEl('p','sub','Borne off you '+s.off[g.me]+'/15 · partner '+s.off[1-g.me]+
+    ' · Bar you '+s.bar[g.me]+' · partner '+s.bar[1-g.me]+(s.dice.length?' · Dice '+s.dice.join(', '):'')));
+  const legal=(g.legal&&g.legal.moves)||[];
+  const board=gameEl('div','backBoard');
+  const mkRow=idxs=>{ const row=gameEl('div','backRow');
+    idxs.forEach(i=>{ const v=s.points[i],cell=gameBtn('',null,'backPoint'+(i%2?' alt':''));
+      cell.appendChild(gameEl('small',null,String(i+1)));
+      if(v)cell.appendChild(gameEl('span','backCount p'+(v>0?0:1),String(Math.abs(v))));
+      const dest=legal.find(m=>String(m.from)===String(gameSel.from)&&m.to===i);
+      if(dest)cell.classList.add('legalTarget');
+      if(gameSel.from===i)cell.classList.add('selected');
+      cell.onclick=()=>{ if(dest){ const mv={action:'move',from:gameSel.from,to:i,die:dest.die};
+          gameSel={}; gameMove(mv); }
+        else if(legal.some(m=>m.from===i)){ gameSel={from:i}; gameSeenKey=''; renderGame(currentChat,true); } };
+      row.appendChild(cell); }); return row; };
+  board.appendChild(mkRow([12,13,14,15,16,17,18,19,20,21,22,23]));
+  board.appendChild(mkRow([11,10,9,8,7,6,5,4,3,2,1,0]));
+  wrap.appendChild(board);
+  const row=gameEl('div','gameRow');
+  if(legal.some(m=>m.from==='bar'))row.appendChild(gameBtn('Select bar checker',
+    ()=>{ gameSel={from:'bar'}; gameSeenKey=''; renderGame(currentChat,true); }));
+  const offMove=legal.find(m=>String(m.from)===String(gameSel.from)&&m.to==='off');
+  if(offMove)row.appendChild(gameBtn('Bear off',()=>{ const mv={action:'move',from:gameSel.from,to:'off',die:offMove.die};
+    gameSel={}; gameMove(mv); },'main gameMainBtn'));
+  if(g.myTurn&&s.phase==='roll')row.appendChild(gameBtn('🎲 Roll',()=>gameMove({action:'roll'}),'main gameMainBtn'));
+  wrap.appendChild(row);
+  wrap.appendChild(gameEl('p','sub','You move '+(g.me===0?'24 → 1 (home 1–6)':'1 → 24 (home 19–24)')+'. Tap a point, then highlighted destination.')); }
+
+/* Onitama */
+const ONITAMA_CLIENT={Tiger:[[0,-2],[0,1]],Crab:[[0,-1],[-2,0],[2,0]],Monkey:[[-1,-1],[1,-1],[-1,1],[1,1]],
+ Crane:[[0,-1],[-1,1],[1,1]],Dragon:[[-2,-1],[2,-1],[-1,1],[1,1]],Elephant:[[-1,-1],[1,-1],[-1,0],[1,0]],
+ Mantis:[[-1,-1],[1,-1],[0,1]],Boar:[[-1,0],[1,0],[0,-1]],Frog:[[-2,0],[-1,-1],[1,1]],
+ Goose:[[-1,-1],[-1,0],[1,0],[1,1]],Horse:[[-1,0],[0,-1],[0,1]],Eel:[[-1,-1],[-1,1],[1,0]],
+ Rabbit:[[2,0],[1,-1],[-1,1]],Rooster:[[1,-1],[1,0],[-1,0],[-1,1]],Ox:[[1,0],[0,-1],[0,1]],
+ Cobra:[[1,-1],[1,1],[-1,0]]};
+function onitamaCard(name,selected,fn){ const c=gameBtn('',fn,'oniCard'+(selected?' selected':''));
+  c.appendChild(gameEl('b',null,name));
+  const mini=gridBoard(5,'oniMini');
+  for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){ const cell=gameEl('span','oniMiniCell');
+    if(x===0&&y===0)cell.classList.add('center');
+    if((ONITAMA_CLIENT[name]||[]).some(([dx,dy])=>dx===x&&dy===y))cell.classList.add('move');
+    mini.appendChild(cell); }
+  c.appendChild(mini); return c; }
+function renderOnitama(wrap,g){ const s=g.state,legal=(g.legal&&g.legal.moves)||[];
+  const top=gameEl('div','gameRow'); top.appendChild(gameEl('span',null,'Partner cards:'));
+  s.hands[1-g.me].forEach(n=>top.appendChild(onitamaCard(n,false,null)));
+  top.appendChild(gameEl('span',null,'Next:')); top.appendChild(onitamaCard(s.next,false,null));
+  wrap.appendChild(top);
+  const grid=gridBoard(5,'oniGrid');
+  const flip=g.me!==0;
+  for(let dy=0;dy<5;dy++)for(let dx=0;dx<5;dx++){ const x=flip?4-dx:dx,y=flip?4-dy:dy;
+    const cell=gameBtn('',null,'gCell oniCell');
+    if((x===2&&y===0)||(x===2&&y===4))cell.classList.add('temple');
+    [0,1].forEach(p=>{ const pi=s.pawns[p].findIndex(q=>q.x===x&&q.y===y);
+      if(pi>=0){ cell.appendChild(gameEl('span','oniPawn p'+p,s.pawns[p][pi].m?'♚':'●'));
+        if(p===g.me&&gameSel.pawn===pi)cell.classList.add('selected'); } });
+    const dest=legal.find(m=>m.card===gameSel.card&&m.pawn===gameSel.pawn&&m.x===x&&m.y===y);
+    if(dest)cell.classList.add('legalTarget');
+    cell.onclick=()=>{ if(dest){ const mv={card:gameSel.card,pawn:gameSel.pawn,x,y};
+        gameSel={}; gameMove(mv); }
+      else { const pi=s.pawns[g.me].findIndex(q=>q.x===x&&q.y===y);
+        if(pi>=0){ gameSel.pawn=pi; if(gameSel.card==null)gameSel.card=0;
+          gameSeenKey=''; renderGame(currentChat,true); } } };
+    grid.appendChild(cell); }
+  wrap.appendChild(grid);
+  const mine=gameEl('div','gameRow'); mine.appendChild(gameEl('span',null,'Your cards:'));
+  s.hands[g.me].forEach((n,i)=>mine.appendChild(onitamaCard(n,gameSel.card===i,
+    ()=>{ gameSel.card=i; gameSeenKey=''; renderGame(currentChat,true); })));
+  wrap.appendChild(mine);
+  wrap.appendChild(gameEl('p','sub','Pick a card + your pawn, then highlighted square. Capture master or reach temple.')); }
+
+/* Quoridor */
+function renderQuoridor(wrap,g){ const s=g.state;
+  wrap.appendChild(gameEl('p','sub','Walls you '+s.wallsLeft[g.me]+' · partner '+s.wallsLeft[1-g.me]+
+    ' · Reach the opposite side'));
+  const modeRow=gameEl('div','gameRow');
+  [['pawn','Move pawn'],['h','Wall —'],['v','Wall |']].forEach(([m,label])=>{
+    const b=gameBtn(label,()=>{ gameSel.wallMode=m; gameSeenKey=''; renderGame(currentChat,true); },
+      'ghost'+(((gameSel.wallMode||'pawn')===m)?' on':''));
+    modeRow.appendChild(b); });
+  wrap.appendChild(modeRow);
+  const legal=new Set(((g.legal&&g.legal.pawn)||[]).map(m=>m.x+','+m.y));
+  const grid=gameEl('div','quorGrid');
+  const wallAt=(x,y,o)=>s.walls.some(w=>w.x===x&&w.y===y&&w.o===o);
+  for(let r=0;r<17;r++)for(let c=0;c<17;c++){
+    if(r%2===0&&c%2===0){ const x=c/2,y=r/2,cell=gameBtn('',null,'quorCell');
+      s.pawns.forEach((pawn,p)=>{ if(pawn.x===x&&pawn.y===y)
+        cell.appendChild(gameEl('span','oniPawn p'+p,p===g.me?'●':'○')); });
+      if(legal.has(x+','+y)&&(gameSel.wallMode||'pawn')==='pawn')cell.classList.add('legalTarget');
+      cell.onclick=()=>{ if((gameSel.wallMode||'pawn')==='pawn')gameMove({action:'pawn',x,y}); };
+      grid.appendChild(cell); }
+    else if(r%2===1&&c%2===1){ const x=(c-1)/2,y=(r-1)/2,cell=gameBtn('',null,'quorJoint');
+      if(wallAt(x,y,'h')||wallAt(x,y,'v'))cell.classList.add('wall');
+      cell.onclick=()=>{ const m=gameSel.wallMode;
+        if(m==='h'||m==='v')gameMove({action:'wall',x,y,o:m}); };
+      grid.appendChild(cell); }
+    else { const cell=gameEl('div','quorGap');
+      if(r%2===1){ const y=(r-1)/2,x=(c/2)|0;
+        if(wallAt(x,y,'h')||wallAt(x-1,y,'h'))cell.classList.add('wall'); }
+      else { const x=(c-1)/2,y=(r/2)|0;
+        if(wallAt(x,y,'v')||wallAt(x,y-1,'v'))cell.classList.add('wall'); }
+      grid.appendChild(cell); } }
+  wrap.appendChild(grid); }
 </script>
 </body>
 </html>
