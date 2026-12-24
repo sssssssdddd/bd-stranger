@@ -149,7 +149,26 @@ button.ghost:hover{background:var(--high)} .err{color:var(--err);font-size:13px;
 .reactPills{display:flex;gap:4px}.badge{background:var(--high);border:1px solid var(--line);border-radius:9999px;padding:2px 8px;font-size:11px;color:var(--mut)}
 #typingInfo{min-height:20px;margin:0}
 #emojiPanel{display:none;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;max-height:240px;overflow:auto}
-#emojiPanel.open{display:block}.emojiTabs{display:flex;gap:6px;flex-wrap:wrap}.emojiGrid{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#emojiPanel.open{display:block}
+/* Shared Art canvas (boss 24 Dec 2026 night): Art button beside emoji,
+   free for guests too; both partners draw on one canvas. */
+#artBtn{flex:none;width:auto;padding:0 10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px;position:relative}
+.msgField input{min-width:0}
+#artBtn .artDot{display:none;width:9px;height:9px;border-radius:9999px;background:#e53935}
+#artBtn.partnerDrawing{animation:artPulse 1s ease-in-out infinite}
+#artBtn.partnerDrawing .artDot{display:block}
+@keyframes artPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.0)}50%{box-shadow:0 0 0 4px rgba(229,57,53,.55)}}
+#artPanel{display:none;flex:none;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
+#artPanel.open{display:block}
+.artHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.artHead b{flex:1}
+#artPartnerNote{color:var(--grn);font-size:13px;font-weight:700}
+.artTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.artColor{width:30px;height:30px;border-radius:9999px;border:2px solid var(--line);padding:0;cursor:pointer}
+.artColor.on{border-color:var(--grn);box-shadow:0 0 0 2px var(--grn)}
+.artTool{background:var(--high);border:1px solid var(--line);color:var(--txt);border-radius:9999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.artTool.on{border-color:var(--grn);color:var(--grn);font-weight:700}
+#artCanvas{display:block;margin:0 auto;background:#fff;border:3px solid #bcaaa4;border-radius:12px;cursor:crosshair;touch-action:none;width:min(100%,560px,calc((100dvh - 430px)*1.45));aspect-ratio:640/440}.emojiTabs{display:flex;gap:6px;flex-wrap:wrap}.emojiGrid{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 #emojiPanel button{background:none;border:0;font-size:20px;padding:4px;border-radius:6px}
 #replyBar{display:none;align-items:center;gap:8px;background:var(--cont);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}
 #replyBar.open{display:flex}#replyText{flex:1;color:var(--mut);font-size:13px}
@@ -939,6 +958,12 @@ button.main:disabled{opacity:.45;cursor:not-allowed}
     
     <p class="sub" id="typingInfo"></p>
     <div id="emojiPanel"></div>
+    <div id="artPanel" aria-label="Art drawing canvas">
+      <div class="artHead"><b>🎨 Art — draw together</b><span id="artPartnerNote"></span>
+      <button type="button" class="ghost" id="artClose" aria-label="Close art">✕</button></div>
+      <div class="artTools" id="artTools"></div>
+      <canvas id="artCanvas" width="640" height="440"></canvas>
+    </div>
     <div id="replyBar"><span id="replyText"></span><button id="replyCancel" title="Cancel reply">✕</button></div>
     <div class="iceRow" id="iceRow">
       <button id="iceFun" title="Send a fun question">🎲 Fun question</button>
@@ -962,6 +987,7 @@ button.main:disabled{opacity:.45;cursor:not-allowed}
       <div class="msgField">
         <input id="msgInput" placeholder="Type a message…" autocomplete="off">
         <button type="button" class="iconbtn" id="emojiBtn" title="Emoji" aria-label="Emoji">😀</button>
+        <button type="button" class="iconbtn" id="artBtn" title="Art — draw together" aria-label="Art"><span aria-hidden="true">🎨</span>Art<span class="artDot" aria-hidden="true"></span></button>
       </div>
       <button class="iconbtn" id="sendBtn" title="Send" aria-label="Send">➤</button>
     </div>
@@ -1695,6 +1721,7 @@ function renderChat(chat) {
   incoming.forEach(m => seenIncoming.add(m.id));
   primedChats.add(chat.chatId);
   currentChat = chat;
+  if (typeof syncArt === 'function') syncArt(chat);
   $('partnerEmoji').textContent = chat.partner.emoji;
   $('partnerName').textContent = chat.partner.username;
   $('partnerInfo').textContent = chat.isHost ? '' :
@@ -1970,6 +1997,87 @@ function renderEmojiGrid(){
   renderEmojiGrid();
 })();
 $('emojiBtn').onclick = () => { $('emojiPanel').classList.toggle('open'); };
+// ---- Shared Art canvas: free for everyone incl. guests. Strokes sync
+// through /api/poll (chat.art); partner drawing pulses the Art button.
+let artColor = '#263238', artSize = 6, artEraser = false, artBusy = false,
+    artChatId = null, artRev = -1, artStrokes = [];
+const ART_COLOR_LIST = ['#263238','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#ec407a'];
+(function buildArtTools(){
+  const tools = $('artTools');
+  ART_COLOR_LIST.forEach(c => { const b = document.createElement('button');
+    b.type = 'button'; b.className = 'artColor' + (c === artColor ? ' on' : '');
+    b.style.background = c; b.title = 'Pen color'; b.setAttribute('aria-label', 'Pen color ' + c);
+    b.onclick = () => { artColor = c; artEraser = false; syncArtTools(); }; tools.appendChild(b); });
+  [['S',3],['M',6],['L',12]].forEach(([label,size]) => { const b = document.createElement('button');
+    b.type = 'button'; b.className = 'artTool artSizeBtn' + (size === artSize ? ' on' : '');
+    b.textContent = label; b.dataset.size = size; b.title = 'Brush size ' + label;
+    b.onclick = () => { artSize = size; syncArtTools(); }; tools.appendChild(b); });
+  const er = document.createElement('button'); er.type = 'button'; er.className = 'artTool';
+  er.id = 'artEraserBtn'; er.textContent = '🧽 Eraser';
+  er.onclick = () => { artEraser = !artEraser; syncArtTools(); }; tools.appendChild(er);
+  const cl = document.createElement('button'); cl.type = 'button'; cl.className = 'artTool';
+  cl.textContent = '🗑️ Clear'; cl.onclick = () => artSend({ action: 'clear' }); tools.appendChild(cl);
+})();
+function syncArtTools(){
+  document.querySelectorAll('.artColor').forEach((b,i) =>
+    b.classList.toggle('on', !artEraser && ART_COLOR_LIST[i] === artColor));
+  document.querySelectorAll('.artSizeBtn').forEach(b =>
+    b.classList.toggle('on', +b.dataset.size === artSize));
+  $('artEraserBtn').classList.toggle('on', artEraser);
+}
+function artPaint(){
+  const cv = $('artCanvas'), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,640,440);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  artStrokes.forEach(st => { ctx.strokeStyle = st.c; ctx.lineWidth = st.s;
+    ctx.beginPath();
+    st.pts.forEach((q,i) => i ? ctx.lineTo(q[0]*640,q[1]*440) : ctx.moveTo(q[0]*640,q[1]*440));
+    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0]*640 + 0.1, st.pts[0][1]*440);
+    ctx.stroke(); });
+}
+function syncArt(chat){
+  const art = chat.art || { rev: 0, strokes: [], partnerDrawing: false };
+  if (chat.chatId !== artChatId) { // Next/new chat: fresh canvas, close panel
+    artChatId = chat.chatId; artRev = -1; artStrokes = [];
+    $('artPanel').classList.remove('open'); $('artBtn').classList.remove('partnerDrawing');
+  }
+  $('artBtn').classList.toggle('partnerDrawing', !!art.partnerDrawing && !$('artPanel').classList.contains('open'));
+  $('artPartnerNote').textContent = art.partnerDrawing ? '🎨 Partner is drawing…' : '';
+  if (art.rev !== artRev && !artBusy) { artRev = art.rev; artStrokes = art.strokes || []; artPaint(); }
+  else if (art.rev !== artRev) { artRev = art.rev; artStrokes = art.strokes || []; }
+}
+async function artSend(payload){
+  if (!currentChat) return;
+  try { const d = await api('/api/art', { chatId: currentChat.chatId, ...payload });
+    if (d.chat) { currentChat = d.chat; syncArt(d.chat); } } catch(e) {}
+}
+$('artBtn').onclick = () => { const p = $('artPanel');
+  p.classList.toggle('open'); $('emojiPanel').classList.remove('open');
+  $('artBtn').classList.remove('partnerDrawing'); if (p.classList.contains('open')) artPaint(); };
+$('artClose').onclick = () => $('artPanel').classList.remove('open');
+(function artDraw(){
+  const cv = $('artCanvas'); let pts = null, lastSend = 0;
+  const pos = e => { const r = cv.getBoundingClientRect();
+    return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),
+            Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]; };
+  const flush = () => { if (pts && pts.length) artSend({ action:'stroke', points: pts,
+    color: artEraser ? '#ffffff' : artColor, size: artEraser ? 24 : artSize }); };
+  cv.onpointerdown = e => { if (!currentChat) return; artBusy = true; pts = [pos(e)];
+    try { cv.setPointerCapture(e.pointerId); } catch(err) {} };
+  cv.onpointermove = e => { if (!pts) return; const q = pos(e), prev = pts[pts.length-1];
+    if (Math.abs(q[0]-prev[0]) + Math.abs(q[1]-prev[1]) < 0.002) return;
+    pts.push(q);
+    const ctx = cv.getContext('2d'); ctx.strokeStyle = artEraser ? '#ffffff' : artColor;
+    ctx.lineWidth = artEraser ? 24 : artSize; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(prev[0]*640,prev[1]*440); ctx.lineTo(q[0]*640,q[1]*440); ctx.stroke();
+    if (Date.now() - lastSend > 400 && pts.length > 3) { lastSend = Date.now();
+      const sendPts = pts; pts = [q];
+      artSend({ action:'stroke', points: sendPts,
+        color: artEraser ? '#ffffff' : artColor, size: artEraser ? 24 : artSize }); } };
+  const end = () => { flush(); pts = null;
+    setTimeout(() => { artBusy = false; artPaint(); }, 300); };
+  cv.onpointerup = end; cv.onpointercancel = end;
+})();
 
 
 // ---------- Voice + video call (WebRTC peer-to-peer) ----------
