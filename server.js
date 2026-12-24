@@ -124,7 +124,7 @@ function mergeStates(remote) {
     if (avoid) { merged.nextAvoidId = avoid.nextAvoidId; merged.nextAvoidUntil = avoid.nextAvoidUntil; }
     // Guest->account upgrade must never revert via a stale guest copy.
     const acct = (!mine.isGuest && mine.pw) ? mine : ((!u.isGuest && u.pw) ? u : null);
-    if (acct) { merged.isGuest=false; merged.username=acct.username; merged.salt=acct.salt; merged.pw=acct.pw; merged.upgradedAt=acct.upgradedAt||merged.upgradedAt||null; merged.contact=acct.contact||merged.contact||''; }
+    if (acct) { merged.isGuest=false; merged.username=acct.username; merged.salt=acct.salt; merged.pw=acct.pw; merged.upgradedAt=acct.upgradedAt||merged.upgradedAt||null; merged.contact=acct.contact||merged.contact||''; merged.phone=acct.phone||merged.phone||''; merged.email=acct.email||merged.email||''; }
     db.users[uid] = merged;
   }
   for (const [cid, c] of Object.entries(rc)) {
@@ -532,7 +532,7 @@ function favoritesOf(userId) {
     .map(c => {
       const other = db.users[c.users.find(x => x !== userId)];
       const last = c.messages[c.messages.length - 1];
-      return { chatId: c.id, username: c.favorite ? other.username : 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'',
+      return { chatId: c.id, username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'',
         mutual: !!c.favorite, partnerIsGuest: !!other.isGuest,
         online: now() - other.lastSeen < 20000,
         lastMessage: last ? last.text : '', lastAt: last ? last.at : c.createdAt,
@@ -544,7 +544,7 @@ function addNotification(userId, type, text, sub, chatId, username) {
   const u = db.users[userId]; if (!u || u.isHost) return;
   u.notifications = Array.isArray(u.notifications) ? u.notifications : [];
   u.notifications.push({ id: id(), type, text, sub: sub || '', chatId: chatId || null,
-    username: username || '', at: now(), read: false });
+    username: username ? 'Stranger' : '', at: now(), read: false });
   u.notifications = u.notifications.slice(-50);
 }
 function compatible(a, b) {
@@ -607,7 +607,7 @@ function chatView(chat, me, sinceRev) {
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
   return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id), favByPartner: !chat.isHost && chat.favBy.includes(other.id),
     commonInterests: chat.commonInterests,
-    partner: chat.isHost ? { username: 'Stranger', emoji: '🐼', mood:'', bio:'' } : (chat.favorite ? { username: other.username, emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' }),
+    partner: chat.isHost ? { username: 'Stranger', emoji: '🐼', mood:'', bio:'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' },
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: chat.isHost ? !!chat.pendingHost
       : !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
@@ -2190,8 +2190,9 @@ const server = http.createServer(async (req, res) => { try {
   if (p === '/api/register' && req.method === 'POST') {
     const username = String(body.username || '').trim();
     const password = String(body.password || '');
-    const contact = cleanContact(body.contact);
-    if (contact.error) return send(req, res, 400, { error: contact.error });
+    const phone = cleanPhone(body.phone), email = cleanEmail(body.email);
+    if (phone.error) return send(req, res, 400, { error: phone.error });
+    if (email.error) return send(req, res, 400, { error: email.error });
     if (username.length < 3 || password.length < 4)
       return send(req, res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
     const gpErr2=genderPairError(body); if(gpErr2) return send(req,res,400,{error:gpErr2,code:'need_gender_selection'});
@@ -2209,18 +2210,23 @@ const server = http.createServer(async (req, res) => { try {
       if (body.mood !== undefined && cleanMood(body.mood)) existing.mood = cleanMood(body.mood);
       if (body.bio !== undefined && String(body.bio).trim()) existing.bio = cleanBio(body.bio);
       if (typeof body.voiceCall === 'boolean' || typeof body.videoCall === 'boolean') { const callOn = typeof body.voiceCall === 'boolean' ? body.voiceCall : body.videoCall; existing.voiceCall = callOn; existing.videoCall = callOn; }
-      if (contact.value) existing.contact = contact.value;
+      const eTakenR = findByEmail(email.value); if (eTakenR && eTakenR.id !== existing.id) return send(req, res, 409, { error: 'This email is already registered. Log in instead.' });
+      const pTakenR = findByPhone(phone.value); if (pTakenR && pTakenR.id !== existing.id) return send(req, res, 409, { error: 'This phone number is already registered. Log in instead.' });
+      existing.phone = phone.value; existing.email = email.value; existing.contact = '';
       existing.token = crypto.randomBytes(24).toString('hex');
       existing.lastSeen = now(); existing.lastSource = sourceInfo(body).source;
       existing.loginCount = (existing.loginCount || 0) + 1; existing.lastLoginAt = now();
       migrate(); touchDay(existing); save();
       return send(req, res, 200, { token: existing.token, me: publicUser(existing), returning: true });
     }
+    if (/^guest_/i.test(username)) return send(req, res, 400, { error: 'Choose a username that does not start with guest_.' });
+    if (findByEmail(email.value)) return send(req, res, 409, { error: 'This email is already registered. Log in instead.' });
+    if (findByPhone(phone.value)) return send(req, res, 409, { error: 'This phone number is already registered. Log in instead.' });
     const salt = crypto.randomBytes(8).toString('hex');
-    const u = { id: id(), username, salt, pw: hashPw(password, salt),
+    const u = { id: id(), username, salt, pw: hashPw(password, salt), phone: phone.value, email: email.value,
       gender: body.gender, lookingFor: lookOf(body),
       interests: (Array.isArray(body.interests) ? body.interests : []).map(s => String(s).trim().toLowerCase()).filter(Boolean).slice(0, 20), ...(()=>{const i=sourceInfo(body);return{source:i.source,lastSource:i.source,referrer:i.referrer,utm_source:i.utm_source,utm_medium:i.utm_medium,utm_campaign:i.utm_campaign};})(),
-      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true && body.videoCall !== false, videoCall: body.voiceCall === true && body.videoCall !== false, contact: contact.value,
+      mood: cleanMood(body.mood), bio: cleanBio(body.bio), voiceCall: body.voiceCall === true && body.videoCall !== false, videoCall: body.voiceCall === true && body.videoCall !== false, contact: '',
       emoji: emojiFor(username), token: crypto.randomBytes(24).toString('hex'),
       waiting: false, waitingSince: 0, lastSeen: now(), blocked: [], unpaired: [], isAdmin: false, createdAt: now(), loginDays: [dayKey(now())], loginCount: 1, lastLoginAt: now() };
     db.users[u.id] = u; save();
@@ -2317,24 +2323,18 @@ const server = http.createServer(async (req, res) => { try {
     if (username.length < 3 || password.length < 4)
       return send(req, res, 400, { error: 'Username must be at least 3 characters and password at least 4 characters.' });
     if (/^guest_/i.test(username)) return send(req, res, 400, { error: 'Choose a username that does not start with guest_.' });
-    const contact = cleanContact(body.contact);
-    if (contact.error) return send(req, res, 400, { error: contact.error });
     const taken = userByUsername(username);
     if (taken && taken.id !== me.id)
       return send(req, res, 409, { error: 'That username is taken. Choose another, or log in with it.' });
-    // Calling registration from guest: phone+email both required here
-    // when either is supplied; no verification.
-    if(body.phone!==undefined||body.email!==undefined){
-      const phone=cleanPhone(body.phone), email=cleanEmail(body.email);
-      if(phone.error) return send(req,res,400,{error:phone.error});
-      if(email.error) return send(req,res,400,{error:email.error});
-      const eTaken=findByEmail(email.value); if(eTaken&&eTaken.id!==me.id) return send(req,res,409,{error:'This email is already registered. Log in instead.'});
-      const pTaken=findByPhone(phone.value); if(pTaken&&pTaken.id!==me.id) return send(req,res,409,{error:'This phone number is already registered. Log in instead.'});
-      me.phone=phone.value; me.email=email.value;
-    }
+    // Registration from guest: username + phone + email all required; no verification.
+    const phone=cleanPhone(body.phone), email=cleanEmail(body.email);
+    if(phone.error) return send(req,res,400,{error:phone.error});
+    if(email.error) return send(req,res,400,{error:email.error});
+    const eTaken=findByEmail(email.value); if(eTaken&&eTaken.id!==me.id) return send(req,res,409,{error:'This email is already registered. Log in instead.'});
+    const pTaken=findByPhone(phone.value); if(pTaken&&pTaken.id!==me.id) return send(req,res,409,{error:'This phone number is already registered. Log in instead.'});
+    me.phone=phone.value; me.email=email.value; me.contact='';
     me.username = username; me.salt = crypto.randomBytes(8).toString('hex');
     me.pw = hashPw(password, me.salt); me.isGuest = false; me.emoji = emojiFor(username);
-    if (contact.value) me.contact = contact.value;
     me.upgradedAt = now();
     // Favorite that triggered the prompt is saved automatically.
     let favChat = null;
@@ -2440,7 +2440,7 @@ const server = http.createServer(async (req, res) => { try {
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
   if (p === '/api/notifications' && req.method === 'GET') {
-    const list = [...(me.notifications || [])].sort((a, b) => b.at - a.at);
+    const list = [...(me.notifications || [])].sort((a, b) => b.at - a.at).map(n => ({ ...n, username: n.username ? 'Stranger' : '', text: n.type === 'fav_online' ? 'A favorite stranger is online for calls' : n.text }));
     return send(req, res, 200, { notifications: list, unread: list.filter(n => !n.read).length });
   }
   if (p === '/api/notifications/read' && req.method === 'POST') {
@@ -2506,9 +2506,9 @@ const server = http.createServer(async (req, res) => { try {
     for (const f of favs) {
       nextSeen[f.chatId] = !!f.online;
       if (!firstPoll && f.online && !seen[f.chatId])
-        { notifications.push({ type:'fav_online', chatId:f.chatId, username:f.username, emoji:f.emoji });
-        addNotification(me.id, 'fav_online', f.username + ' is online for calls',
-          'Both of you have Call enabled.', f.chatId, f.username); }
+        { notifications.push({ type:'fav_online', chatId:f.chatId, username:'Stranger', emoji:f.emoji });
+        addNotification(me.id, 'fav_online', 'A favorite stranger is online for calls',
+          'Both of you have Call enabled.', f.chatId, 'Stranger'); }
     }
     me.favOnlineSeen = nextSeen;
     // Plain polls only mutate lastSeen/favOnlineSeen (ephemeral) — no DB
