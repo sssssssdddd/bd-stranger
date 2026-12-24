@@ -640,7 +640,7 @@ const gShuffle = a => { for (let i=a.length-1;i>0;i--){ const j=gRand(i+1); [a[i
 
 function gameInit(kind, first) {
   const s = { phase:'play' };
-  if (kind==='ludo') { s.tokens=[[-1,-1],[-1,-1]]; s.dice=0; s.phase='roll'; s.captures=[0,0]; }
+  if (kind==='ludo') { s.tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1]]; s.dice=0; s.phase='roll'; s.captures=[0,0]; }
   if (kind==='draw') { s.drawer=first; s.scores=[0,0]; s.round=1; s.strokes=[]; s.guesses=[];
     s.prompt=drawPrompt([]); s.used=[s.prompt]; }
   if (kind==='connect4') s.board=Array(42).fill(-1);
@@ -677,10 +677,15 @@ function gameFinish(chat, winner, log) {
   gameTouch(chat, log || (winner==null ? 'Draw!' : 'Player '+(winner+1)+' wins!'));
 }
 
-// ----- Ludo (mini: 2 tokens, 32 loop + home column) -----
-const LUDO_LOOP=32, LUDO_HOME=36; // progress: -1 base, 0..31 loop, 32..35 home, 36 finished
-function ludoAbs(p, prog){ return prog>=0 && prog<LUDO_LOOP ? (p*16+prog)%LUDO_LOOP : -1; }
-function ludoMovable(g,p){ const s=g.state; if(s.phase!=='move') return [];
+// ----- Ludo (classic: 4 tokens, 52 loop + 5 home column) -----
+// progress: -1 base, 0..50 loop, 51..55 home column, 56 finished.
+// Player 0 = Red (top-left), player 1 = Yellow (bottom-right), starts 26 apart.
+const LUDO_LOOP=52, LUDO_HOME=56;
+const LUDO_SAFE=new Set([0,8,13,21,26,34,39,47]); // start squares + star squares
+function ludoNorm(g){ const t=g.state.tokens; [0,1].forEach(p=>{ t[p]=t[p]||[];
+  while(t[p].length<4)t[p].push(-1); }); }
+function ludoAbs(p, prog){ return prog>=0 && prog<=50 ? (p*26+prog)%LUDO_LOOP : -1; }
+function ludoMovable(g,p){ ludoNorm(g); const s=g.state; if(s.phase!=='move') return [];
   return s.tokens[p].map((t,i)=>({token:i,from:t,to:t===-1?0:t+s.dice}))
     .filter(m=> (m.from===-1 ? s.dice===6 : m.to<=LUDO_HOME)); }
 function ludoMove(chat,p,mv){
@@ -695,10 +700,10 @@ function ludoMove(chat,p,mv){
   if(!m) throw gErr('That token cannot move.');
   s.tokens[p][m.token]=m.to; let extra=s.dice===6, note='Moved token '+(m.token+1)+'.';
   const abs=ludoAbs(p,m.to);
-  if(abs>=0 && abs%16!==0){ const o=1-p;
+  if(abs>=0 && !LUDO_SAFE.has(abs)){ const o=1-p;
     s.tokens[o].forEach((t,i)=>{ if(ludoAbs(o,t)===abs){ s.tokens[o][i]=-1; s.captures[p]++; extra=true; note='Capture! Token sent home.'; } }); }
   if(m.to===LUDO_HOME){ extra=true; note='Token HOME!'; }
-  if(s.tokens[p].every(t=>t===LUDO_HOME)) return gameFinish(chat,p,'Both tokens home — Ludo won!');
+  if(s.tokens[p].every(t=>t===LUDO_HOME)) return gameFinish(chat,p,'All four tokens home — Ludo won!');
   s.phase='roll'; if(!extra) g.turn=1-p;
   gameTouch(chat, note+(extra?' Roll again.':''));
 }
