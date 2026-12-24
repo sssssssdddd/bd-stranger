@@ -680,12 +680,11 @@ button.main:disabled{opacity:.45;cursor:not-allowed}
       <div class="authHead"><h2 id="authTitle">Sign in</h2>
       <p class="sub" id="authSub">Sign in to access your favorites and voice or video calls.</p></div>
       <div class="authTabs"><button type="button" id="authTabLogin" class="on">Sign in</button><button type="button" id="authTabRegister">Create account</button></div>
-      <label>Username</label><input id="username" autocomplete="username">
-      <label>Password</label><input id="password" type="password" autocomplete="current-password">
-      <label>Phone number (for calling)</label><input id="regPhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="32"><label>Email (for calling)</label><input id="regEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="120"><label>Phone or email (optional)</label><input id="contact" autocomplete="email" inputmode="email" placeholder="01XXXXXXXXX or you@example.com" maxlength="120">
-      <p class="sub" style="font-size:12px;margin:4px 0 0">Your phone number or email will not be shared with anyone.</p>
-      <button class="main" id="authBtn" style="margin-top:12px">Login →</button><p style="text-align:center;margin:8px 0 0"><a href="#" id="forgotLink">Forgot password?</a></p><button type="button" class="ghost" id="callRegisterBtn" style="margin-top:8px;width:100%">Register for calling (phone + email)</button><p class="sub" id="regMsg" style="font-size:13px"></p>
-        <p class="sub" style="font-size:13px">Phone or email is optional. If you forget your password, it cannot be recovered.</p>
+      <label id="usernameLabel">Username</label><input id="username" autocomplete="username">
+      <label id="passwordLabel">Password</label><input id="password" type="password" autocomplete="current-password">
+      <label>Phone number *</label><input id="regPhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="32" required><label>Email *</label><input id="regEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="120" required>
+      <p class="sub" id="regPrivacy" style="font-size:12px;margin:4px 0 0">Only admin can see your name, phone and email. Other users will only see you as Stranger.</p>
+      <button class="main" id="authBtn" style="margin-top:12px">Login →</button><p style="text-align:center;margin:8px 0 0"><a href="#" id="forgotLink">Forgot password?</a></p><p class="sub" id="regMsg" style="font-size:13px"></p>
     </div>
    </section>
   </div>
@@ -788,10 +787,11 @@ button.main:disabled{opacity:.45;cursor:not-allowed}
     <div id="upgradePanel" class="hidden">
       <h3 style="margin:0 0 8px" id="upgradeTitle">❤️ Save this favorite</h3>
       <p class="sub" id="upgradeSub" style="text-align:left">Create a free account so your favorite list is saved and you can chat again later. Your current chat stays open.</p>
-      <label>Username</label><input id="upUsername" autocomplete="username">
-      <label>Password</label><input id="upPassword" type="password" autocomplete="new-password">
-      <label>Phone or email (optional)</label><input id="upContact" autocomplete="email" inputmode="email" placeholder="01XXXXXXXXX or you@example.com" maxlength="120">
-      <p class="sub" style="font-size:12px;margin:4px 0 0;text-align:left">Your phone number or email will not be shared with anyone.</p>
+      <label>Username *</label><input id="upUsername" autocomplete="username" required>
+      <label>Password *</label><input id="upPassword" type="password" autocomplete="new-password" required>
+      <label>Phone number *</label><input id="upPhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="32" required>
+      <label>Email *</label><input id="upEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="120" required>
+      <p class="sub" style="font-size:12px;margin:4px 0 0;text-align:left">Only admin can see your name, phone and email. Other users will only see you as Stranger.</p>
       <p class="err" id="upErr"></p>
       <button class="main" id="upgradeBtn">Create account &amp; save favorite</button>
       <button class="ghost" id="upgradeCancel" style="margin-top:8px;width:100%">Not now</button>
@@ -908,11 +908,12 @@ button.main:disabled{opacity:.45;cursor:not-allowed}
 </div>
 <div id="callGate" class="hidden" role="dialog" aria-modal="true" aria-label="Register for calling"><div class="gateCard">
 <p class="sub"><a href="#" id="gateBack">← Back to chat</a></p><h3>Register or sign in to start calling</h3>
-<p class="sub" style="text-align:left">Create an account or sign in to place calls immediately. Text chat remains free for guests. Register with your phone number and email — no verification code.</p>
-<label>Username</label><input id="gateUsername" autocomplete="username">
-<label>Password</label><input id="gatePassword" type="password" autocomplete="new-password">
-<label>Phone number</label><input id="gatePhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX">
-<label>Email</label><input id="gateEmail" autocomplete="email" inputmode="email" placeholder="you@example.com">
+<p class="sub" style="text-align:left">Create an account or sign in to place calls immediately. Text chat remains free for guests. Username, phone number and email are required — no verification code.</p>
+<label>Username *</label><input id="gateUsername" autocomplete="username" required>
+<label>Password *</label><input id="gatePassword" type="password" autocomplete="new-password" required>
+<label>Phone number *</label><input id="gatePhone" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" required>
+<label>Email *</label><input id="gateEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+<p class="sub" style="font-size:12px;margin:4px 0 0;text-align:left">Only admin can see your name, phone and email. Other users will only see you as Stranger.</p>
 <p class="err" id="gateErr"></p><p class="sub" id="gateMsg" style="text-align:left;font-size:13px"></p>
 <button class="main" id="gateRegister" style="width:100%">Create account</button>
 <button class="ghost" id="gateLogin" style="width:100%;margin-top:8px">Already registered? Sign in</button>
@@ -1099,6 +1100,9 @@ const sourceInfo=captureSource();
 if(!sessionStorage.getItem('bds_visit_sent')){sessionStorage.setItem('bds_visit_sent','1');
   fetch(API_BASE + '/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceInfo})}).catch(()=>{});}
 
+function validPhone(v){ const d=String(v||'').replace(/\D/g,''); return /^[+()\-\s\d]+$/.test(v) && d.length>=7 && d.length<=15; }
+function validEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim()); }
+function regError(username,password,phone,email){ if(!username||username.trim().length<3) return 'Username is required (at least 3 characters).'; if(!password||password.length<4) return 'Password is required (at least 4 characters).'; if(!phone||!phone.trim()) return 'Phone number is required.'; if(!validPhone(phone.trim())) return 'Enter a valid phone number.'; if(!email||!email.trim()) return 'Email is required.'; if(!validEmail(email)) return 'Enter a valid email address.'; return ''; }
 function validContact(v){ if(v.includes('@')) return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); const d=v.replace(/\D/g,''); return /^[+()\-\s\d]+$/.test(v) && d.length>=7 && d.length<=15; }
 $('authBtn').onclick = async () => {
   if (authMode === 'login') {
@@ -1112,20 +1116,13 @@ $('authBtn').onclick = async () => {
   }
   if(!syncGenderGate()){ $('authErr').textContent='Please select I am Male or Female to start.'; return; }
   try {
-    const contact = $('contact').value.trim();
-    if (contact && !validContact(contact)) { $('authErr').textContent = 'Enter a valid phone number or email, or leave it blank.'; return; }
-    const payload = { username: $('username').value, password: $('password').value, contact, sourceInfo };
+    const rErr = regError($('username').value, $('password').value, $('regPhone').value, $('regEmail').value);
+    if (rErr) { $('authErr').textContent = rErr; return; }
+    const payload = { username: $('username').value.trim(), password: $('password').value,
+      phone: $('regPhone').value.trim(), email: $('regEmail').value.trim(), sourceInfo };
     Object.assign(payload, { gender, lookingFor,
       interests: [...selectedHobbies], mood, bio: $('bioInput').value.trim() });
     payload.voiceCall = callChoice === 'on'; payload.videoCall = callChoice === 'on'; // single Call, defaults Off
-    if ($('regPhone').value.trim() && $('regEmail').value.trim()) {
-      const r = await api('/api/call-register', { username: $('username').value.trim(),
-        password: $('password').value, phone: $('regPhone').value.trim(),
-        email: $('regEmail').value.trim(), gender, lookingFor,
-        interests: [...selectedHobbies], mood, sourceInfo });
-      $('regMsg').textContent = r.message || 'Registered. Now sign in.';
-      setAuthMode('login'); return;
-    }
     const d = await api('/api/register', payload);
     token = d.token; me = d.me; localStorage.setItem('bds_token', token);
     enterChat();
@@ -1138,16 +1135,18 @@ function setAuthMode(mode){
   $('authTitle').textContent = login ? 'Sign in' : 'Create account';
   $('authSub').textContent = login
     ? 'Sign in to access your favorites and voice or video calls.'
-    : 'Register with your phone number and email to save favorites and start calling.';
+    : 'Username, phone number and email are required to create an account.';
   $('authTabLogin').classList.toggle('on', login);
   $('authTabRegister').classList.toggle('on', !login);
-  ['regPhone','regEmail','contact','callRegisterBtn'].forEach(id => {
+  ['regPhone','regEmail','regPrivacy'].forEach(id => {
     const el = $(id); if (!el) return;
     el.classList.toggle('hidden', login);
     const lab = el.previousElementSibling;
     if (lab && lab.tagName === 'LABEL') lab.classList.toggle('hidden', login);
   });
   $('authBtn').textContent = login ? 'Sign in' : 'Create account';
+  if ($('usernameLabel')) $('usernameLabel').textContent = login ? 'Username' : 'Username *';
+  if ($('passwordLabel')) $('passwordLabel').textContent = login ? 'Password' : 'Password *';
   $('forgotLink').parentElement.classList.toggle('hidden', !login);
 }
 function openAuth(mode){
@@ -1187,9 +1186,10 @@ function showGameRegister(gameName){ window.__gameRegister=true;
 $('upgradeCancel').onclick = () => { window.__gameRegister=false; $('upgradePanel').classList.add('hidden'); };
 $('upgradeBtn').onclick = async () => {
   try {
-    const contact = $('upContact').value.trim();
-    if (contact && !validContact(contact)) { $('upErr').textContent = 'Enter a valid phone number or email, or leave it blank.'; return; }
-    const d = await api('/api/upgrade', { username: $('upUsername').value, password: $('upPassword').value, contact });
+    const rErr = regError($('upUsername').value, $('upPassword').value, $('upPhone').value, $('upEmail').value);
+    if (rErr) { $('upErr').textContent = rErr; return; }
+    const d = await api('/api/upgrade', { username: $('upUsername').value.trim(), password: $('upPassword').value,
+      phone: $('upPhone').value.trim(), email: $('upEmail').value.trim() });
     me = d.me; token = d.token; localStorage.setItem('bds_token', token);
     $('myEmoji').textContent = me.emoji; $('myName').textContent = me.isGuest ? 'Guest' : me.username; syncGuestUI();
     $('upgradePanel').classList.add('hidden');
@@ -1610,7 +1610,7 @@ function renderChat(chat) {
     fn.textContent = 'You both favorited each other — saved in favorite list.';
     fn.classList.remove('hidden');
   } else if (!chat.isHost && chat.favByMe) {
-    fn.textContent = 'Saved in your favorite list ❤️ If they add you too, you will see each other\'s username.';
+    fn.textContent = 'Saved in your favorite list ❤️ They will only ever see you as Stranger.';
     fn.classList.remove('hidden');
   } else fn.classList.add('hidden');
   $('unpairBtn').classList.toggle('hidden', !chat.favorite);
@@ -2640,6 +2640,9 @@ vcTeardown = function(statusText, opts){
   $id('gateClose').onclick=closeGate;
   async function register(u,p,ph,em,msgEl,errEl){
     if(!(gender==='male'||gender==='female')){errEl.textContent='Please select I am Male or Female first (on the home screen).';return;}
+    var rErr = (typeof regError==='function') ? regError(u,p,ph,em) : '';
+    if(rErr){errEl.textContent=rErr;return;}
+    if(!p || p.length<6){errEl.textContent='Password must be at least 6 characters.';return;}
     errEl.textContent=''; msgEl.textContent='Registering…';
     try{ var d=await api('/api/call-register',{username:u,password:p,phone:ph,email:em,gender:gender,lookingFor:lookingFor});
       msgEl.textContent=d.message||'Registered. Now log in.'; return d;
@@ -2654,8 +2657,6 @@ vcTeardown = function(statusText, opts){
       if(typeof enterChat==='function' && !currentChat) enterChat(); else if(currentChat) syncCallUI(currentChat);
     }catch(e){ $id('gateErr').textContent=e.message; }
   };
-  var cr=$id('callRegisterBtn');
-  if(cr) cr.onclick=function(){ register($id('username').value.trim(),$id('password').value,$id('regPhone').value.trim(),$id('regEmail').value.trim(),$id('regMsg'),$id('authErr')).catch(function(){}); };
   function guard(kind){
     if(!currentChat||currentChat.isHost){ toast('Calling is available after you connect with a stranger.'); return false; }
     if(!callReady()){ openCallGate(); return false; }
