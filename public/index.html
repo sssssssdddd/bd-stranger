@@ -479,7 +479,7 @@ body.game-open #msgWarn{min-height:0;margin:0}
 .gGrid{width:min(100%,420px,calc(100dvh - 385px))}
 #gamePanel[data-kind="chess"] .gGrid,
 #gamePanel[data-kind="monopoly"] .gGrid{width:min(100%,440px,calc(100dvh - 415px))}
-#gamePanel[data-kind="connect4"] .gGrid{width:min(100%,420px,calc(100dvh - 425px))}
+#gamePanel[data-kind="connect4"] .gGrid{width:min(100%,420px,calc(100dvh - 475px))}
 #gamePanel[data-kind="onitama"] .oniGrid{width:min(100%,280px,calc(100dvh - 450px))}
 #gamePanel[data-kind="quoridor"] .quorGrid{width:min(100%,420px,calc(100dvh - 445px))}
 .monoGrid{width:min(100%,440px,calc(100dvh - 415px))}
@@ -624,6 +624,114 @@ body.game-open #msgWarn{min-height:0;margin:0}
  #gamePanel[data-kind="battleship"][data-ship-phase="battle"] .shipBox:first-child{display:none}
 }
 button.main:disabled{opacity:.45;cursor:not-allowed}
+
+/* ===== Classic familiar boards (boss 24 Dec 2026, reference image) ===== */
+/* Ludo: classic 15x15, red/green/yellow/blue homes, white track */
+.ludoBoardWrap{position:relative;width:min(93%,440px,calc(100dvh - 480px));margin:0 auto}
+.ludoGrid{width:100%!important;gap:0;background:#fff;border:3px solid #222;border-radius:10px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.ludoCell{border:1px solid #9aa0a6;border-radius:0;background:#fff;font-size:clamp(9px,2.6vw,14px);color:#555;aspect-ratio:1}
+.ludoCell.baseRed{background:#e53935}.ludoCell.baseGreen{background:#43a047}
+.ludoCell.baseYellow{background:#fdd835}.ludoCell.baseBlue{background:#1e88e5}
+.ludoCell.baseInner{background:#fff;border-color:#fff}
+.ludoCell.slot{border-radius:50%;border:2px solid #bbb;background:#fff;margin:5%}
+.ludoCell.slotRed{border-color:#e53935}.ludoCell.slotGreen{border-color:#43a047}
+.ludoCell.slotYellow{border-color:#f9a825}.ludoCell.slotBlue{border-color:#1e88e5}
+.ludoCell.homeRed{background:#e53935}.ludoCell.homeGreen{background:#43a047}
+.ludoCell.homeYellow{background:#fdd835}.ludoCell.homeBlue{background:#1e88e5}
+.ludoCell.startRed{background:#e53935}.ludoCell.startGreen{background:#43a047}
+.ludoCell.startYellow{background:#fdd835}.ludoCell.startBlue{background:#1e88e5}
+.ludoCell.safe{background:#fff;color:#888}
+.ludoCell.centerCell{background:#fff;border-color:#fff}
+.ludoCenterTri{position:absolute;left:40%;top:40%;width:20%;height:20%;pointer-events:none;
+  background:conic-gradient(from 45deg,#fdd835 0 25%,#1e88e5 0 50%,#e53935 0 75%,#43a047 0);
+  border:2px solid #222;box-sizing:border-box}
+.ludoToken{width:88%;height:88%;left:6%;top:6%;border-radius:50%;border:2.5px solid #fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.55),inset 0 -3px 5px rgba(0,0,0,.35),inset 0 3px 4px rgba(255,255,255,.55);
+  color:#fff;font-weight:900;font-size:clamp(9px,2.4vw,13px);text-shadow:0 1px 2px rgba(0,0,0,.6);z-index:3}
+.ludoToken.p0{background:radial-gradient(circle at 35% 30%,#ff8a80,#e53935 60%,#b71c1c)}
+.ludoToken.p1{background:radial-gradient(circle at 35% 30%,#fff59d,#fdd835 60%,#f9a825);color:#5d4037;text-shadow:none}
+.ludoToken.movable{outline:3px solid #111;outline-offset:1px;cursor:pointer;animation:gamePulse .8s infinite}
+.ludoLegend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:8px 0 2px;font-weight:700;font-size:14px}
+.ludoDot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);vertical-align:-2px;margin-right:5px}
+.ludoDot.red{background:#e53935}.ludoDot.yellow{background:#fdd835}
+.diceFace{display:inline-grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  width:46px;height:46px;background:#fff;border:2px solid #222;border-radius:9px;padding:5px;box-sizing:border-box;vertical-align:middle}
+.diceFace i{width:80%;height:80%;border-radius:50%;place-self:center}
+.diceFace i.on{background:#111}
+.ludoRollBtn{font-size:17px!important;padding:13px 26px!important;border-radius:12px!important}
+/* Connect Four: blue frame, red/yellow discs */
+.connectGrid{background:#1565c0;border:4px solid #0d47a1;border-radius:14px;padding:8px;box-sizing:border-box;gap:5px}
+.connectGrid .gDrop{color:#fff;font-size:18px}
+.connectCell{background:#e3f2fd;border:2px solid #0d47a1;border-radius:50%;box-shadow:inset 0 3px 6px rgba(0,0,0,.35)}
+.connectCell .disc{width:92%;height:92%;box-shadow:inset 0 -4px 6px rgba(0,0,0,.3),inset 0 3px 4px rgba(255,255,255,.5)}
+.connectCell .disc.p0{background:radial-gradient(circle at 35% 30%,#ff8a80,#e53935 65%,#b71c1c)}
+.connectCell .disc.p1{background:radial-gradient(circle at 35% 30%,#fff59d,#fdd835 65%,#f9a825)}
+/* Othello: green felt, black/white discs */
+.othelloGrid{background:#1b5e20;border:5px solid #4e342e;border-radius:10px;padding:5px;box-sizing:border-box;gap:2px}
+.othelloCell{background:#2e7d32;border:1px solid #1b5e20;border-radius:3px}
+.othelloCell .disc{width:86%;height:86%;box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 -3px 5px rgba(0,0,0,.3)}
+.othelloCell .disc.p0{background:radial-gradient(circle at 35% 30%,#616161,#111 70%)}
+.othelloCell .disc.p1{background:radial-gradient(circle at 35% 30%,#fff,#cfd8dc 75%)}
+.othelloCell .legalDot{background:rgba(255,255,255,.65)}
+/* Chess: classic wood colours */
+.chessGrid{border:5px solid #6d4c41;border-radius:8px;overflow:hidden;gap:0;background:#6d4c41}
+.chessCell{border:0;border-radius:0}
+.chessCell.light{background:#f0d9b5}.chessCell.dark{background:#b58863}
+.chessCell.piece0{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.chessCell.piece1{color:#111;text-shadow:0 1px 1px rgba(255,255,255,.5)}
+/* Battleship: sea blue */
+.shipGrid{background:#0d47a1;border:3px solid #08306b;border-radius:10px;padding:4px;box-sizing:border-box;gap:2px}
+.shipCell{background:#1976d2;border:1px solid #64b5f6;border-radius:3px;color:#fff;font-size:15px}
+.shipCell.ship{background:#78909c;border-color:#eceff1}
+.shipCell.hit{background:#c62828}
+/* Dots & Boxes: paper */
+.dotsGrid{background:#fff8e1;border:3px solid #d7ccc8;border-radius:12px;padding:10px;box-sizing:border-box}
+.dot{background:#37474f}
+.dotEdge{background:rgba(21,101,192,.12);border:2px dashed rgba(21,101,192,.5)}
+.dotEdge.taken.p0{background:#1565c0;border-color:#1565c0}
+.dotEdge.taken.p1{background:#c62828;border-color:#c62828}
+.dotBox.p0{background:rgba(21,101,192,.22);color:#0d47a1}
+.dotBox.p1{background:rgba(198,40,40,.18);color:#b71c1c}
+/* Monopoly: cream board, property colour bars */
+.monoGrid{background:#fff8e1;border:4px solid #37474f;border-radius:10px;overflow:hidden;gap:0}
+.monoCell{background:#fffdf5;border:1px solid #90a4ae;border-radius:0;color:#263238;padding-top:9px;position:relative}
+.monoCell::before{content:'';position:absolute;top:0;left:0;right:0;height:8px;background:var(--bar,transparent)}
+.monoCell.monoCenter{background:#e8f5e9;border-color:#e8f5e9;color:#263238}
+.monoCell.owner0{box-shadow:inset 0 -5px #1565c0}.monoCell.owner1{box-shadow:inset 0 -5px #c62828}
+.monoPawn.p0{color:#1565c0}.monoPawn.p1{color:#c62828}
+/* Backgammon: wooden board, triangle points, white/black checkers */
+.backBoard{background:#6d4c41;border:5px solid #4e342e;border-radius:12px;padding:8px;box-sizing:border-box}
+.backRow{gap:2px}
+.backPoint{background:#efebe9;border:1px solid #bcaaa4;border-radius:4px;color:#5d4037;position:relative;overflow:hidden}
+.backPoint::before{content:'';position:absolute;left:8%;right:8%;top:0;height:78%;
+  background:#8d6e63;clip-path:polygon(0 0,100% 0,50% 100%)}
+.backPoint.alt::before{background:#d7ccc8}
+.backRow:last-child .backPoint::before{top:auto;bottom:0;clip-path:polygon(50% 0,0 100%,100% 100%)}
+.backPoint small,.backPoint .backCount{position:relative;z-index:1}
+.backCount.p0{color:#37474f;background:radial-gradient(circle at 35% 30%,#fff,#cfd8dc 75%);border-color:#78909c}
+.backCount.p1{color:#fff;background:radial-gradient(circle at 35% 30%,#616161,#111 75%);border-color:#000}
+/* Onitama: tatami dojo */
+.oniGrid{background:#d7ccc8;border:5px solid #6d4c41;border-radius:10px;padding:5px;box-sizing:border-box;gap:3px}
+.oniCell{background:#fff8e1;border:1px solid #bcaaa4;border-radius:5px;color:#263238}
+.oniCell.temple{background:#c8e6c9}
+.oniPawn.p0{color:#1565c0}.oniPawn.p1{color:#c62828}
+.oniCard{background:#fff8e1;color:#263238;border:2px solid #bcaaa4}
+.oniMiniCell{background:#d7ccc8}.oniMiniCell.center{background:#37474f}.oniMiniCell.move{background:#2e7d32}
+/* Quoridor: wooden board, brown walls */
+.quorGrid{background:#a1887f;border:5px solid #6d4c41;border-radius:12px;padding:7px;box-sizing:border-box}
+.quorCell{background:#fff8e1;border:1px solid #bcaaa4;border-radius:5px}
+.quorCell .oniPawn.p0{color:#1565c0}.quorCell .oniPawn.p1{color:#c62828}
+.quorGap.wall,.quorJoint.wall{background:#5d4037;border-radius:3px}
+.quorJoint{background:rgba(93,64,55,.18)}
+/* Draw & Guess: white paper */
+.drawCanvas{background:#fff;border:3px solid #bcaaa4}
+@media(min-width:900px){.ludoBoardWrap{width:min(100%,440px,calc(100dvh - 505px))} #gamePanel[data-kind="ludo"] .gameBoardWrap>p.sub:last-child{display:none}}
+@media(max-height:700px){
+ #gamePanel[data-kind="connect4"] .gameBoardWrap>p.sub:first-child{display:none}
+ #gamePanel[data-kind="ludo"] .gameBoardWrap>p.sub:last-child{display:none}
+ .ludoBoardWrap{width:min(93%,440px,calc(100dvh - 430px))}
+ .ludoLegend{margin:4px 0 0;font-size:13px}
+}
 </style></head>
 <body>
 <div id="announceBar" class="hidden" style="max-width:640px;margin:10px auto 0;padding:10px 14px;background:#065f46;color:#fff;border-radius:12px;text-align:center;font-weight:600"></div>
@@ -2733,13 +2841,13 @@ const GAME_DESC={ludo:'Roll the dice and race your tokens home first.',
  quoridor:'Race your pawn across, block with walls.'};
 const GP=(inner)=>'<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="90" fill="#0F141B"/>'+inner+'</svg>';
 const GAME_PREVIEW={
- ludo:GP('<rect x="8" y="6" width="44" height="34" rx="4" fill="#123528" stroke="#2BD98F"/><rect x="68" y="6" width="44" height="34" rx="4" fill="#3A2F10" stroke="#F2C94C"/><rect x="8" y="50" width="44" height="34" rx="4" fill="#3A2F10" stroke="#F2C94C"/><rect x="68" y="50" width="44" height="34" rx="4" fill="#123528" stroke="#2BD98F"/><polygon points="60,30 80,45 60,60 40,45" fill="#2BD98F"/><circle cx="30" cy="23" r="7" fill="#2BD98F"/><circle cx="90" cy="23" r="7" fill="#F2C94C"/><circle cx="30" cy="67" r="7" fill="#F2C94C"/><circle cx="90" cy="67" r="7" fill="#2BD98F"/>'),
+ ludo:GP('<rect x="25" y="5" width="70" height="80" fill="#fff" stroke="#222"/><rect x="25" y="5" width="28" height="32" fill="#e53935"/><rect x="67" y="5" width="28" height="32" fill="#43a047"/><rect x="25" y="53" width="28" height="32" fill="#1e88e5"/><rect x="67" y="53" width="28" height="32" fill="#fdd835"/><rect x="30" y="10" width="18" height="22" fill="#fff"/><rect x="72" y="10" width="18" height="22" fill="#fff"/><rect x="30" y="58" width="18" height="22" fill="#fff"/><rect x="72" y="58" width="18" height="22" fill="#fff"/><polygon points="60,37 67,45 53,45" fill="#43a047"/><polygon points="53,45 67,45 60,53" fill="#1e88e5"/><circle cx="36" cy="18" r="4" fill="#e53935" stroke="#fff"/><circle cx="84" cy="18" r="4" fill="#43a047" stroke="#fff"/><circle cx="36" cy="66" r="4" fill="#1e88e5" stroke="#fff"/><circle cx="84" cy="66" r="4" fill="#f9a825" stroke="#fff"/>'),
  draw:GP('<rect x="14" y="10" width="92" height="70" rx="6" fill="#181C23" stroke="#2C3139"/><circle cx="88" cy="26" r="7" fill="#F2C94C"/><path d="M32 68V46L56 28l24 18v22H64V54H48v14Z" fill="none" stroke="#2BD98F" stroke-width="3" stroke-linejoin="round"/><path d="M24 76c10-5 18 3 28-2" fill="none" stroke="#9AD3AF" stroke-width="3" stroke-linecap="round"/>'),
- connect4:GP(''+[22,45,68,91].map(x=>[20,45,70].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="9" fill="#262A32" stroke="#2C3139"/>').join('')).join('')+'<circle cx="22" cy="70" r="9" fill="#2BD98F"/><circle cx="45" cy="70" r="9" fill="#F2C94C"/><circle cx="45" cy="45" r="9" fill="#2BD98F"/><circle cx="68" cy="70" r="9" fill="#F2C94C"/><circle cx="68" cy="45" r="9" fill="#2BD98F"/><circle cx="91" cy="70" r="9" fill="#F2C94C"/>'),
+ connect4:GP(''+[22,45,68,91].map(x=>[20,45,70].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="9" fill="#e3f2fd" stroke="#0d47a1"/>').join('')).join('')+'<rect x="8" y="6" width="104" height="78" rx="8" fill="none" stroke="#1565c0" stroke-width="6"/><circle cx="22" cy="70" r="9" fill="#e53935"/><circle cx="45" cy="70" r="9" fill="#fdd835"/><circle cx="45" cy="45" r="9" fill="#e53935"/><circle cx="68" cy="70" r="9" fill="#fdd835"/><circle cx="68" cy="45" r="9" fill="#e53935"/><circle cx="91" cy="70" r="9" fill="#fdd835"/>'),
  battleship:GP('<rect x="14" y="10" width="92" height="70" rx="6" fill="#0E2233" stroke="#2C3139"/>'+[37,60,83].map(x=>'<path d="M'+x+' 10v70" stroke="#2C3139"/>').join('')+[33,56].map(y=>'<path d="M14 '+y+'h92" stroke="#2C3139"/>').join('')+'<rect x="20" y="40" width="58" height="12" rx="6" fill="#2BD98F"/><path d="M88 18l12 12M100 18L88 30" stroke="#DE3730" stroke-width="4" stroke-linecap="round"/><circle cx="94" cy="66" r="5" fill="#9AD3AF"/>'),
  dots:GP('<rect x="35" y="20" width="50" height="50" fill="rgba(43,217,143,.22)"/><path d="M35 20h50M35 70h50M35 20v50" stroke="#2BD98F" stroke-width="4" stroke-linecap="round"/><path d="M85 20v50" stroke="#F2C94C" stroke-width="4" stroke-linecap="round"/>'+[35,60,85].map(x=>[20,45,70].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#F5F7FA"/>').join('')).join('')),
- othello:GP('<rect x="25" y="8" width="70" height="74" rx="6" fill="#123528" stroke="#2BD98F"/>'+[42,60,77].map(x=>'<path d="M'+x+' 8v74" stroke="#1B5337"/>').join('')+[26,45,63].map(y=>'<path d="M25 '+y+'h70" stroke="#1B5337"/>').join('')+'<circle cx="51" cy="36" r="8" fill="#F5F7FA"/><circle cx="69" cy="36" r="8" fill="#0A0A0A"/><circle cx="51" cy="54" r="8" fill="#0A0A0A"/><circle cx="69" cy="54" r="8" fill="#F5F7FA"/>'),
- chess:GP(''+[0,1,2,3].map(r=>[0,1,2,3].map(c=>'<rect x="'+(28+c*16)+'" y="'+(13+r*16)+'" width="16" height="16" fill="'+((r+c)%2?'#171D27':'#2A313D')+'"/>').join('')).join('')+'<text x="60" y="62" font-size="42" text-anchor="middle" fill="#F5F7FA">♞</text>'),
+ othello:GP('<rect x="25" y="8" width="70" height="74" rx="6" fill="#2e7d32" stroke="#4e342e"/>'+[42,60,77].map(x=>'<path d="M'+x+' 8v74" stroke="#1b5e20"/>').join('')+[26,45,63].map(y=>'<path d="M25 '+y+'h70" stroke="#1B5337"/>').join('')+'<circle cx="51" cy="36" r="8" fill="#F5F7FA"/><circle cx="69" cy="36" r="8" fill="#0A0A0A"/><circle cx="51" cy="54" r="8" fill="#0A0A0A"/><circle cx="69" cy="54" r="8" fill="#F5F7FA"/>'),
+ chess:GP(''+[0,1,2,3].map(r=>[0,1,2,3].map(c=>'<rect x="'+(28+c*16)+'" y="'+(13+r*16)+'" width="16" height="16" fill="'+((r+c)%2?'#b58863':'#f0d9b5')+'"/>').join('')).join('')+'<text x="60" y="62" font-size="42" text-anchor="middle" fill="#F5F7FA">♞</text>'),
  monopoly:GP('<rect x="18" y="10" width="84" height="70" rx="6" fill="#181C23" stroke="#2C3139"/>'+['#DE3730','#F2C94C','#2BD98F','#4EA8DE'].map((c,i)=>'<rect x="'+(22+i*20)+'" y="14" width="17" height="12" fill="'+c+'"/>').join('')+['#4EA8DE','#2BD98F','#F2C94C','#DE3730'].map((c,i)=>'<rect x="'+(22+i*20)+'" y="64" width="17" height="12" fill="'+c+'"/>').join('')+'<text x="60" y="58" font-size="26" text-anchor="middle">🏠</text>'),
  backgammon:GP('<rect x="12" y="10" width="96" height="70" rx="6" fill="#181C23" stroke="#2C3139"/>'+[0,1,2,3,4,5].map(i=>'<polygon points="'+(18+i*15)+',14 '+(30+i*15)+',14 '+(24+i*15)+',42" fill="'+(i%2?'#F2C94C':'#2BD98F')+'" opacity=".75"/><polygon points="'+(18+i*15)+',76 '+(30+i*15)+',76 '+(24+i*15)+',48" fill="'+(i%2?'#2BD98F':'#F2C94C')+'" opacity=".75"/>').join('')+'<circle cx="24" cy="24" r="6" fill="#F5F7FA"/><circle cx="54" cy="24" r="6" fill="#0A0A0A" stroke="#8A93A3"/><circle cx="84" cy="66" r="6" fill="#F5F7FA"/>'),
  onitama:GP(''+[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>'<rect x="'+(30+c*12)+'" y="'+(15+r*12)+'" width="11" height="11" rx="2" fill="'+(r===2&&c===2?'#123528':'#262A32')+'" stroke="#2C3139"/>').join('')).join('')+'<circle cx="60" cy="21" r="5" fill="#F2C94C"/><circle cx="36" cy="69" r="5" fill="#2BD98F"/><circle cx="84" cy="69" r="5" fill="#2BD98F"/><text x="60" y="50" font-size="13" text-anchor="middle" fill="#2BD98F">⛩</text>'),
@@ -2894,37 +3002,93 @@ function gameBtn(label,fn,cls){ const b=gameEl('button',cls||'ghost',label); b.t
 function gridBoard(cols,cls){ const d=gameEl('div','gGrid '+(cls||''));
   d.style.gridTemplateColumns='repeat('+cols+',1fr)'; return d; }
 
-/* Ludo */
-const LUDO_PATH=(()=>{ const p=[]; for(let x=0;x<9;x++)p.push([x,0]);
-  for(let y=1;y<9;y++)p.push([8,y]); for(let x=7;x>=0;x--)p.push([x,8]);
-  for(let y=7;y>=1;y--)p.push([0,y]); return p; })();
-function renderLudo(wrap,g){ const s=g.state,grid=gridBoard(9,'ludoGrid');
-  const cellMap={};
-  for(let y=0;y<9;y++)for(let x=0;x<9;x++){ const c=gameEl('div','gCell ludoCell');
-    if((x<2&&y<2)||(x>6&&y>6))c.classList.add('base0');
-    if((x>6&&y<2)||(x<2&&y>6))c.classList.add('base1');
-    if(y===4&&x>=1&&x<=4)c.classList.add('home0');
-    if(y===4&&x>=4&&x<=7)c.classList.add('home1');
-    if(x===4&&y===4){c.classList.add('ludoCenter');c.textContent='★';}
+/* Ludo — classic 15x15 board like the reference: red top-left,
+   green top-right, blue bottom-left, yellow bottom-right.
+   Two players: Red (player 0) vs Yellow (player 1), 4 tokens each. */
+const LUDO_TRACK=(()=>{ const p=[];
+  for(let x=1;x<=5;x++)p.push([x,6]);
+  for(let y=5;y>=0;y--)p.push([6,y]);
+  p.push([7,0],[8,0]);
+  for(let y=1;y<=5;y++)p.push([8,y]);
+  for(let x=9;x<=14;x++)p.push([x,6]);
+  p.push([14,7],[14,8]);
+  for(let x=13;x>=9;x--)p.push([x,8]);
+  for(let y=9;y<=14;y++)p.push([8,y]);
+  p.push([7,14],[6,14]);
+  for(let y=13;y>=9;y--)p.push([6,y]);
+  for(let x=5;x>=0;x--)p.push([x,8]);
+  p.push([0,7],[0,6]);
+  return p; })(); // 52 cells; starts: red 0, green 13, yellow 26, blue 39
+const LUDO_HOME_CELLS={red:[[1,7],[2,7],[3,7],[4,7],[5,7]],
+  green:[[7,1],[7,2],[7,3],[7,4],[7,5]],
+  yellow:[[13,7],[12,7],[11,7],[10,7],[9,7]],
+  blue:[[7,13],[7,12],[7,11],[7,10],[7,9]]};
+const LUDO_SLOTS={red:[[2,2],[3,2],[2,3],[3,3]],green:[[11,2],[12,2],[11,3],[12,3]],
+  blue:[[2,11],[3,11],[2,12],[3,12]],yellow:[[11,11],[12,11],[11,12],[12,12]]};
+const LUDO_STARS=new Set([8,21,34,47]);
+function ludoXY(p,prog,ti){
+  const colour=p===0?'red':'yellow';
+  if(prog===-1)return LUDO_SLOTS[colour][ti];
+  if(prog<=50)return LUDO_TRACK[(p*26+prog)%52];
+  if(prog<=55)return LUDO_HOME_CELLS[colour][prog-51];
+  return [7,7]; }
+function diceFace(n){ const on={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n]||[];
+  const d=gameEl('span','diceFace'); d.title='Dice '+n;
+  for(let i=0;i<9;i++)d.appendChild(gameEl('i',on.includes(i)?'on':''));
+  return d; }
+function renderLudo(wrap,g){ const s=g.state;
+  const myColour=g.me===0?'Red':'Yellow', opColour=g.me===0?'Yellow':'Red';
+  const legend=gameEl('div','ludoLegend');
+  legend.innerHTML='<span><i class="ludoDot '+(g.me===0?'red':'yellow')+'"></i>You: '+myColour+'</span>'+
+    '<span><i class="ludoDot '+(g.me===0?'yellow':'red')+'"></i>Partner: '+opColour+'</span>'+
+    '<span>'+(g.status==='finished'?'':g.myTurn?'● Your turn':'○ Partner turn')+'</span>';
+  wrap.appendChild(legend);
+  const boardWrap=gameEl('div','ludoBoardWrap');
+  const grid=gridBoard(15,'ludoGrid'); const cellMap={};
+  const baseOf=(x,y)=> x<6&&y<6?'Red':x>8&&y<6?'Green':x<6&&y>8?'Blue':x>8&&y>8?'Yellow':null;
+  for(let y=0;y<15;y++)for(let x=0;x<15;x++){ const c=gameEl('div','gCell ludoCell');
+    const base=baseOf(x,y);
+    if(base){ c.classList.add('base'+base);
+      const inner=(base==='Red'&&x>=1&&x<=4&&y>=1&&y<=4)||(base==='Green'&&x>=10&&x<=13&&y>=1&&y<=4)||
+        (base==='Blue'&&x>=1&&x<=4&&y>=10&&y<=13)||(base==='Yellow'&&x>=10&&x<=13&&y>=10&&y<=13);
+      if(inner)c.classList.add('baseInner'); }
+    if(x>=6&&x<=8&&y>=6&&y<=8)c.classList.add('centerCell');
     cellMap[x+','+y]=c; grid.appendChild(c); }
-  LUDO_PATH.forEach(([x,y],i)=>{ if(i%16===0)cellMap[x+','+y].classList.add('safe'); });
+  Object.entries(LUDO_SLOTS).forEach(([colour,slots])=>slots.forEach(([x,y])=>{
+    cellMap[x+','+y].classList.add('slot','slot'+colour[0].toUpperCase()+colour.slice(1)); }));
+  Object.entries(LUDO_HOME_CELLS).forEach(([colour,cells])=>cells.forEach(([x,y])=>{
+    cellMap[x+','+y].classList.add('home'+colour[0].toUpperCase()+colour.slice(1)); }));
+  [[0,'startRed'],[13,'startGreen'],[26,'startYellow'],[39,'startBlue']]
+    .forEach(([i,cls])=>{ const[x,y]=LUDO_TRACK[i]; cellMap[x+','+y].classList.add(cls); });
+  LUDO_STARS.forEach(i=>{ const[x,y]=LUDO_TRACK[i],c=cellMap[x+','+y];
+    c.classList.add('safe'); c.textContent='★'; });
+  // direction arrows on the white arms, like a printed board
+  [[6,2,'↓'],[12,6,'←'],[8,12,'↑'],[2,8,'→']].forEach(([x,y,a])=>{
+    if(!cellMap[x+','+y].textContent)cellMap[x+','+y].textContent=a; });
+  boardWrap.appendChild(grid);
+  boardWrap.appendChild(gameEl('div','ludoCenterTri'));
+  wrap.appendChild(boardWrap);
   const movable=(g.legal&&g.legal.movable)||[];
+  const stack={};
   s.tokens.forEach((tokens,p)=>tokens.forEach((prog,ti)=>{
-    let xy; if(prog===-1) xy=p===0?[ti,0]:[8-ti,8];
-    else if(prog<32) xy=LUDO_PATH[(p*16+prog)%32];
-    else if(prog<36) xy=p===0?[prog-31,4]:[7-(prog-32),4];
-    else xy=[4,4];
+    const xy=ludoXY(p,prog,ti),key=xy[0]+','+xy[1];
+    stack[key]=(stack[key]||0)+1;
     const t=gameEl('button','ludoToken p'+p,String(ti+1)); t.type='button';
-    t.title=(p===g.me?'Your':'Partner')+' token '+(ti+1);
+    t.title=(p===g.me?'Your':'Partner')+' '+(p===0?'red':'yellow')+' token '+(ti+1);
+    if(stack[key]>1){ const n=stack[key]-1;
+      t.style.width='62%'; t.style.height='62%';
+      t.style.left=(4+n*22)+'%'; t.style.top=(4+n*22)+'%'; }
     if(p===g.me&&movable.includes(ti)){ t.classList.add('movable');
       t.onclick=()=>gameMove({action:'token',token:ti}); }
-    cellMap[xy[0]+','+xy[1]].appendChild(t); }));
-  wrap.appendChild(grid);
-  const row=gameEl('div','gameRow');
-  row.appendChild(gameEl('span',null,'Captures you '+s.captures[g.me]+' · partner '+s.captures[1-g.me]));
-  if(g.myTurn&&s.phase==='roll') row.appendChild(gameBtn('🎲 Roll dice',()=>gameMove({action:'roll'}),'main gameMainBtn'));
-  else row.appendChild(gameEl('b',null,s.dice?'🎲 '+s.dice:''));
-  wrap.appendChild(row); }
+    cellMap[key].appendChild(t); }));
+  const row=gameEl('div','gameRow'); row.style.justifyContent='center';
+  if(s.dice)row.appendChild(diceFace(s.dice));
+  if(g.myTurn&&s.phase==='roll'&&g.status==='active')
+    row.appendChild(gameBtn('🎲 Roll dice',()=>gameMove({action:'roll'}),'main gameMainBtn ludoRollBtn'));
+  else if(g.status==='active')row.appendChild(gameEl('b',null,
+    g.myTurn?'Tap a glowing token to move':'Waiting for partner…'));
+  wrap.appendChild(row);
+  wrap.appendChild(gameEl('p','sub','Roll 6 to come out · ★ safe · capture sends partner home · all 4 to centre wins.')); }
 
 /* Draw & Guess */
 function renderDraw(wrap,g){ const s=g.state,drawer=s.drawer===g.me;
@@ -2932,8 +3096,8 @@ function renderDraw(wrap,g){ const s=g.state,drawer=s.drawer===g.me;
     (drawer?' · Draw: '+s.prompt.toUpperCase():' · Hint: '+(s.hint||''))));
   const cv=document.createElement('canvas'); cv.className='drawCanvas'; cv.width=640; cv.height=440;
   wrap.appendChild(cv); const ctx=cv.getContext('2d');
-  const paint=()=>{ ctx.fillStyle='#0F141B'; ctx.fillRect(0,0,640,440);
-    ctx.strokeStyle='#2BD98F'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
+  const paint=()=>{ ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,640,440);
+    ctx.strokeStyle='#263238'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
     (s.strokes||[]).forEach(pts=>{ ctx.beginPath();
       pts.forEach((q,i)=>i?ctx.lineTo(q[0]*640,q[1]*440):ctx.moveTo(q[0]*640,q[1]*440)); ctx.stroke(); }); };
   paint();
@@ -2966,6 +3130,7 @@ function renderDraw(wrap,g){ const s=g.state,drawer=s.drawer===g.me;
 
 /* Connect Four */
 function renderConnect(wrap,g){ const s=g.state,grid=gridBoard(7,'connectGrid');
+  wrap.appendChild(gameEl('p','sub','You are '+(g.me===0?'🔴 Red':'🟡 Yellow')+' · tap ▼ to drop a disc. Connect 4 to win.'));
   for(let c=0;c<7;c++){ const b=gameBtn('▼',()=>gameMove({col:c}),'gDrop');
     b.disabled=!g.myTurn; grid.appendChild(b); }
   s.board.forEach(v=>{ const c=gameEl('div','gCell connectCell');
@@ -3007,7 +3172,7 @@ function renderBattleship(wrap,g){ const s=g.state;
 
 /* Dots & Boxes */
 function renderDots(wrap,g){ const s=g.state;
-  wrap.appendChild(gameEl('p','sub','Boxes you '+s.scores[g.me]+' – partner '+s.scores[1-g.me]));
+  wrap.appendChild(gameEl('p','sub','Your lines are blue, partner red · Boxes you '+s.scores[g.me]+' – partner '+s.scores[1-g.me]));
   const grid=gameEl('div','dotsGrid');
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
     if(r%2===0&&c%2===0){ grid.appendChild(gameEl('span','dot')); }
@@ -3022,7 +3187,7 @@ function renderDots(wrap,g){ const s=g.state;
 /* Othello */
 function renderOthello(wrap,g){ const s=g.state,grid=gridBoard(8,'othelloGrid');
   const counts=[0,1].map(p=>s.board.filter(v=>v===p).length);
-  wrap.appendChild(gameEl('p','sub','Discs you '+counts[g.me]+' – partner '+counts[1-g.me]));
+  wrap.appendChild(gameEl('p','sub','You are '+(g.me===0?'⚫ Black':'⚪ White')+' · Discs you '+counts[g.me]+' – partner '+counts[1-g.me]));
   const legal=new Set((g.legal&&g.legal.cells)||[]);
   s.board.forEach((v,c)=>{ const cell=gameBtn('',()=>gameMove({cell:c}),'gCell othelloCell');
     if(v>=0)cell.appendChild(gameEl('span','disc p'+v));
@@ -3061,7 +3226,10 @@ function renderMonopoly(wrap,g){ const s=g.state,grid=gridBoard(6,'monoGrid');
   const cells={};
   for(let y=0;y<6;y++)for(let x=0;x<6;x++){ const c=gameEl('div','gCell monoCell');
     if(x>0&&x<5&&y>0&&y<5)c.classList.add('monoCenter'); cells[x+','+y]=c; grid.appendChild(c); }
+  const MONO_BAR=['','#8d6e63','','#8d6e63','','#37474f','#64b5f6','','#64b5f6','',
+    '#ba68c8','','#ba68c8','#37474f','','#ffb74d','','#ffb74d','','#e53935'];
   MONO_CLIENT.forEach((name,i)=>{ const[x,y]=monoXY(i),c=cells[x+','+y];
+    if(MONO_BAR[i])c.style.setProperty('--bar',MONO_BAR[i]);
     c.appendChild(gameEl('span','monoName',name));
     if(MONO_PRICE[i])c.appendChild(gameEl('small',null,String(MONO_PRICE[i])));
     if(s.owner[i]>=0)c.classList.add('owner'+s.owner[i]);
