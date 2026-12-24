@@ -602,6 +602,15 @@ function tryMatch(me, allowMismatch = false) {
   return chat;
 }
 function bumpRev(chat, msg) { chat.rev = (chat.rev || 0) + 1; if (msg) msg.rev = chat.rev; return msg; }
+// Shared Art canvas (boss 24 Dec 2026 night): free for everyone incl.
+// guests, beside the emoji button. Per-chat strokes, capped; cleared
+// with the chat (Next/new chat = fresh canvas). Host chats: solo draw.
+const ART_COLORS = ['#263238','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#ec407a','#ffffff'];
+function artView(chat, me) {
+  const a = chat.art || { strokes: [], rev: 0, updatedAt: 0, lastBy: null };
+  return { rev: a.rev || 0, strokes: a.strokes || [],
+    partnerDrawing: !chat.isHost && a.lastBy && a.lastBy !== me.id && now() - (a.updatedAt || 0) < 60000 };
+}
 function chatView(chat, me, sinceRev) {
   const other = db.users[chat.users.find(x => x !== me.id)];
   chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
@@ -611,7 +620,7 @@ function chatView(chat, me, sinceRev) {
     partnerOnline: chat.isHost ? true : now() - other.lastSeen < 20000,
     partnerTyping: chat.isHost ? !!chat.pendingHost
       : !!(chat.typing[other.id] && now() - chat.typing[other.id] < 4000),
-    rev: chat.rev || 0, delta: sinceRev != null, call: chat.isHost ? null : callView(chat, me), game: gameView(chat, me),
+    rev: chat.rev || 0, delta: sinceRev != null, call: chat.isHost ? null : callView(chat, me), game: gameView(chat, me), art: artView(chat, me),
     partnerIsGuest: !chat.isHost && !!other.isGuest,
     voiceCall: { me: !!me.voiceCall, partner: !chat.isHost && !!other.voiceCall, meReady: callReady(me), partnerReady: !chat.isHost && callReady(other), enabled: !chat.isHost && !!me.voiceCall && !!other.voiceCall && callReady(me) && callReady(other) },
     videoCall: { me: !!me.videoCall, partner: !chat.isHost && !!other.videoCall, meReady: callReady(me), partnerReady: !chat.isHost && callReady(other), enabled: !chat.isHost && !!me.videoCall && !!other.videoCall && callReady(me) && callReady(other) },
@@ -2601,6 +2610,28 @@ const server = http.createServer(async (req, res) => { try {
     return send(req, res, 200, { chat: chatView(chat, me) });
   }
 
+  if (p === '/api/art' && req.method === 'POST') {
+    const chat = db.chats[body.chatId];
+    if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
+    if (chat.archived || (chat.leftBy || []).includes(me.id))
+      return send(req, res, 409, { error: 'This chat has ended. Finding a new stranger…' });
+    if (!chat.art) chat.art = { strokes: [], rev: 0, updatedAt: 0, lastBy: null };
+    const a = chat.art;
+    if (body.action === 'clear') { a.strokes = []; }
+    else if (body.action === 'stroke') {
+      const pts = (Array.isArray(body.points) ? body.points : [])
+        .filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]))
+        .slice(0, 200).map(q => [Math.max(0, Math.min(1, +q[0])), Math.max(0, Math.min(1, +q[1]))]);
+      if (pts.length < 1) return send(req, res, 400, { error: 'Nothing to draw.' });
+      const color = ART_COLORS.includes(body.color) ? body.color : ART_COLORS[0];
+      const size = [3, 6, 12, 24].includes(+body.size) ? +body.size : 6;
+      a.strokes.push({ c: color, s: size, pts });
+      if (a.strokes.length > 300) a.strokes = a.strokes.slice(-300);
+    } else return send(req, res, 400, { error: 'Unknown art action.' });
+    a.rev = (a.rev || 0) + 1; a.updatedAt = now(); a.lastBy = me.id;
+    save(); notifyChat(chat, 'art', me.id);
+    return send(req, res, 200, { chat: chatView(chat, me) });
+  }
   if (p.startsWith('/api/game/') && req.method === 'POST') {
     const chat = db.chats[body.chatId];
     if (!chat || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
