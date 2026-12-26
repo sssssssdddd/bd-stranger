@@ -234,6 +234,7 @@ body[class*="view-"] #favNotice{display:none!important}
 .viewHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .personRow,.notifRow{display:flex;align-items:center;gap:12px;background:var(--low);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;width:100%;text-align:left;color:var(--txt)}
 .personRow .grow,.notifRow .grow{flex:1;min-width:0}
+.seenMark{font-size:11px;color:var(--mut);text-align:right;margin-top:2px}.seenMark.seen{color:var(--grn);font-weight:700}
 .onlineDot{color:var(--grn);font-size:13px}.offlineDot{color:var(--mut);font-size:13px}
 .roundBtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--cont);color:var(--mut);flex:none;font-size:16px}
 .roundBtn.go{background:var(--grn);color:var(--on-grn);border-color:var(--grn)}
@@ -863,7 +864,7 @@ button.main:disabled{opacity:.45;cursor:not-allowed}
     <p class="sub" id="commonInfo"></p>
     <p class="sub hidden" id="favNotice" style="text-align:center;font-weight:700;color:#e11d48"></p>
     <p class="sub hidden" id="waitingInfo" aria-hidden="true"></p>
-    <div id="matchBanner" role="status" aria-live="polite"><span class="matchSpin" aria-hidden="true"></span><span class="matchCheck" aria-hidden="true">✓</span><span id="matchBannerText">Finding a stranger...</span><span class="matchSub" id="matchSub">Looking for someone matching your hobbies and mood</span><button type="button" class="ghost" id="cancelSearchBtn">Cancel search</button></div>
+    <div id="matchBanner" role="status" aria-live="polite"><span class="matchSpin" aria-hidden="true"></span><span class="matchCheck" aria-hidden="true">✓</span><span id="matchBannerText">Finding a stranger...</span><span class="matchSub" id="matchSub">Looking for someone matching your hobbies and mood</span><button type="button" class="ghost hidden" id="retryFindBtn">Retry</button><button type="button" class="ghost" id="cancelSearchBtn">Cancel search</button></div>
     <div class="hidden" id="hostOffer">
       <h3>No stranger available right now</h3>
       <p class="sub">Nobody matched your current filters. Try again or broaden your hobbies and mood filters to connect faster. You can also chat with a <b>Stranger</b> meanwhile.</p>
@@ -1461,7 +1462,7 @@ $('menuLogout').onclick = () => { closeMenu(); $('logoutBtn').click(); };
 // banner, and only then reveals the chat. Even an instant match
 // (host after Next) goes through both steps. The banner makes no
 // claim about who connected — it only says a chat is connected.
-const MATCH_LOOKING_MIN_MS = 800, MATCH_CONNECTED_MS = 1100;
+const MATCH_LOOKING_MIN_MS = 300, MATCH_CONNECTED_MS = 500;
 let matchSeq = 0, lookingSince = 0, pendingMatch = null, matchTimers = [], connectedChatId = null;
 function clearMatchTimers(){ matchTimers.forEach(clearTimeout); matchTimers = []; }
 function setMatchBanner(state){ // 'looking' | 'connected' | null
@@ -1478,16 +1479,28 @@ function setMatchBanner(state){ // 'looking' | 'connected' | null
 function showLooking(){
   matchSeq++; clearMatchTimers(); pendingMatch = null;
   lookingSince = Date.now();
-  setMatchBanner('looking');
+  $('retryFindBtn').classList.add('hidden');
+  setMatchBanner('looking'); armFindWatchdog();
   $('waitingInfo').classList.remove('hidden');
 }
+let findWatchdog = null, queueRetryCount = 0;
+function clearFindWatchdog(){ if (findWatchdog) { clearTimeout(findWatchdog); findWatchdog = null; } }
+function armFindWatchdog(){
+  clearFindWatchdog();
+  findWatchdog = setTimeout(() => {
+    if (!lookingSince || pendingMatch || currentChat) return;
+    $('matchBannerText').textContent = 'Still finding a stranger...';
+    $('matchSub').textContent = 'Taking longer than usual. Tap Retry to search again.';
+    $('retryFindBtn').classList.remove('hidden');
+  }, 10000);
+}
 function cancelMatchSequence(){
-  matchSeq++; clearMatchTimers(); pendingMatch = null; lookingSince = 0;
+  matchSeq++; clearMatchTimers(); clearFindWatchdog(); pendingMatch = null; lookingSince = 0;
   connectedChatId = null; setMatchBanner(null);
 }
 // Host "Hi": typing indicator for ~1.5-2s after the chat is revealed,
 // then "Hi" appears (held client-side even if it arrives earlier).
-const HOST_HI_TYPING_MS = 1750;
+const HOST_HI_TYPING_MS = 1400;
 let hostHiHold = { chatId: null, until: 0 };
 function revealChat(chat){
   connectedChatId = chat.chatId;
@@ -1524,7 +1537,7 @@ function openChat(chat, opts){
     if (!pendingMatch || pendingMatch.seq !== seq) return;
     $('waitingInfo').classList.add('hidden');
     $('msgs').innerHTML = '';
-    setMatchBanner('connected');
+    clearFindWatchdog(); setMatchBanner('connected');
     matchTimers.push(setTimeout(() => {
       if (!pendingMatch || pendingMatch.seq !== seq) return;
       const ready = pendingMatch.chat;
@@ -1536,7 +1549,21 @@ function openChat(chat, opts){
 
 async function startChat(){
   show('chatView'); $('partnerName').textContent='Stranger'; $('partnerEmoji').textContent='🐼'; $('partnerInfo').textContent=''; $('commonInfo').textContent=''; $('favNotice').classList.add('hidden'); $('msgs').innerHTML=''; showLooking();
-  try{ const d=await api('/api/queue',{}); if(d.chat){openChat(d.chat,{match:true});} }catch(e){}
+  queueRetryCount = 0;
+  const tryQueue = async () => {
+    try{
+      const d = await api('/api/queue',{});
+      if (d.chat) { openChat(d.chat,{match:true}); return; }
+      // No chat yet (e.g. host off): keep searching via poll, watchdog shows Retry at 10s.
+    } catch(e) {
+      if (/log in/i.test(e.message || '')) return;
+      if (queueRetryCount < 3 && lookingSince && !currentChat) {
+        queueRetryCount++;
+        setTimeout(tryQueue, 800 * queueRetryCount);
+      }
+    }
+  };
+  tryQueue();
 }
 function enterChat() {
   // No intermediate page: login/register goes straight into chat.
@@ -1667,7 +1694,7 @@ function renderFavs(favs) {
       esc(f.username) + '</b>' + (f.mutual ? ' ❤️' : ' <small>(waiting for them)</small>') + '<br>' +
       (f.online ? '<span class="onlineDot">● Online</span>' : '<span class="offlineDot">Offline</span>') +
       (f.mood ? ' <small>' + esc(f.mood) + '</small>' : '') +
-      '<br><small>' + esc(f.lastMessage || 'Tap to chat again') + '</small></span>' +
+       '<br><small>' + esc(f.lastMessage || 'Tap to chat again') + '</small>' + (f.messageCount ? '<br><small>💬 ' + f.messageCount + ' messages — tap for history</small>' : '') + '</span>' +
       (f.unread ? '<span class="badge">' + f.unread + '</span>' : '');
     const callB = document.createElement('button'); callB.type='button';
     callB.className = 'roundBtn' + (f.online ? ' go' : ''); callB.textContent = '📞';
@@ -1764,6 +1791,7 @@ function renderChat(chat) {
     const d = document.createElement('div');
     d.className = 'msg' + (m.mine ? ' mine' : '') + (m.kind === 'icebreaker' ? ' ice' : '');
     d.textContent = m.text; wrap.appendChild(d);
+    if (m.mine && !chat.isHost) { const sm=document.createElement('div'); sm.className='seenMark'+(m.seen?' seen':''); sm.textContent=m.seen?'✓✓ Seen':'✓ Sent'; wrap.appendChild(sm); }
     if (m.reactions && m.reactions.length) {
       const pills = document.createElement('div'); pills.className = 'reactPills';
       m.reactions.forEach(r => {
@@ -1903,7 +1931,7 @@ $('nextBtn').onclick = async () => {
   nextBusy = true; $('nextBtn').disabled = true;
   const oldChatId = currentChat.chatId;
   // Change stranger immediately in the UI: clear the old chat right away,
-  // then the new stranger (or host after ~2s) replaces the placeholder.
+  // then the new stranger (or host after ~0.7s) replaces the placeholder.
   currentChat = null;
   $('partnerName').textContent = 'Stranger'; $('partnerEmoji').textContent = '🐼';
   $('partnerInfo').textContent = ''; $('commonInfo').textContent = ''; $('favNotice').classList.add('hidden');
@@ -2767,6 +2795,7 @@ async function loadNotifications(){
 }
 $('notifReadAll').onclick = async () => {
   await api('/api/notifications/read', {}).catch(()=>{}); loadNotifications(); };
+$('retryFindBtn').onclick = () => { $('retryFindBtn').classList.add('hidden'); startChat(); };
 $('cancelSearchBtn').onclick = async () => {
   cancelMatchSequence(); setMatchBanner(null);
   await api('/api/queue/cancel', {}).catch(()=>{});
