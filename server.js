@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const HOST_ID='bd-stranger-host';
-const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||2000); // search for a human ~2s, then labeled AI host connects
+const HOST_WAIT_MS=Number(process.env.HOST_WAIT_MS||700); // search for a human ~0.7s, then labeled AI host connects
 // Typing time grows with message length: short ~1.5-2s, long 4-6s.
 function hostTypingMs(text){ const len=String(text||'').length;
   return Math.min(6000, Math.max(1500, 1200+len*40+Math.floor(Math.random()*400))); }
@@ -528,15 +528,15 @@ function adminCalls(){
 }
 function favoritesOf(userId) {
   return Object.values(db.chats)
-    .filter(c => !c.archived && !c.isHost && c.users.includes(userId) && (c.favorite || (c.favBy||[]).includes(userId)))
+    .filter(c => !c.isHost && c.users.includes(userId) && (c.favorite || (c.favBy||[]).includes(userId)))
     .map(c => {
-      const other = db.users[c.users.find(x => x !== userId)];
+      const other = db.users[c.users.find(x => x !== userId)] || { emoji:'🐼', mood:'', bio:'', isGuest:false, lastSeen:0 };
       const last = c.messages[c.messages.length - 1];
       return { chatId: c.id, username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'',
         mutual: !!c.favorite, partnerIsGuest: !!other.isGuest,
         online: now() - other.lastSeen < 20000,
         lastMessage: last ? last.text : '', lastAt: last ? last.at : c.createdAt,
-        unread: c.messages.filter(m => m.from !== userId && !m.readBy.includes(userId)).length };
+        messageCount: c.messages.length, unread: c.messages.filter(m => m.from !== userId && !(m.readBy||[]).includes(userId)).length };
     }).sort((a, b) => b.lastAt - a.lastAt);
 }
 function otherId0(chat, userId){ return chat.users.find(x => x !== userId); }
@@ -612,8 +612,10 @@ function artView(chat, me) {
     partnerDrawing: !chat.isHost && a.lastBy && a.lastBy !== me.id && now() - (a.updatedAt || 0) < 60000 };
 }
 function chatView(chat, me, sinceRev) {
-  const other = db.users[chat.users.find(x => x !== me.id)];
-  chat.messages.forEach(m => { if (m.from !== me.id && !m.readBy.includes(me.id)) m.readBy.push(me.id); });
+  const other = db.users[chat.users.find(x => x !== me.id)] || { id:'', emoji:'🐼', mood:'', bio:'', lastSeen:0 };
+  let newlyRead=false;
+  chat.messages.forEach(m => { m.readBy=m.readBy||[]; if (m.from !== me.id && !m.readBy.includes(me.id)) { m.readBy.push(me.id); m.readAt=m.readAt||{}; m.readAt[me.id]=now(); bumpRev(chat,m); newlyRead=true; } });
+  if (newlyRead) { save(); notifyChat(chat,'seen',me.id); }
   return { chatId: chat.id, isHost: !!chat.isHost, favorite: chat.favorite, favByMe: chat.favBy.includes(me.id), favByPartner: !chat.isHost && chat.favBy.includes(other.id),
     commonInterests: chat.commonInterests,
     partner: chat.isHost ? { username: 'Stranger', emoji: '🐼', mood:'', bio:'' } : { username: 'Stranger', emoji: other.emoji, mood: other.mood||'', bio: other.bio||'' },
@@ -624,7 +626,7 @@ function chatView(chat, me, sinceRev) {
     partnerIsGuest: !chat.isHost && !!other.isGuest,
     voiceCall: { me: !!me.voiceCall, partner: !chat.isHost && !!other.voiceCall, meReady: callReady(me), partnerReady: !chat.isHost && callReady(other), enabled: !chat.isHost && !!me.voiceCall && !!other.voiceCall && callReady(me) && callReady(other) },
     videoCall: { me: !!me.videoCall, partner: !chat.isHost && !!other.videoCall, meReady: callReady(me), partnerReady: !chat.isHost && callReady(other), enabled: !chat.isHost && !!me.videoCall && !!other.videoCall && callReady(me) && callReady(other) },
-    messages: (sinceRev != null ? chat.messages.filter(m => (m.rev || 0) > sinceRev) : chat.messages).map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'',
+    messages: (sinceRev != null ? chat.messages.filter(m => (m.rev || 0) > sinceRev) : chat.messages).map(m => ({ id: m.id, mine: m.from === me.id, text: m.text, at: m.at, kind: m.kind||'', seen: m.from===me.id && !chat.isHost && (m.readBy||[]).includes(other.id), seenAt: (m.readAt&&m.readAt[other.id])||null,
       replyTo: m.replyTo ? { id: m.replyTo.id, text: m.replyTo.text, mine: m.replyTo.from === me.id } : null,
       reactions: REACTIONS.map(e => { const who=(m.reactions&&m.reactions[e])||[]; return who.length?{emoji:e,count:who.length,mine:who.includes(me.id)}:null; }).filter(Boolean) })) };
 }
@@ -1747,7 +1749,14 @@ function hostReplyLocal(me, chat, text){
   chat.hostUsed=chat.hostUsed||[]; if(r && !chat.hostUsed.includes(r)) chat.hostUsed.push(r);
   return { text:r, intent, lang };
 }
-function hostReply(me, chat, text){ return hostReplyLocal(me, chat, text).text; }
+function hostShorten(text){
+  let t=String(text||'').trim().replace(/\s+/g,' ');
+  const words=t.split(' ').filter(Boolean);
+  if(words.length<=5) return t;
+  t=words.slice(0,5).join(' ').replace(/[,;:—-]+$/,'');
+  return t;
+}
+function hostReply(me, chat, text){ const r=hostReplyLocal(me, chat, text); return ['selfharm'].includes(r.intent)?r.text:hostShorten(r.text); }
 function hostReplyEn(me, chat, text){ return hostReply(me, chat, text); }
 
 // Intents always answered locally, never via DeepSeek: safety, abuse and
@@ -1764,7 +1773,7 @@ async function deepseekReply(me, chat, text, lang){
   const langName = lang==='bn' ? 'Bengali script' : lang==='bl' ? 'Banglish (Bengali in English letters)' : 'English';
   const system=[
     'You are the host of BD Stranger, a Bangladeshi stranger-chat site. You chat with a guest until a real person arrives.',
-    'Reply like a real Bangladeshi person texting: VERY short, usually 1-3 words, max 5, colloquial, no book language. Most replies have NO final punctuation at all; questions usually have no question mark either. Almost never use emoji.',
+    'Reply like a real Bangladeshi person texting: VERY short, usually 1-2 words, absolute max 5, colloquial, no book language. Most replies have NO final punctuation at all; questions usually have no question mark either. Almost never use emoji.',
     'Style notes from real Bangladeshi texting: short fragments are normal, one thought per message. Common small words: কি, তো, না, আচ্ছা, ঠিক আছে, হুম. Address words like ভাই only rarely. Do not start every reply the same way; vary openings.',
     'Match the guest language and script exactly. Guest is writing in: '+langName+'. If the guest writes Banglish, reply in Banglish, often starting lowercase. If English, keep it simple broken-casual English, not formal sentences.',
     'Answer directly first, never dodge a question with another question. Sometimes end with one short question to keep adda going.',
@@ -1780,7 +1789,7 @@ async function deepseekReply(me, chat, text, lang){
     const res=await fetch(DEEPSEEK_BASE+'/chat/completions',{
       method:'POST', signal:ctrl.signal,
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+DEEPSEEK_KEY},
-      body:JSON.stringify({model:DEEPSEEK_MODEL,stream:false,temperature:0.8,max_tokens:40,
+      body:JSON.stringify({model:DEEPSEEK_MODEL,stream:false,temperature:0.8,max_tokens:16,
         messages:[{role:'system',content:system},...history]})
     });
     if(!res.ok) throw new Error('DeepSeek HTTP '+res.status);
@@ -1792,7 +1801,7 @@ async function deepseekReply(me, chat, text, lang){
     // claim, romance) — local reply is used instead.
     if(/(তোমার নাম|নাম কি|tomar nam|your name|বয়স কত|boyos koto|how old|কোথায় থাকো|kothay thako|where do you live|আমি মেয়ে|আমি ছেলে|ami meye|ami chele|i am a girl|i am a boy|i'm a girl|i'm a boy|love you|ভালোবাসি)/i.test(out)) return null;
     const words=out.split(/\s+/).filter(Boolean);
-    if(words.length>8) return null;               // too long: local fallback
+    if(words.length>5) return null;               // too long: local fallback
     return out;
   }finally{ clearTimeout(timer); }
 }
@@ -1801,7 +1810,7 @@ async function deepseekReply(me, chat, text, lang){
 // nudge are all host-sent; guest messages never count). At a random 10-12 (at least 10)
 // the host chat ends after a short grace (so the guest sees the last reply),
 // the guest is requeued searching for a human, and the existing
-// HOST_WAIT_MS (2s) poll path reconnects the host as a NEW chat only if
+// HOST_WAIT_MS (0.7s) poll path reconnects the host as a NEW chat only if
 // no human appears. A human arriving meanwhile matches via tryMatch.
 const hostAutoNextTimers=new Map();
 function hostMessageCount(chat){ return (chat.messages||[]).filter(m=>m.from===HOST_ID).length; }
@@ -1834,7 +1843,7 @@ function scheduleHostAutoNext(chat){
 // host state), DeepSeek may replace the text before it materializes.
 function scheduleHostReply(me, chat, text){
   if(hostMessageCount(chat)>=hostAutoNextLimit(chat)){ scheduleHostAutoNext(chat); return; } // no extra host reply
-  const local=hostReplyLocal(me, chat, text);
+  const local=hostReplyLocal(me, chat, text); if(local.intent!=='selfharm') local.text=hostShorten(local.text);
   const hd=hostTypingMs(local.text);
   chat.typing[HOST_ID]=now()+hd+800;
   const useDS=!!DEEPSEEK_KEY && !HOST_LOCAL_ONLY.has(local.intent);
@@ -1885,7 +1894,7 @@ function startHostChat(me){
     commonInterests: me.interests||[], typing: { [HOST_ID]: now() },
     hostState:{topic:null,last:'greet',turns:0,lang:_greet.lang},
     hostAutoNextAfter: HOST_AUTO_NEXT_AFTER(),
-    pendingHost: { text:_greet.text, greeting:true, startedAt:now(), at: now()+Math.min(5000,Math.max(3000,hostTypingMs(_greet.text))) } };
+    pendingHost: { text:hostShorten(_greet.text), greeting:true, startedAt:now(), at: now()+Math.min(2000,Math.max(1200,hostTypingMs(_greet.text))) } };
   db.chats[chat.id]=chat; db.stats.hostChatCount=(db.stats.hostChatCount||0)+1; save();
   setTimeout(()=>materializeHost(chat), Math.max(0,chat.pendingHost.at-now())+50);
   return chat;
@@ -1906,7 +1915,7 @@ function scheduleHostNudge(chat){
       if(st.nudgeSent) return;            // once per silence, reset on guest reply
       st.nudgeSent=true;
       const lang=['bn','bl','en'].includes(st.lang)?st.lang:'bl';
-      const text=pickFresh(chat,{bn:['আছো নাকি? চা না কফি, বলো তো','চুপ কেন? আজ দিন কেমন গেলো?','আছো? পাহাড় না সমুদ্র?'],bl:['acho naki? cha na coffee, bolo to','chup keno? ajke din kemon gelo?','acho? pahar na somudro?'],en:['still there? tea or coffee?','quiet? how was your day?','there? mountain or sea?']}[lang]);
+      const text=hostShorten(pickFresh(chat,{bn:['আছো নাকি? চা না কফি, বলো তো','চুপ কেন? আজ দিন কেমন গেলো?','আছো? পাহাড় না সমুদ্র?'],bl:['acho naki? cha na coffee, bolo to','chup keno? ajke din kemon gelo?','acho? pahar na somudro?'],en:['still there? tea or coffee?','quiet? how was your day?','there? mountain or sea?']}[lang]));
       chat.messages.push(bumpRev(chat,{id:id(),from:HOST_ID,text,at:now(),readBy:[]}));
       save(); notifyChat(chat,'message',HOST_ID); scheduleHostAutoNext(chat);
     }catch(e){ console.error('host nudge failed:',e&&e.message); }
@@ -1926,7 +1935,7 @@ function materializeHost(chat, forceGreeting){
     save(); notifyChat(chat,'message',HOST_ID); scheduleHostNudge(chat); scheduleHostAutoNext(chat);
   }
 }
-// Clicking "find stranger": search for a human for ~HOST_WAIT_MS (2s).
+// Clicking "find stranger": search for a human for ~HOST_WAIT_MS (0.7s).
 // A human arriving in that window matches immediately; if none, the
 // labeled AI host connects right after the wait. Waiting stays on during
 // the host chat so a later human still replaces the host (via poll).
@@ -2542,7 +2551,8 @@ const server = http.createServer(async (req, res) => { try {
   }
   if (p === '/api/open' && req.method === 'POST') {
     const chat = db.chats[body.chatId];
-    if (!chat || chat.archived || !chat.users.includes(me.id)) return send(req, res, 404, { error: 'Chat not found.' });
+    if (!chat || !chat.users.includes(me.id) || (chat.archived && !chat.favorite && !(chat.favBy||[]).includes(me.id))) return send(req, res, 404, { error: 'Chat not found.' });
+    chat.archived=false;
     // Returning to a favorite: leave whatever chat is current first so
     // chatOf/poll point at this one, then clear my leave mark.
     for (const c of Object.values(db.chats))
